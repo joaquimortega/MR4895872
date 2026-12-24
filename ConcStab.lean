@@ -22,6 +22,8 @@ public import ConcStab.Operators
 public import ConcStab.PolySpaceInner
 public import ConcStab.Profile
 public import ConcStab.RadialTaylor
+public import ConcStab.RadialTaylor.Curve
+public import ConcStab.RadialTaylor.Implicit
 public import ConcStab.Riesz.Compactness
 public import ConcStab.Riesz.Main
 public import ConcStab.Riesz.Polarization

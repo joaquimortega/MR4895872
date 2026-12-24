@@ -16,3 +16,11 @@ All three bounds: Cauchy-Schwarz in `n`, with `∑|q_n|² ≤ 1`.
 2. **`chordalMeasure_le_of_radial`**: polar coordinates (`Complex.polarCoord`, angles in `(-π,π)`); `dm = (2π)⁻¹ dζ dθ` for `ζ = r²/(1+r²)`. If `Z(θ) ≥ 1` the inner measure is `1 ≤ Z(θ)`. `{0}` is null.
 3. **`one_sub_div_rpow_le`**: `q(x) = (t-x)/(T-x)`, `G = 1-q^{1/N}`; `(log G)' = q^{1/N}(1-q)/(N(1-q^{1/N})(t-x)) ≤ 1/(t-x) ≤ 2/t`, because `w(1+w+…+w^{N-1}) ≤ N` for `w = q^{1/N} ≤ 1`. So `G(x) ≤ e^{2x/t}G(0)` and `e^y ≤ 1+2y` on `[0,1]`. `t = T`: both sides are `0`.
 4. **`exists_famSuperlevel_le`.** Normal form (A6, A7). Choose `T₀` with `ε² ≤ t₀/2`, `T-ε² ≥ 1/2`, and (18) corrected, so that for `A = (t-ε²)/(T-ε²)`, `B = 2√Tε/(T-ε²)`: `A - B/√2 ≥ τ := t₀/4`. If `t = T`, `μ(T) = 0`. If `t₀ ≤ t < T`: `A < 1`; `u(re^{iθ}) > t` implies `A(1+r²)^N - B h < 1`; D2 (if `N = 1`, `h = 0` and it is direct) bounds `ζ` by `Z(θ) = ζ₀ + c h(r₀e^{iθ}) + KB²ζ₀` (`Z ≥ 0`: as `r ↓ 0`, `g(r,1) → A < 1`, so D2 for small `r` gives `Z(θ) ≥ r²/(1+r²) > 0`). Mean value `0`: `μ(t) ≤ (1+KB²)ζ₀`, `B² ≤ 16ε²`, `ζ₀ = 1-A^{1/N}`; finish with 3 (`x = ε²`). Constants depend only on `t₀`.
+
+## Implementation notes
+- D1: the generating identity of (15) is obtained by differentiating `x² (1+x)^M` twice.
+- D2: no implicit function theorem. `ρ(s)` is chosen for `s ∈ (-τ/2, 1+τ/2)`, is continuous by the monotonicity in `r`,
+  and is differentiable by the continuity of `dslope` (`RadialTaylor/Implicit.lean`). The estimates are in `Implicit.lean`
+  and `Curve.lean`; Taylor's formula is proved by two monotonicity arguments. `|ζ''| ≤ 4 B² ζ / τ³`, `K = 2 e^(1/τ) / τ³`.
+- D3: (step 3) Gronwall for `G' ≤ (2/t) G`; (step 4) `T₀ = max (1 - t₀²/128) ((1+t₀)/2)`, `C₀ = 48 K + 4/t₀`.
+  The expansion of `u` around `0` is public (`tailEval`, `IsNormalizedFamily.famDensity_eq_tail`, ...), for F2.

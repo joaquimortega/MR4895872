@@ -13,3 +13,9 @@
    *Choice*: `λ = C₃(Kδ)^{1/2}b^{-1/2}`, with `C₃` such that `λ ≥ C₂η`. If `λ ≥ 1/2`, `Kδ^{1/2} ≥ c`: trivial regime. Else `M ≤ (C/N)Kδ^{1/2}`. If `δ = 0`: `ε = d = 0`, `π(B) = 0` for all `λ`; `λ → 0` gives `M = 0`.
    *Step 4.* `m(Ω△Ω*) ≤ 2M+m(A△Ω*)`, `A△Ω*` is in the ring with `y = Cη`: `≤ Cη/N`. Divide by `σ`; `1/N ≤ 2/(N+1)`.
 6. **`inv_pow_mul_one_add_le`**, for Prop. 1.1 and Theorem 6.1: `K ≤ K^{3/2}`, `1 ≤ 1/σ`, `1/((N+1)σ) ≤ 1/σ`; `K^{3/2} = (1-σ)^{-3(N+1)/2}`.
+
+## Implementation notes
+- Step 2 uses the product `m|_X × m|_Y` without normalizing: `M² ≤ M (8d/(λb) + 5y/N)`.
+- (36') holds with `C = 13` for `η ≤ 1/1000`; the ring `{b(1-y) ≤ u₀ ≤ b(1+y)}`, `y ≤ 3/4`, has measure `≤ 5y/N`.
+- Trivial regime: `K √δ ≥ 1/(4000 C₃)`, `C₃ = 64 √C₁ + 1`.
+- In step 3 of `asymmetry_le_of_rotation` the discs are centred at `n ∈ ℕ`; the case `σ = 0` is separate.
