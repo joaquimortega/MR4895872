@@ -15,3 +15,14 @@ Copy from `../MR4492500/MZFock/`, with a provenance line, into `ConcStab/Fock/MZ
 - **`lemma4_4`.** G2 for `m` and for `volume`; the previous two lemmas; `∫₀^{1/2}|Φ'-λ|log(1/t)dt < ∞` is `hfin` (G2), hence `∫|Φ'|log(K/t) < ∞`: dominated convergence in `t`, and integrability of `Φ(u)`.
 - **`exists_fock_crossing`.** Polynomials: C5 (with the constant of E3) for `P̂^N` multiplied by `N`: `N(1-t^{1/N}) → log(1/t)`, `Nμ_N(t) → |{u>t}|` a.e. General `f`: `P_k → f`, `u_k → u` in `L¹`, `|{u_k>t}| → |{u>t}|` at the continuity points, `≤ 1/t`. Crossing points: a convergent subsequence `ts_k → ts∈[0,1]`; inequalities at a.e. `t`, then at every `t` by right continuity. If `ts = 0`: `|{u>t}| ≤ log(1/t)` on `(0,1)` with equal integrals `1`, so equal everywhere, take `ts = 1`.
 - **`corollary4_2`.** First the integrability for `1`: `λ = Φ'(1/2)`, `s = min(ts,1/2)`, `|{u_f>t}| ≥ log(1/t)` on `(0,s)`, so `∫₀^{1/2}|Φ'-λ|log(1/t) ≤ ∫₀^s|Φ'-λ||{u_f>t}| + log(1/s)∫_s^{1/2}|Φ'-λ| < ∞` (G2). Then G2 for `volume`, G3 with `μ(t) = |{u_f>t}|`, `ν = log(1/t)`, `δ = c(1-T)`; `D² ≤ 2(1-T)`.
+
+## Implementation notes
+- `Fock/MZDefs`, `MZFockNorm`, `MZFockHilbert`: copied from MR4492500 (only what is needed; `sub`, `const_mul` and `enorm_add_sq_le` were not needed). The discs of the asymmetry are in `AsymmetryDiscs` (also used by `Sharpness`).
+- `memFock_fockKernel` does not use the reproducing formula: `|κ_a(z)|² e^{-π|z|²} = e^{-π|z-a|²}`.
+- `lemma4_3` and the suprema: the dominating function is `C (1+|w|²)^{-2}` (Bernoulli). For the upper bound of `sup`, instead of Dini: `F_N ≤ u e^{x²/(2N)}`, `x = π|w|²`, from `log(1+y) ≥ 2y/(y+2)`.
+- `tendsto_mul_superlevel`: the levels `{u = t}` are null for all but countably many `t` (`Measure.countable_meas_level_set_pos`); the dominating set is a disc.
+- `lemma4_2_asymmetry`: one dominated-convergence lemma serves bounded and unbounded centres.
+- `lemma4_4`: integrability of `Φ(u)` from `|Φ(x)| ≤ ∫_0^x |Φ'|` and the layer cake; monotonicity of `Φ'` is not used.
+- `exists_fock_crossing`: no compactness for the crossing points. The property "not (`μ(s) < log(1/s)` and `μ(t) > log(1/t)`) for `s < t`" passes to the limits (`N → ∞`, then polynomials → `f`), and `ts` is the supremum of `{log(1/t) < μ(t)}` (`ts = 1` if it is empty).
+- `corollary4_2`: integrability of `Φ'(t) log(1/t)` directly: `0 ≤ log(1/t) ≤ μ_f(t)` on `(0, ts)` and `log(1/t) ≤ log(1/ts)` on `(ts, 1)`; no `λ` is needed.
+- `corollary4_1`: the second inequality follows from the first one algebraically, it is not passed to the limit.

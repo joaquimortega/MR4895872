@@ -9,3 +9,8 @@
    **`deficit_exponent_sharp`**: `ε ≤ D ≤ c ε^{2α}`, `2α > 1`; `deficit ≥ 0` by (1).
    **`measure_factor_sharp`**: `ℓ = 1/2`: `1-c₂ = (N+1)C(N,2)∫_{1/2}^1x²(1-x)^{N-2}dx ≤ N(N+1)2^{-N}`, `c₀ ≥ 7/8`, so `1-c₂/c₀ ≤ 2N(N+1)2^{-N}`, so `ε² ≤ K(1-c/2)^{-(N+1)}C N²2^{-N}ε²`; `(1/2)/(1-c/2) < 1`; `N → ∞`.
 5. **`asymmetry_exponent_sharp`.** `Ω_η = {x ≤ ℓ-η} ∪ {ℓ < x ≤ ℓ+η}`, `ℓ+η ≤ 1/2`, `η ≤ ℓ`. (`N = 0`: the deficit is `0`, read from the integral.) `deficit N 1 Ω_η ≤ C_N η²` (`u₀` is Lipschitz in `x`). `asymmetry ≥ η/ℓ·(1/2)`: if `z` and `-z` are both in the chordal disc of measure `ℓ` and centre `a`, add `|z∓a|² ≤ ℓ(1+|a|²)(1+|z|²)`: `|z|²+|a|² ≤ ℓ(1+|a|²)(1+|z|²)`, i.e. `x-ℓ ≤ |a|²(ℓ-(1-x)) ≤ 0`, false for `ℓ < x ≤ 1/2`. So at most half of the ring `{ℓ<x≤ℓ+η}` is in `D`: `m(Ω_η\D) ≥ η/2`. Hence `η ≤ C η^{2α}`: false.
+
+## Implementation notes
+- Proposition 5.1, entropy: the circle mean is replaced by the mean over `w, iw, -w, -iw`, which agrees with it up to order 3 (`le_mean4_mul_log`); for `|w| ≥ 1` the tangent line of `t log t` replaces Jensen. One has `S(p_ε) - S(1) = e/(1+e) + log(1+e) - (N+1) C` before the bound of `C`.
+- `D_N(P_ε) ≥ ε`: directly `(a + ε √C y)² ≤ a² (1+y)^N` with `y = |z|²`, `a² = 1-ε²`.
+- `measure_factor_sharp`: the tail is bounded pointwise, `1 - c₂ ≤ 4 (N+1)³ 2^{-N}`.
