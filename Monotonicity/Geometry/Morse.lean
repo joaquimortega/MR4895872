@@ -61,7 +61,7 @@ theorem IsMorseC2On.countable_setOf_mfderiv_eq_zero (hu : IsMorseC2On I u U) :
 
 variable (I) in
 /-- The points of `U` where the gradient of `u` does not vanish. -/
-private def regularSet (u : M → ℝ) (U : Set M) : Set M :=
+def regularSet (u : M → ℝ) (U : Set M) : Set M :=
   {x ∈ U | mgradient I u x ≠ 0}
 
 variable (I) in
@@ -73,12 +73,12 @@ omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M
   [BorelSpace M] [Nontrivial E]
   [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] in
 /-- The regular points of `u` in `U` are points of `U`. -/
-private lemma regularSet_subset : regularSet I u U ⊆ U := fun _ hx ↦ hx.1
+lemma regularSet_subset : regularSet I u U ⊆ U := fun _ hx ↦ hx.1
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M]
   [BorelSpace M] [Nontrivial E] in
 /-- The length `|∇u|` of the gradient of a `C²` function is continuous on `U`. -/
-private lemma continuousOn_norm_mgradient (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+lemma continuousOn_norm_mgradient (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     ContinuousOn (fun x ↦ ‖mgradient I u x‖) U := by
   intro x hx
   have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) u x := by
@@ -93,7 +93,7 @@ private lemma continuousOn_norm_mgradient (hUo : IsOpen U) (hu : ContMDiffOn I �
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M]
   [BorelSpace M] [Nontrivial E] in
 /-- The set of points of `U` with `∇u ≠ 0` is open. -/
-private lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     IsOpen (regularSet I u U) := by
   have h : regularSet I u U = U ∩ (fun x ↦ ‖mgradient I u x‖) ⁻¹' Ioi 0 := by
     ext x; simp [regularSet]
@@ -123,7 +123,7 @@ private lemma measurable_indicator_self (hUo : IsOpen U) (hu : ContMDiffOn I �
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [Nontrivial E] in
 /-- The regular points where `u` takes values in a measurable set form a measurable set. -/
-private lemma measurableSet_regularSet_inter_preimage (hUo : IsOpen U)
+lemma measurableSet_regularSet_inter_preimage (hUo : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) {s : Set ℝ} (hs : MeasurableSet s) :
     MeasurableSet (regularSet I u U ∩ u ⁻¹' s) := by
   have : regularSet I u U ∩ u ⁻¹' s =
@@ -306,7 +306,7 @@ private lemma ae_hasDerivAt_superlevelVolume (hu : IsSuperlevelAdmissible I u U 
 
 variable (I) in
 /-- The integral of `|∇u|` on a regular level set. -/
-private noncomputable def levelGrad (u : M → ℝ) (U : Set M) (r : ℝ) : ℝ≥0∞ :=
+noncomputable def levelGrad (u : M → ℝ) (U : Set M) (r : ℝ) : ℝ≥0∞ :=
   ∫⁻ x in regularSet I u U ∩ u ⁻¹' {r}, ‖mgradient I u x‖ₑ ∂hypersurfaceMeasure I M
 
 omit [Nontrivial E] in
@@ -323,7 +323,7 @@ private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(�
 
 omit [Nontrivial E] in
 /-- The coarea formula for `∫_U ψ(u) |∇u|²`. -/
-private lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
+lemma lintegral_comp_mul_sq_enorm_mgradient (hUo : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) {ψ : ℝ → ℝ} (hψ : Measurable ψ) :
     ∫⁻ x in U, ENNReal.ofReal (ψ (u x)) * ‖mgradient I u x‖ₑ ^ 2 ∂riemannianVolume I M =
       ∫⁻ r, ENNReal.ofReal (ψ r) * levelGrad I u U r := by
@@ -599,7 +599,7 @@ private lemma setLIntegral_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c)
 
 omit [Nontrivial E] in
 /-- `∫_{u = r} |∇u| dℋ ≤ c μ(r₀)` for almost every level `r > r₀`. -/
-private lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c)
+lemma ae_levelGrad_le_of_lt (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 < c)
     {r₀ : ℝ} (hr₀ : τ < r₀) :
     ∀ᵐ r : ℝ, r₀ < r → levelGrad I u U r ≤
       ENNReal.ofReal c * riemannianVolume I M {x ∈ U | r₀ ≤ u x} := by
@@ -703,7 +703,7 @@ omit [I.Boundaryless] [SecondCountableTopology M] [IsContMDiffRiemannianBundle I
   [T3Space M] in
 /-- A superlevel set `{x ∈ U | r < u(x)}` at a level without critical points has smooth
 boundary. -/
-private lemma hasSmoothBoundary_superlevel [T2Space M] (hUo : IsOpen U)
+lemma hasSmoothBoundary_superlevel [T2Space M] (hUo : IsOpen U)
     (hs : ContMDiffOn I 𝓘(ℝ) ∞ u U) {r : ℝ} (hcpt : IsCompact {x ∈ U | r ≤ u x})
     (hr : ∀ x ∈ U, u x = r → mfderiv I 𝓘(ℝ) u x ≠ 0) :
     IsOpen {x ∈ U | r < u x} ∧ IsCompact (closure {x ∈ U | r < u x}) ∧

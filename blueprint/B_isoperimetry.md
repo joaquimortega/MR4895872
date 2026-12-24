@@ -8,3 +8,9 @@ Imports A, C and the vendored `Monotonicity.Distribution`, `Monotonicity.Isoperi
    Do not use "very negative values" at the pole and the zeros: as in the model, `U = {x₂ ≠ 1, F ≠ 0}` and `τ = ⊥`. `Crossing.lean` is not vendored: copy the model only up to `isSuperlevelAdmissible_blochAmbient` and the computation of `vol(stereoSphere ⁻¹' A)`. `Monotonicity.sphericalMeasure = chordalMeasure` (equal densities). Imports: `TauCeti…Sphere.Laplacian`, `Monotonicity.Geometry.Bridge`. `N = 0`: the claim is that `1-μ` is monotone.
 4. **`s ↓ N`.** `u_s ↑ u` pointwise, so `{u_s > t}` increases to `{u > t}` and `μ_s(t) → μ(t)`; if `t < T` then `t < sup u_s` for `s` near `N`; `t^{1/s} → t^{1/N}`. Pass to the limit for fixed `t₁ < t₂ < T`.
 5. **`isProfile`.** The other fields are in A (`integral_eq` from `setIntegral_density` with `Ω = univ`). `μ(t) ≤ 1` and `= 0` for `t ≥ T`. `μ` may jump (`u` constant): nothing here assumes the contrary.
+
+## Implementation notes
+- Files: `ConcStab/Isoperimetry/Sphere.lean` (stereographic coordinate; Laplacian and gradient of the lift of `G(z) - a log(1+|z|²)`; `log ∑|P_j|² / 2`), adapted from `BlochModel.lean`, and `ConcStab/Isoperimetry.lean` (steps 2-5).
+- Step 2: the Laplacian on the sphere is `κ ΔG - a` with `κ ≥ 0`; the value of `κ` is not needed.
+- Step 2: the continuity at the pole uses `u ≤ 1` only, through `u_s(z) ≤ (1+|z|²)^{-(s-N)}`.
+- `N = 0` is excluded by the hypothesis `hN`, which the limit uses.

@@ -19,6 +19,7 @@ public import ConcStab.Fock.MZFockNorm
 public import ConcStab.Fock.Main
 public import ConcStab.HarmonicEstimates
 public import ConcStab.Isoperimetry
+public import ConcStab.Isoperimetry.Sphere
 public import ConcStab.LevelSetBound
 public import ConcStab.Localization
 public import ConcStab.Main
@@ -33,4 +34,6 @@ public import ConcStab.Riesz.Main
 public import ConcStab.Riesz.Polarization
 public import ConcStab.Riesz.Spheres
 public import ConcStab.Rigidity
+public import ConcStab.Rigidity.LevelSets
+public import ConcStab.Rigidity.Sard
 public import ConcStab.Sharpness
