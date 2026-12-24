@@ -26,8 +26,9 @@ namespace ConcStab
 
 variable {n : ℕ}
 
-/-- Every measurable function has a symmetric decreasing rearrangement. -/
-theorem exists_isSymmRearrangement (hn : n ≠ 0) (e : Sph n) {f : Sph n → ℝ≥0∞} (hf : Measurable f) :
+/-- Every function has a symmetric decreasing rearrangement. If `f` is not measurable, the sets
+`{f > t}` are measured with the outer measure. -/
+theorem exists_isSymmRearrangement (hn : n ≠ 0) (e : Sph n) (f : Sph n → ℝ≥0∞) :
     ∃ fs, IsSymmRearrangement e f fs := by
   set F : ℝ → ℝ≥0∞ := fun r ↦ normSphereMeasure n {x | dist x e < r}
   set G : ℝ≥0∞ → ℝ≥0∞ := fun t ↦ normSphereMeasure n {x | t < f x}
@@ -330,10 +331,10 @@ private theorem exists_lipschitz_approx {A : Set (Sph n)} (hA : MeasurableSet A)
 
 /-- A function with values in `[0, 1]` has a rearrangement with values in `[0, 1]`. -/
 private theorem exists_rearrangement_Icc (hn : n ≠ 0) (e : Sph n) {h : Sph n → ℝ}
-    (hm : Measurable h) (h1 : ∀ x, h x ∈ Icc (0 : ℝ) 1) :
+    (h1 : ∀ x, h x ∈ Icc (0 : ℝ) 1) :
     ∃ hs : Sph n → ℝ, (∀ x, hs x ∈ Icc (0 : ℝ) 1) ∧
       IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (h x)) fun x ↦ ENNReal.ofReal (hs x) := by
-  obtain ⟨H, hH⟩ := exists_isSymmRearrangement hn e hm.ennreal_ofReal
+  obtain ⟨H, hH⟩ := exists_isSymmRearrangement hn e fun x ↦ ENNReal.ofReal (h x)
   have htop : ∀ x, min (H x) 1 ≠ ⊤ := fun x ↦
     ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
   refine ⟨fun x ↦ (min (H x) 1).toReal, fun x ↦ ⟨ENNReal.toReal_nonneg, ?_⟩, ?_⟩
@@ -509,8 +510,8 @@ private theorem integral_indicator_le (hn : n ≠ 0) {e : Sph n} {A B As Bs : Se
   obtain ⟨k, K', hL', k1, hb⟩ := exists_lipschitz_approx hBm hδ0
   have hm := hL.continuous.measurable
   have km := hL'.continuous.measurable
-  obtain ⟨hs, s1, hhs⟩ := exists_rearrangement_Icc hn e hm h1
-  obtain ⟨ks, t1, hks⟩ := exists_rearrangement_Icc hn e km k1
+  obtain ⟨hs, s1, hhs⟩ := exists_rearrangement_Icc hn e h1
+  obtain ⟨ks, t1, hks⟩ := exists_rearrangement_Icc hn e k1
   have hsm : Measurable hs := by
     have := hhs.measurable.ennreal_toReal
     simpa only [ENNReal.toReal_ofReal (s1 _).1] using this

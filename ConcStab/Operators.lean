@@ -405,7 +405,7 @@ private lemma opKernelDist_le {ρ : PolySpace N →ₗ[ℂ] PolySpace N} (hρ : 
   linarith
 
 /-- The concentration of an operator is at most the one of `Π_1` in the disc. -/
-theorem IsDensityOperator.opDeficit_nonneg (hN : N ≠ 0) {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
+theorem IsDensityOperator.opDeficit_nonneg {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
     (hρ : IsDensityOperator N ρ) {Ω : Set ℂ} (h0 : 0 < chordalMeasure Ω) : 0 ≤ opDeficit N ρ Ω := by
   obtain ⟨R, hR, -, -, hu⟩ := hρ.exists_family
   rw [opDeficit_eq_famDeficit hR hu]
