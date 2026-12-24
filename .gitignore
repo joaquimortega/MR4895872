@@ -11,3 +11,4 @@ scratch/
 work/
 .claude/
 STATE.md
+__pycache__/
