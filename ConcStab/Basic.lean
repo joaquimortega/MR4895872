@@ -37,6 +37,21 @@ theorem polyNorm_sq_eq_sum (hP : P.natDegree ≤ N) :
     polyNorm N P ^ 2 = ∑ n ∈ Finset.range (N + 1), ‖P.coeff n‖ ^ 2 / (N.choose n : ℝ) := by
   sorry
 
+/-- `⟨P, P⟩_N = ‖P‖_N²`. -/
+theorem polyInner_self (N : ℕ) (P : ℂ[X]) :
+    polyInner N P P = ((polyNorm N P ^ 2 : ℝ) : ℂ) := by
+  sorry
+
+/-- The norm of `𝒫_N` is definite. -/
+theorem polyNorm_eq_zero_iff (hP : P.natDegree ≤ N) : polyNorm N P = 0 ↔ P = 0 := by
+  sorry
+
+/-- The norm of a difference. -/
+theorem polyNorm_sub_sq (hP : P.natDegree ≤ N) (hQ : Q.natDegree ≤ N) :
+    polyNorm N (P - Q) ^ 2 =
+      polyNorm N P ^ 2 + polyNorm N Q ^ 2 - 2 * (polyInner N P Q).re := by
+  sorry
+
 /-- The functions `e_n(z) = √(N choose n) zⁿ`, `n ≤ N`, are orthonormal in `𝒫_N`. -/
 theorem polyInner_basis {n m : ℕ} (hn : n ≤ N) (hm : m ≤ N) :
     polyInner N (C ((√(N.choose n) : ℝ) : ℂ) * X ^ n) (C ((√(N.choose m) : ℝ) : ℂ) * X ^ m) =
@@ -156,17 +171,31 @@ theorem superlevel_one (hN : N ≠ 0) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     superlevel N 1 t = modelSuperlevel N t := by
   sorry
 
-/-! ### Normal form -/
+/-! ### Rotations and normal form -/
+
+/-- A rotated family is normalized. -/
+theorem IsNormalizedFamily.rotate (hR : IsNormalizedFamily N R) {a b : ℂ}
+    (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
+    IsNormalizedFamily N fun j ↦ rotatePolynomial a b N (R j) := by
+  sorry
+
+/-- The density of a rotated family is the composition of `u` with the rotation. -/
+theorem famDensity_rotate {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1)
+    (hR : ∀ j, (R j).natDegree ≤ N) :
+    famDensity N (fun j ↦ rotatePolynomial a b N (R j)) =ᵐ[chordalMeasure]
+      famDensity N R ∘ chordalRotation a b := by
+  sorry
+
+/-- The supremum of `u` does not change under rotations. -/
+theorem famSup_rotate {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) (hR : ∀ j, (R j).natDegree ≤ N) :
+    famSup N (fun j ↦ rotatePolynomial a b N (R j)) = famSup N R := by
+  sorry
 
 /-- After a rotation of the sphere the supremum of `u` is attained at `0`. The rotation can send the
 point at infinity to `0`. -/
 theorem IsNormalizedFamily.exists_normalForm (hR : IsNormalizedFamily N R) :
     ∃ a b : ℂ, ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1 ∧
-      IsNormalizedFamily N (fun j ↦ rotatePolynomial a b N (R j)) ∧
-      famDensity N (fun j ↦ rotatePolynomial a b N (R j)) 0 = famSup N R ∧
-      famSup N (fun j ↦ rotatePolynomial a b N (R j)) = famSup N R ∧
-      famDensity N (fun j ↦ rotatePolynomial a b N (R j)) =ᵐ[chordalMeasure]
-        famDensity N R ∘ chordalRotation a b := by
+      famDensity N (fun j ↦ rotatePolynomial a b N (R j)) 0 = famSup N R := by
   sorry
 
 /-- The distribution function does not change under rotations. -/

@@ -221,8 +221,8 @@ def localizationFun (N : ℕ) (Ω : Set ℂ) (p : ℂ[X]) (z : ℂ) : ℂ :=
   (N + 1) * ∫ w in Ω, (1 + z * conj w) ^ N / ((1 + ‖w‖ ^ 2) ^ N : ℝ) * p.eval w ∂chordalMeasure
 
 /-- `A` is the localization operator `L_Ω` of `𝒫_N`. The operator exists and is unique, see
-`exists_isLocalization`. -/
-def IsLocalization (N : ℕ) (Ω : Set ℂ) (A : PolySpace N →ₗ[ℂ] PolySpace N) : Prop :=
+`exists_isLocalizationOp`. -/
+def IsLocalizationOp (N : ℕ) (Ω : Set ℂ) (A : PolySpace N →ₗ[ℂ] PolySpace N) : Prop :=
   ∀ (p : PolySpace N) (z : ℂ), (A p : ℂ[X]).eval z = localizationFun N Ω p z
 
 /-- The norm of an operator of `𝒫_N`: the supremum of `‖A p‖_N / ‖p‖_N` (the value is `0` for

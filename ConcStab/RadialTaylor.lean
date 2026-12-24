@@ -26,10 +26,9 @@ namespace ConcStab
 lower bound `τ`. The point `r₀` is the solution for `s = 0`. If `g(r, 1) < 1` then `r < r_1`, and
 `ζ(1) ≤ ζ(0) + ζ'(0) + K B² ζ(0)`. -/
 theorem exists_radial_taylor {τ : ℝ} (hτ : 0 < τ) :
-    ∃ K > 0, ∀ (N : ℕ) (A B r₀ : ℝ) (h h' h'' : ℝ → ℝ), 2 ≤ N → A < 1 → 0 ≤ B →
+    ∃ K > 0, ∀ (N : ℕ) (A B r₀ : ℝ) (h h' h'' : ℝ → ℝ), 2 ≤ N → 0 ≤ B →
       τ ≤ A - B / √2 → 0 < r₀ → A * (1 + r₀ ^ 2) ^ N = 1 →
       (∀ r, HasDerivAt h (h' r) r) → (∀ r, HasDerivAt h' (h'' r) r) →
-      Continuous h'' →
       (∀ r, 0 ≤ r → |h r| ≤ N / √2 * r ^ 2 * √(1 + r ^ 2) ^ N) →
       (∀ r, 0 ≤ r → |h' r| ≤ √2 * N * r * √(1 + r ^ 2) ^ N) →
       (∀ r, 0 ≤ r → |h'' r| ≤ 2 * N * (1 + N * r ^ 2) * √(1 + r ^ 2) ^ (N - 2)) →

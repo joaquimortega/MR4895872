@@ -11,8 +11,8 @@ public import ConcStab.Main
 /-!
 # Quantitative estimates in the Bargmann-Fock space (Corollaries 4.1 and 4.2, Lemma 4.4)
 
-Deviation from the paper: in Lemma 4.4 and Corollary 4.2 the entropy of the constant `1` must be
-finite (it is always less than `+∞` or equal to it; if it is `+∞`, both entropies are `+∞`).
+Deviations from the paper. `S_Φ` can be `+∞`: in Lemma 4.4 the entropy of the constant `1` must be
+finite, and in Corollary 4.2 the entropy of `f` (if it is `+∞` there is nothing to prove).
 Corollary 4.2 follows from the limits of the distribution functions, since `S_Φ` is not continuous.
 -/
 
@@ -59,12 +59,12 @@ theorem exists_fock_crossing {t₀ : ℝ} (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1) :
         ∀ t ∈ Ioo ts 1, volume.real {z | t < fockDensity f z} ≤ -Real.log t := by
   sorry
 
-/-- **Corollary 4.2**, if the entropy of the constant `1` is finite. If the entropy of `f` is
-`+∞`, that is, if `Φ(|f|² e^{-π|z|²})` is not integrable, there is nothing to prove. -/
-theorem corollary4_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ)
-    (hfin : Integrable fun z : ℂ ↦ Φ (fockDensity (fun _ ↦ 1) z)) :
+/-- **Corollary 4.2**, if the entropy of `f` is finite, that is, if `Φ(|f|² e^{-π|z|²})` is
+integrable. If it is `+∞` there is nothing to prove. -/
+theorem corollary4_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ) :
     ∃ c > 0, ∀ f : ℂ → ℂ, MemFock f → fockNorm f = 1 →
       Integrable (fun z ↦ Φ (fockDensity f z)) →
+        Integrable (fun z : ℂ ↦ Φ (fockDensity (fun _ ↦ 1) z)) ∧
         fockKernelDist f ^ 2 ≤ c * (fockWehrlEntropy Φ f - fockWehrlEntropy Φ fun _ ↦ 1) := by
   sorry
 

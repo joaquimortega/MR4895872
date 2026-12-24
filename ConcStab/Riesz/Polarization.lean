@@ -73,17 +73,17 @@ theorem lipschitzWith_polarize (v : Sph n) {f : Sph n → ℝ} {K : NNReal} (hf 
 
 /-- Two-point inequality for the Riesz functional. -/
 theorem integral_le_integral_polarize (v : Sph n) {f g : Sph n → ℝ} (hf : Continuous f)
-    (hg : Continuous g) {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) (hφ0 : ∀ t, 0 ≤ φ t) :
+    (hg : Continuous g) {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) :
     ∫ x, ∫ y, f x * g y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n ≤
       ∫ x, ∫ y, polarize v f x * polarize v g y * φ (dist x y)
         ∂normSphereMeasure n ∂normSphereMeasure n := by
   sorry
 
-/-- Polarization does not increase the distance to a bounded function that decreases with the
+/-- Polarization does not increase the distance to a function that decreases with the
 distance to `e`, if `⟨e, v⟩ ≥ 0`. -/
 theorem integral_sub_sq_polarize_le {v e : Sph n}
     (hv : 0 ≤ inner ℝ (e : EuclideanSpace ℝ (Fin (n + 1))) (v : EuclideanSpace ℝ (Fin (n + 1))))
-    {f fs : Sph n → ℝ} (hf : Continuous f) (hfs : Measurable fs) {B : ℝ} (hB : ∀ x, |fs x| ≤ B)
+    {f fs : Sph n → ℝ} (hf : Continuous f)
     (hanti : ∀ x y, dist x e ≤ dist y e → fs y ≤ fs x) :
     ∫ x, (polarize v f x - fs x) ^ 2 ∂normSphereMeasure n ≤
       ∫ x, (f x - fs x) ^ 2 ∂normSphereMeasure n := by
@@ -91,7 +91,7 @@ theorem integral_sub_sq_polarize_le {v e : Sph n}
 
 /-- If `f` is not equal to its rearrangement `fs`, some polarization is strictly closer to `fs`. -/
 theorem exists_integral_sub_sq_polarize_lt (hn : n ≠ 0) {e : Sph n} {f fs : Sph n → ℝ}
-    (hf : Continuous f) (hfs : Measurable fs) {B : ℝ} (hB : ∀ x, |fs x| ≤ B)
+    (hf : Continuous f)
     (hanti : ∀ x y, dist x e ≤ dist y e → fs y ≤ fs x)
     (heq : ∀ t, normSphereMeasure n {x | t < fs x} = normSphereMeasure n {x | t < f x})
     (hne : ¬ f =ᵐ[normSphereMeasure n] fs) :

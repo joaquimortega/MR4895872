@@ -40,8 +40,7 @@ theorem continuous_superlevel (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : poly
 
 /-- The complex analytic step: if `|(1 + |z|²) P'(z) / P(z) - N z̄|² = N² (u(z)^(-1/N) - 1)` on a
 non-empty open set where `P ≠ 0`, then the supremum of `u` is `1`. -/
-theorem supDensity_eq_one_of_norm_sq_eq (hN : N ≠ 0) (hP : P.natDegree ≤ N)
-    (h1 : polyNorm N P = 1) {V : Set ℂ} (hV : IsOpen V) (hne : V.Nonempty)
+theorem supDensity_eq_one_of_norm_sq_eq (hN : N ≠ 0) {V : Set ℂ} (hV : IsOpen V) (hne : V.Nonempty)
     (h : ∀ z ∈ V, P.eval z ≠ 0 ∧
       ‖(1 + ‖z‖ ^ 2 : ℝ) * (P.derivative.eval z / P.eval z) - N * conj z‖ ^ 2 =
         N ^ 2 * (density N P z ^ (-(1 / (N : ℝ))) - 1)) :
@@ -50,18 +49,17 @@ theorem supDensity_eq_one_of_norm_sq_eq (hN : N ≠ 0) (hP : P.natDegree ≤ N)
 
 /-- The geometric step: if `μ = μ₀` on `(t₁, t₂)`, then the gradient of `log u` is a function of `u`
 in the set `{t₁ < u < t₂}`. Since the degree is less than `N`, `u` tends to `0` at infinity. -/
-theorem norm_sq_eq_of_superlevel_eq (hP : P.natDegree < N) (h1 : polyNorm N P = 1)
-    {t₁ t₂ : ℝ} (h0 : 0 < t₁) (h12 : t₁ < t₂) (h2 : t₂ ≤ supDensity N P)
+theorem norm_sq_eq_of_superlevel_eq (hP : P.natDegree < N) {t₁ t₂ : ℝ} (h0 : 0 < t₁)
     (heq : ∀ t ∈ Ioo t₁ t₂, superlevel N P t = modelSuperlevel N t) :
     ∀ z, density N P z ∈ Ioo t₁ t₂ →
       ‖(1 + ‖z‖ ^ 2 : ℝ) * (P.derivative.eval z / P.eval z) - N * conj z‖ ^ 2 =
         N ^ 2 * (density N P z ^ (-(1 / (N : ℝ))) - 1) := by
   sorry
 
-/-- If `T < 1`, then `μ` and `μ₀` are not equal on any interval of `(0, T)`. -/
-theorem exists_superlevel_ne (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1)
-    (hT : supDensity N P < 1) {t₁ t₂ : ℝ} (h0 : 0 < t₁) (h12 : t₁ < t₂)
-    (h2 : t₂ ≤ supDensity N P) : ∃ t ∈ Ioo t₁ t₂, superlevel N P t ≠ modelSuperlevel N t := by
+/-- If `T < 1`, then `μ` and `μ₀` are not equal on any interval of `(0, ∞)`. -/
+theorem exists_superlevel_ne (hN : N ≠ 0) (hP : P.natDegree ≤ N) (hT : supDensity N P < 1)
+    {t₁ t₂ : ℝ} (h0 : 0 < t₁) (h12 : t₁ < t₂) :
+    ∃ t ∈ Ioo t₁ t₂, superlevel N P t ≠ modelSuperlevel N t := by
   sorry
 
 end ConcStab

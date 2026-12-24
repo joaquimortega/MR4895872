@@ -49,14 +49,14 @@ theorem deficit_exponent_sharp {N : ℕ} (hN : 2 ≤ N) {ℓ α : ℝ} (hℓ : �
   sorry
 
 /-- In Theorem 1.1, `1 - m(Ω)` cannot be replaced by `1 - c m(Ω)` with `c < 1`. -/
-theorem measure_factor_sharp {c : ℝ} (h0 : 0 ≤ c) (hc : c < 1) :
+theorem measure_factor_sharp {c : ℝ} (hc : c < 1) :
     ¬ ∃ K : ℝ, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), 2 ≤ N → P.natDegree ≤ N → polyNorm N P = 1 →
       MeasurableSet Ω → 0 < chordalMeasure Ω → chordalMeasure Ω < 1 →
         kernelDist N P ^ 2 ≤ K * ((1 - c * chordalMeasure.real Ω) ^ (N + 1))⁻¹ * deficit N P Ω := by
   sorry
 
 /-- In Proposition 1.1, `δ^(1/2)` cannot be replaced by `δ^α` with `α > 1/2`. -/
-theorem asymmetry_exponent_sharp {N : ℕ} (hN : N ≠ 0) {ℓ α : ℝ} (hℓ : ℓ ∈ Ioo (0 : ℝ) (1 / 2))
+theorem asymmetry_exponent_sharp (N : ℕ) {ℓ α : ℝ} (hℓ : ℓ ∈ Ioo (0 : ℝ) (1 / 2))
     (hα : 1 / 2 < α) :
     ¬ ∃ c : ℝ, ∀ Ω : Set ℂ, MeasurableSet Ω → chordalMeasure.real Ω = ℓ →
       asymmetry Ω ≤ c * deficit N 1 Ω ^ α := by

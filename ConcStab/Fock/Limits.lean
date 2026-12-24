@@ -19,7 +19,7 @@ open scoped ComplexConjugate ENNReal Topology
 
 namespace ConcStab
 
-variable {P Q : ℂ[X]} {Ω : Set ℂ}
+variable {P : ℂ[X]} {Ω : Set ℂ}
 
 /-- The change of variables `z = √(π/N) w`. -/
 theorem integral_rescale {N : ℕ} (hN : N ≠ 0) (F : ℂ → ℝ) (Ω : Set ℂ) :
@@ -39,12 +39,12 @@ theorem lemma4_1_norm (P : ℂ[X]) :
   sorry
 
 /-- `N m(Ω^N) → |Ω|`. -/
-theorem tendsto_mul_chordalMeasure_rescaleSet (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ⊤) :
+theorem tendsto_mul_chordalMeasure_rescaleSet (hfin : volume Ω ≠ ⊤) :
     Tendsto (fun N : ℕ ↦ N * chordalMeasure.real (rescaleSet N Ω)) atTop (𝓝 (volume.real Ω)) := by
   sorry
 
 /-- **Lemma 4.2**, first limit. -/
-theorem lemma4_2 (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ⊤) :
+theorem lemma4_2 (hfin : volume Ω ≠ ⊤) :
     Tendsto (fun N : ℕ ↦ (1 - chordalMeasure.real (rescaleSet N Ω)) ^ (N + 1)) atTop
       (𝓝 (Real.exp (-volume.real Ω))) := by
   sorry
@@ -55,9 +55,23 @@ theorem lemma4_2_asymmetry (hΩ : MeasurableSet Ω) (h0 : 0 < volume Ω) (hfin :
   sorry
 
 /-- **Lemma 4.3**, first limit. -/
-theorem lemma4_3 (h1 : fockNorm (fun z ↦ P.eval z) = 1) (hΩ : MeasurableSet Ω) :
+theorem lemma4_3 (h1 : fockNorm (fun z ↦ P.eval z) = 1) (Ω : Set ℂ) :
     Tendsto (fun N : ℕ ↦ concentration N (rescaleSet N Ω) (rescale N P)) atTop
       (𝓝 (fockConcentration Ω fun z ↦ P.eval z)) := by
+  sorry
+
+/-- The limit of the distribution functions. It is used in Lemma 4.4 and in Corollary 4.2. -/
+theorem tendsto_mul_superlevel (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
+    ∀ᵐ t : ℝ, 0 < t → Tendsto (fun N : ℕ ↦ (N + 1) *
+      superlevel N (C ((polyNorm N (rescale N P) : ℝ) : ℂ)⁻¹ * rescale N P) t) atTop
+      (𝓝 (volume.real {z | t < fockDensity (fun z ↦ P.eval z) z})) := by
+  sorry
+
+/-- A bound of the distribution functions that does not depend on `N`. -/
+theorem exists_mul_superlevel_le (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
+    ∃ K > 0, ∀ᶠ N : ℕ in atTop, ∀ t ∈ Ioc (0 : ℝ) 1, (N + 1) *
+      superlevel N (C ((polyNorm N (rescale N P) : ℝ) : ℂ)⁻¹ * rescale N P) t ≤
+        K * Real.log (K / t) := by
   sorry
 
 /-- **Lemma 4.3**, second limit. -/

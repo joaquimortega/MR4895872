@@ -9,11 +9,11 @@ Paper: M. Á. García-Ferrero, J. Ortega-Cerdà, *Stability of the concentration
 | D | `HarmonicEstimates`, `RadialTaylor`, `LevelSetBound` | Lemma 2.1 | A |
 | E | `Concentration` | Lemmas 2.3, 2.5, 3.1, Theorem 1.1 | A-D |
 | F | `Asymmetry` | Prop. 1.1 | A, E |
-| G | `Entropy` | Theorem 1.2 | A, C, E |
+| G | `Entropy` | Theorem 1.2 | A, B, C, E |
 | H | `Rigidity`, `Main` | Lemma 2.3 (uniqueness), main results | all above |
-| I | `Fock/*` | Sect. 4 | E-H |
+| I | `Fock/*` | Sect. 4 | A, C, E-H |
 | J | `Sharpness` | Sect. 5 | A, E, H |
-| K | `Operators` | Sect. 6 | A, E-G |
+| K | `PolySpaceInner`, `Operators` | Sect. 6 | A, E-G |
 | L | `Riesz/*` | Theorem 7.1 | - |
 | M | `Localization` | Sect. 7 | A, E, K, L |
 

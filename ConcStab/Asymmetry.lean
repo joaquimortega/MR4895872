@@ -40,15 +40,21 @@ theorem IsNormalizedFamily.abs_density_sub_le (hR : IsNormalizedFamily N R)
 
 /-- The asymmetry is at most the distance to any rotation of the disc `Ω*`, also if the centre of
 the rotated disc is the point at infinity. -/
-theorem asymmetry_le_of_rotation {Ω : Set ℂ} (hΩ : MeasurableSet Ω) (h0 : 0 < chordalMeasure Ω)
+theorem asymmetry_le_of_rotation {Ω : Set ℂ} (hΩ : MeasurableSet Ω)
     {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
     asymmetry Ω ≤ setDist chordalMeasure (chordalRotation a b ⁻¹' Ω)
       (centredDisc (chordalMeasure.real Ω)) := by
   sorry
 
 /-- `𝒜_m(Ω) ≤ 1 / m(Ω)`. -/
-theorem asymmetry_le_inv {Ω : Set ℂ} (hΩ : MeasurableSet Ω) (h0 : 0 < chordalMeasure Ω) :
+theorem asymmetry_le_inv (Ω : Set ℂ) :
     asymmetry Ω ≤ (chordalMeasure.real Ω)⁻¹ := by
+  sorry
+
+/-- The factor of the paper is larger than the factor of `exists_asymmetry_le`. -/
+theorem inv_pow_mul_one_add_le (N : ℕ) {σ : ℝ} (hσ : σ ∈ Ioo (0 : ℝ) 1) :
+    ((1 - σ) ^ (N + 1))⁻¹ * (1 + 1 / ((N + 1) * σ)) ≤
+      2 * (1 - σ) ^ (-(3 * (N + 1) / 2 : ℝ)) / σ := by
   sorry
 
 /-- **Proposition 1.1** for normalized families, in a stronger form: the factor `1 / m(Ω)` of the

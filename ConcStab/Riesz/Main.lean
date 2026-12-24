@@ -28,13 +28,13 @@ theorem exists_isSymmRearrangement (hn : n ≠ 0) (e : Sph n) {f : Sph n → ℝ
     ∃ fs, IsSymmRearrangement e f fs := by
   sorry
 
-/-- The Riesz inequality for Lipschitz functions and a bounded kernel. -/
+/-- The Riesz inequality for Lipschitz functions and a kernel with real values. -/
 theorem riesz_lipschitz (hn : n ≠ 0) {e : Sph n} {f g fs gs : Sph n → ℝ} {K : NNReal}
     (hf : LipschitzWith K f) (hg : LipschitzWith K g) (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
     (hfs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (f x)) fun x ↦ ENNReal.ofReal (fs x))
     (hgs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (g x)) fun x ↦ ENNReal.ofReal (gs x))
     (hfs0 : ∀ x, 0 ≤ fs x) (hgs0 : ∀ x, 0 ≤ gs x)
-    {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) (hφ0 : ∀ t, 0 ≤ φ t) :
+    {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) :
     ∫ x, ∫ y, f x * g y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n ≤
       ∫ x, ∫ y, fs x * gs y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n := by
   sorry

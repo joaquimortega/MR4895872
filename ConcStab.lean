@@ -19,6 +19,7 @@ public import ConcStab.LevelSetBound
 public import ConcStab.Localization
 public import ConcStab.Main
 public import ConcStab.Operators
+public import ConcStab.PolySpaceInner
 public import ConcStab.Profile
 public import ConcStab.RadialTaylor
 public import ConcStab.Riesz.Main

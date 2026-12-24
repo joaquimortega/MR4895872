@@ -59,15 +59,15 @@ theorem abs_harmPartDeriv_le (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1
     (hr : 0 ≤ r) : |harmPartDeriv N q θ r| ≤ √2 * N * r * √(1 + r ^ 2) ^ N := by
   sorry
 
-/-- (15), with an explicit constant; `N ≥ 2`. -/
-theorem abs_harmPartDeriv2_le (hN : 2 ≤ N) (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1) (θ : ℝ)
+/-- (15), with an explicit constant. -/
+theorem abs_harmPartDeriv2_le (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1) (θ : ℝ)
     {r : ℝ} (hr : 0 ≤ r) :
     |harmPartDeriv2 N q θ r| ≤ 2 * N * (1 + N * r ^ 2) * √(1 + r ^ 2) ^ (N - 2) := by
   sorry
 
 /-- The mean value of `h` on the circles of centre `0` is `h(0) = 0`. -/
 theorem integral_harmPart_circle (N : ℕ) (q : ℕ → ℂ) (r : ℝ) :
-    ∫ θ in (0 : ℝ)..(2 * Real.pi), harmPart N q (r * Complex.exp (θ * Complex.I)) = 0 := by
+    ∫ θ in (-Real.pi)..Real.pi, harmPart N q (r * Complex.exp (θ * Complex.I)) = 0 := by
   sorry
 
 end ConcStab

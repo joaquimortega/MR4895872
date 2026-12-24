@@ -51,7 +51,7 @@ theorem IsNormalizedFamily.setIntegral_le (hR : IsNormalizedFamily N R) (Ω : Se
   sorry
 
 /-- The deficit is not negative, that is, (1) for families. -/
-theorem IsNormalizedFamily.famDeficit_nonneg (hN : N ≠ 0) (hR : IsNormalizedFamily N R)
+theorem IsNormalizedFamily.famDeficit_nonneg (hR : IsNormalizedFamily N R)
     {Ω : Set ℂ} (hΩ : 0 < chordalMeasure Ω) : 0 ≤ famDeficit N R Ω := by
   sorry
 

@@ -25,8 +25,7 @@ namespace ConcStab
 variable {N : ℕ} {P : ℂ[X]}
 
 /-- (1): the concentration is largest for the discs and the reproducing kernels. -/
-theorem concentration_le (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h0 : P ≠ 0) {Ω : Set ℂ}
-    (hΩ : 0 < chordalMeasure Ω) :
+theorem concentration_le (hN : N ≠ 0) (hP : P.natDegree ≤ N) (Ω : Set ℂ) :
     concentration N Ω P ≤ concentration N (centredDisc (chordalMeasure.real Ω)) 1 := by
   sorry
 

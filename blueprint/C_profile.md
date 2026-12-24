@@ -12,4 +12,4 @@ Only real analysis. `ψ(t) = (1-μ(t))/t^{1/N}` is nondecreasing on `(0,T)`; `(�
 5. **`exists_le_integral_sub`.** `F(t) = ∫_t^1(μ₀-μ) = ∫₀^t(μ-μ₀)`. Use `μ₀(t) ≥ (1-t)/N` (Bernoulli). Take `c = min(C t₀², C t₀(1-t₀)/2, (1-t₀)²/8)`.
    (i) `t₀ ≤ t*`: by 2, `F(t₀)/t₀^{1+1/N} ≥ F(t*)/t*^{1+1/N} ≥ rightMass` (`t* = T`: by continuity of `F`), and `t₀^{1+1/N} ≥ t₀²`.
    (ii) `t₀ > t*`, `T ≤ (1+t₀)/2`: `F(t₀) ≥ ∫_{(1+t₀)/2}^1 μ₀ ≥ (1-t₀)²/(8N)`.
-   (iii) `t₀ > t*`, `T > (1+t₀)/2`: `ψ-1` is nondecreasing and ≥ 0 on `(t*,T)`, so `∫_{t₀}^T(μ₀-μ) ≥ t₀·∫_{t₀}^T(ψ-1) ≥ t₀(T-t₀)/(T-t*)·∫_{t*}^T(ψ-1) ≥ t₀((1-t₀)/2)∫_{t*}^T(μ₀-μ)`; add `∫_T^1 μ₀`.
+   (iii) `t₀ > t*`, `T > (1+t₀)/2`: `ψ-1` is nondecreasing and ≥ 0 on `(t*,T)`, so `∫_{t₀}^T(μ₀-μ) ≥ t₀·∫_{t₀}^T(ψ-1) ≥ t₀(T-t₀)/(T-t*)·∫_{t*}^T(ψ-1) ≥ t₀((1-t₀)/2)∫_{t*}^T(μ₀-μ)`; add `∫_T^1 μ₀`. (The paper uses that `H(s) = ∫_s^1(μ₀-μ)` is concave; `μ` can jump for families, so the monotone function `ψ-1` replaces `μ₀'-μ' ≥ 0`.)

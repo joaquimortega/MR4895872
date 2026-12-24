@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import ConcStab.Main
+public import ConcStab.PolySpaceInner
 
 /-!
 # Operators (Section 6)
