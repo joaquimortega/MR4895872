@@ -11,3 +11,7 @@ Notation: `m = chordalMeasure`, `x(z) = chordalDist z 0 ^ 2 = |z|²/(1+|z|²)`, 
 6. **`exists_normalForm`.** For `|a|²+|b|²=1`, `rotatePolynomial a b N P` is in 𝒫_N, has the same norm (`integral_rotatePolynomial`), and `density (rotate P) z = density P (chordalRotation a b z)` off the pole (`norm_eval_rotatePolynomial_sq_div`, `ae_ne_pole_chordalRotation`). Put `G(a,b) = ∑_j |(rotatePolynomial a b N (P_j)).eval 0|² = ∑_j |∑_n P_j.coeff n · bⁿ āᴺ⁻ⁿ|²` (`0⁰ = 1`). `G` is continuous on the compact set `|a|²+|b|²=1`, so it has a maximum at some `(a,b)`. If `a ≠ 0`, `G(a,b) = u(b/ā)`; the points with `a = 0` are limits of points with `a ≠ 0`, so `max G = sup u = T`. For the chosen `(a,b)` the new density at `0` is `T`; it equals `u∘rotation` off one point, hence is `≤ T` a.e. and by continuity everywhere: the new supremum is `T`.
    The facts for every `(a,b)` are the lemmas `IsNormalizedFamily.rotate`, `famDensity_rotate`, `famSup_rotate` (also used in F and H1).
 7. **`famSuperlevel_congr`.** `measurePreserving_chordalRotation`.
+
+## Implementation notes
+- Item 6: the limit of the points with `a = 0` is not needed. Every `z` is `chordalRotation a b 0` with `a = 1/√(1+|z|²)`, `b = z a`, so `u(z) ≤ G(a,b) ≤ max G`.
+- Added public lemmas: `conj_polyInner`, `polyInner_C_mul_left`, `polyInner_C_mul_right`.

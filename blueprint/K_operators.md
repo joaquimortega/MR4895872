@@ -6,3 +6,8 @@
 4. **`schattenNorm_pure_sub`**: `A = ⟨·,P⟩P-⟨·,κ⟩κ`, `s² = 1-|⟨P,κ⟩|² = 1-u(a)`. `A³ = s²A`, so the eigenvalues are `0`, `±s`; `∑λ_j² = trace A² = 2s²`, so `s∑|λ_j| = 2s²`. (The paper diagonalizes the 2×2 matrix; this is the same computation without a choice of basis.)
 5. **`schattenNorm_sub_le`**: 3, 4 and Jensen for the concave square root, as in the paper. From 1: `w_j = ‖R_j‖²`, `P_j = R_j/‖R_j‖` when `R_j ≠ 0`.
 6. **Theorems.** `opConcentration N Ω ρ = (N+1)∫_Ω u` as `∫u = 1/(N+1)` (A4); `opDensity (Π₁) = density N 1`, `opDeficit = famDeficit`; E5, F5 and `inv_pow_mul_one_add_le`, G4 for the family 1; `opKernelDist ≤ inf 2√(1-u(a)) = 2√(1-T)`. The jumps of `μ` (`ρ = I/(N+1)`) are already covered by C4 and F5.
+
+## Implementation notes
+- `PolySpaceInner` also provides `PolySpace.natDegree_le`, `finrank_polySpace`, `innerLeft`. The inner product core is private.
+- `IsDensityOperator.opDeficit_nonneg`: the hypothesis `hN : N ≠ 0` is not used (the statement holds for `N = 0`); the linter warns. The statement is frozen and was not changed.
+- Item 5: for `R_j = 0` the unit vector `P_j` is taken to be `κ_{N,0}`.
