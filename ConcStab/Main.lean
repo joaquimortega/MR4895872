@@ -69,7 +69,7 @@ private lemma isCrossingPoint_crossing (hN : N ≠ 0) (hP : P.natDegree ≤ N) (
     hmc.continuousOn (hsub ⟨ht.1, ht.2.trans hT.le⟩)
 
 /-- (1): the concentration is largest for the discs and the reproducing kernels. -/
-theorem concentration_le (hN : N ≠ 0) (hP : P.natDegree ≤ N) (Ω : Set ℂ) :
+theorem concentration_le (hP : P.natDegree ≤ N) (Ω : Set ℂ) :
     concentration N Ω P ≤ concentration N (centredDisc (chordalMeasure.real Ω)) 1 := by
   have hℓ : chordalMeasure.real Ω ∈ Icc (0 : ℝ) 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
   rw [concentration_centredDisc_one N hℓ]
@@ -104,8 +104,7 @@ theorem concentration_le (hN : N ≠ 0) (hP : P.natDegree ≤ N) (Ω : Set ℂ) 
   ring
 
 /-- (5). -/
-theorem integral_sub_eq (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) {t : ℝ}
-    (ht : t ∈ Ioo (0 : ℝ) 1) :
+theorem integral_sub_eq (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) (t : ℝ) :
     ∫ τ in (0 : ℝ)..t, (modelSuperlevel N τ - superlevel N P τ) =
       ∫ τ in t..1, (superlevel N P τ - modelSuperlevel N τ) := by
   have h := isProfile_superlevel hN hP h1
@@ -298,14 +297,14 @@ theorem lemma2_5 : ∃ C ∈ Ioo (0 : ℝ) 1, ∀ (N : ℕ) (P : ℂ[X]) (ts : �
 
 /-- **Theorem 1.1**, in its two forms. The second one needs `m(Ω) < 1`. -/
 theorem theorem1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠ 0 → P.natDegree ≤ N →
-    polyNorm N P = 1 → MeasurableSet Ω → 0 < chordalMeasure Ω →
+    polyNorm N P = 1 → 0 < chordalMeasure Ω →
       concentration N Ω P ≤
         (1 - c * (1 - chordalMeasure.real Ω) ^ (N + 1) * kernelDist N P ^ 2) *
           concentration N (centredDisc (chordalMeasure.real Ω)) 1 ∧
       (chordalMeasure Ω < 1 → kernelDist N P ≤
         √(c⁻¹ * ((1 - chordalMeasure.real Ω) ^ (N + 1))⁻¹ * deficit N P Ω)) := by
   obtain ⟨C₁, hC₁, H⟩ := exists_one_sub_famSup_le
-  refine ⟨(2 * C₁)⁻¹, by positivity, fun N P Ω hN hP h1 _ hΩ0 ↦ ?_⟩
+  refine ⟨(2 * C₁)⁻¹, by positivity, fun N P Ω hN hP h1 hΩ0 ↦ ?_⟩
   have hℓ : chordalMeasure.real Ω ∈ Icc (0 : ℝ) 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
   have hσ0 : 0 < chordalMeasure.real Ω := ENNReal.toReal_pos hΩ0.ne' (measure_ne_top _ _)
   set c := (2 * C₁)⁻¹ with hc
@@ -317,7 +316,7 @@ theorem theorem1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠
   have hmain : chordalMeasure Ω < 1 → kernelDist N P ^ 2 ≤ c⁻¹ * q⁻¹ * deficit N P Ω := by
     intro hΩ1
     have h := H N 1 ![P] Ω hN (isNormalizedFamily_single hP h1) hΩ0 hΩ1
-    rw [famSup_single, famDeficit_single hP h1, ← hq] at h
+    rw [famSup_single, famDeficit_single h1, ← hq] at h
     rw [kernelDist_sq hP h1, hc, inv_inv, mul_assoc, mul_assoc, ← mul_assoc C₁]
     have hT1 : supDensity N P ≤ 1 := by
       rw [← famSup_single]
@@ -349,7 +348,7 @@ theorem theorem1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠
   · have h0 : q = 0 := by
       rw [hq, measureReal_def, hΩ1, ENNReal.toReal_one, sub_self, zero_pow (Nat.succ_ne_zero N)]
     rw [h0, mul_zero, zero_mul, sub_zero, one_mul]
-    exact concentration_le hN hP Ω
+    exact concentration_le hP Ω
 
 /-- **Proposition 1.1.** -/
 theorem proposition1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠ 0 → P.natDegree ≤ N →
@@ -363,7 +362,7 @@ theorem proposition1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N
     have := (ENNReal.toReal_lt_toReal (measure_ne_top _ _) ENNReal.one_ne_top).2 hΩ1
     rwa [ENNReal.toReal_one] at this
   have h := H N 1 ![P] Ω hN (isNormalizedFamily_single hP h1) hΩ hΩ0 hΩ1
-  rw [famDeficit_single hP h1] at h
+  rw [famDeficit_single h1] at h
   refine h.trans (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _))
   rw [mul_assoc]
   refine (mul_le_mul_of_nonneg_left (inv_pow_mul_one_add_le N hσ) hc.le).trans_eq ?_
@@ -378,7 +377,7 @@ theorem proposition1_1_refined : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set
   obtain ⟨c, hc, H⟩ := exists_asymmetry_le
   refine ⟨c, hc, fun N P Ω hN hP h1 hΩ hΩ0 hΩ1 ↦ ?_⟩
   have h := H N 1 ![P] Ω hN (isNormalizedFamily_single hP h1) hΩ hΩ0 hΩ1
-  rwa [famDeficit_single hP h1] at h
+  rwa [famDeficit_single h1] at h
 
 /-- **Theorem 1.2.** The constant depends only on `Φ`. -/
 theorem theorem1_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ) : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]),

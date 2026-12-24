@@ -286,7 +286,7 @@ theorem IsLocalizationOp.isGreatest_opNorm (hA : IsLocalizationOp N Ω A) :
   exact ⟨hmem, hmax⟩
 
 /-- The norm of `L_Ω` is largest for the discs. -/
-theorem IsLocalizationOp.opNorm_le (hN : N ≠ 0) (hA : IsLocalizationOp N Ω A)
+theorem IsLocalizationOp.opNorm_le (hA : IsLocalizationOp N Ω A)
     {B : PolySpace N →ₗ[ℂ] PolySpace N}
     (hB : IsLocalizationOp N (centredDisc (chordalMeasure.real Ω)) B) :
     opNorm N A ≤ opNorm N B := by
@@ -295,7 +295,7 @@ theorem IsLocalizationOp.opNorm_le (hN : N ≠ 0) (hA : IsLocalizationOp N Ω A)
   have h1 : (1 : ℂ[X]) ∈ degreeLE ℂ (N : WithBot ℕ) :=
     mem_degreeLE.2 (natDegree_le_iff_degree_le.1 (natDegree_one.trans_le (Nat.zero_le _)))
   rw [hM, hM', ← hp]
-  exact (concentration_le hN p.natDegree_le Ω).trans (hle ⟨1, h1⟩)
+  exact (concentration_le p.natDegree_le Ω).trans (hle ⟨1, h1⟩)
 
 /-! ### Schatten norms -/
 

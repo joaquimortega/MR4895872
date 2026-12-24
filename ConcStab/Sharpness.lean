@@ -973,7 +973,7 @@ theorem deficit_exponent_sharp {N : ℕ} (hN : 2 ≤ N) {ℓ α : ℝ} (hℓ : �
     obtain ⟨hdef, hc0⟩ := deficit_quadP hN hε1 hℓ
     set δ := deficit N (quadP N ε) (centredDisc ℓ) with hδ
     have hδ0 : 0 ≤ δ := by
-      have h := concentration_le (by omega : N ≠ 0) hdeg (centredDisc ℓ)
+      have h := concentration_le hdeg (centredDisc ℓ)
       rw [chordalMeasure_centredDisc (Ioo_subset_Icc_self hℓ)] at h
       rw [hδ, deficit, chordalMeasure_centredDisc (Ioo_subset_Icc_self hℓ), sub_nonneg]
       exact (div_le_one hc0).2 h
@@ -1120,7 +1120,7 @@ theorem measure_factor_sharp {c : ℝ} (hc : c < 1) :
     rw [hreal, show c * (1 / 2) = c / 2 by ring] at h
     have hP : 0 < (1 - c / 2) ^ (N + 1) := pow_pos hb _
     have hδ0 : 0 ≤ δ := by
-      have h := concentration_le (by omega : N ≠ 0) hdeg Ω
+      have h := concentration_le hdeg Ω
       rw [hreal] at h
       change 0 ≤ deficit N (quadP N (1 / 2)) Ω
       rw [deficit, hreal, sub_nonneg]

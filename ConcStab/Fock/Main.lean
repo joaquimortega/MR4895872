@@ -178,8 +178,15 @@ private lemma tendsto_fockConcentration {f : ℂ → ℂ} (hf : MemFock f) (h1 :
 
 /-! ### The rescaled sets and polynomials -/
 
-private lemma eventually_good {Ω : Set ℂ} (hΩ : MeasurableSet Ω) (h0 : 0 < volume Ω)
-    (hfin : volume Ω ≠ ⊤) : ∀ᶠ N : ℕ in atTop, N ≠ 0 ∧ MeasurableSet (rescaleSet N Ω) ∧
+private lemma measurableSet_rescaleSet {N : ℕ} (hN : N ≠ 0) {Ω : Set ℂ} (hΩ : MeasurableSet Ω) :
+    MeasurableSet (rescaleSet N Ω) := by
+  have : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
+  have hc : (((√(Real.pi / N) : ℝ)) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
+  exact (MeasurableEquiv.mulLeft₀ _ hc).measurableEmbedding.measurableSet_image.2 hΩ
+
+private lemma eventually_good {Ω : Set ℂ} (h0 : 0 < volume Ω)
+    (hfin : volume Ω ≠ ⊤) : ∀ᶠ N : ℕ in atTop, N ≠ 0 ∧
       0 < chordalMeasure (rescaleSet N Ω) ∧ chordalMeasure (rescaleSet N Ω) < 1 := by
   have hV : 0 < volume.real Ω := ENNReal.toReal_pos h0.ne' hfin
   have hm := tendsto_mul_chordalMeasure_rescaleSet hfin
@@ -192,12 +199,7 @@ private lemma eventually_good {Ω : Set ℂ} (hΩ : MeasurableSet Ω) (h0 : 0 < 
   filter_upwards [eventually_ne_atTop 0, hm.eventually_const_lt hV,
     hm0.eventually_lt_const one_pos] with N hN h1 h2
   have h3 : 0 < chordalMeasure.real (rescaleSet N Ω) := pos_of_mul_pos_right h1 (Nat.cast_nonneg N)
-  have hmeas : MeasurableSet (rescaleSet N Ω) := by
-    have : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
-    have hc : (((√(Real.pi / N) : ℝ)) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-    exact (MeasurableEquiv.mulLeft₀ _ hc).measurableEmbedding.measurableSet_image.2 hΩ
-  refine ⟨hN, hmeas, ?_, ?_⟩
+  refine ⟨hN, ?_, ?_⟩
   · refine pos_iff_ne_zero.2 fun h ↦ h3.ne' ?_
     rw [measureReal_def, h, ENNReal.toReal_zero]
   · rw [← ofReal_measureReal (μ := chordalMeasure) (s := rescaleSet N Ω),
@@ -227,11 +229,11 @@ private lemma concentration_normalized {N : ℕ} {Q : ℂ[X]} (h0 : 0 < polyNorm
 /-- The inequalities of Corollary 4.1 for a polynomial. -/
 private lemma concentration_polynomial_le {c : ℝ}
     (hc : ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠ 0 → P.natDegree ≤ N → polyNorm N P = 1 →
-      MeasurableSet Ω → 0 < chordalMeasure Ω →
+      0 < chordalMeasure Ω →
         concentration N Ω P ≤
           (1 - c * (1 - chordalMeasure.real Ω) ^ (N + 1) * kernelDist N P ^ 2) *
             concentration N (centredDisc (chordalMeasure.real Ω)) 1)
-    {P : ℂ[X]} (h1 : fockNorm (fun z ↦ P.eval z) = 1) {Ω : Set ℂ} (hΩ : MeasurableSet Ω)
+    {P : ℂ[X]} (h1 : fockNorm (fun z ↦ P.eval z) = 1) {Ω : Set ℂ}
     (h0 : 0 < volume Ω) (hfin : volume Ω ≠ ⊤) :
     fockConcentration Ω (fun z ↦ P.eval z) ≤
       (1 - c * Real.exp (-volume.real Ω) * fockKernelDist (fun z ↦ P.eval z) ^ 2) *
@@ -239,9 +241,9 @@ private lemma concentration_polynomial_le {c : ℝ}
   have hR := ((tendsto_const_nhds (x := (1 : ℝ))).sub (((lemma4_2 hfin).const_mul c).mul
     ((lemma4_3_kernelDist h1).pow 2))).mul ((lemma4_2 hfin).const_sub 1)
   refine le_of_tendsto_of_tendsto (lemma4_3 h1 Ω) hR ?_
-  filter_upwards [eventually_normalized h1, eventually_good hΩ h0 hfin]
-    with N ⟨_, hc0, hdeg, hnorm⟩ ⟨hN, hm, hpos, _⟩
-  have h := hc N _ _ hN hdeg hnorm hm hpos
+  filter_upwards [eventually_normalized h1, eventually_good h0 hfin]
+    with N ⟨_, hc0, hdeg, hnorm⟩ ⟨hN, hpos, _⟩
+  have h := hc N _ _ hN hdeg hnorm hpos
   have hm1 : chordalMeasure.real (rescaleSet N Ω) ∈ Icc (0 : ℝ) 1 :=
     ⟨measureReal_nonneg, measureReal_le_one⟩
   rw [concentration_normalized hc0, concentration_centredDisc_one N hm1] at h
@@ -283,8 +285,9 @@ private lemma asymmetry_polynomial_le {c : ℝ}
     ((hm1.inv₀ hV.ne').const_add 1)).mul hδ.sqrt
   rw [← one_div V] at hR
   refine le_of_tendsto_of_tendsto (lemma4_2_asymmetry hΩ h0 hfin) hR ?_
-  filter_upwards [eventually_normalized h1, eventually_good hΩ h0 hfin]
-    with N ⟨_, hc0, hdeg, hnorm⟩ ⟨hN, hms, hmpos, hlt⟩
+  filter_upwards [eventually_normalized h1, eventually_good h0 hfin]
+    with N ⟨_, hc0, hdeg, hnorm⟩ ⟨hN, hmpos, hlt⟩
+  have hms := measurableSet_rescaleSet hN hΩ
   have h := hc N _ _ hN hdeg hnorm hms hmpos hlt
   have hmem : chordalMeasure.real (rescaleSet N Ω) ∈ Icc (0 : ℝ) 1 :=
     ⟨measureReal_nonneg, measureReal_le_one⟩
@@ -293,13 +296,13 @@ private lemma asymmetry_polynomial_le {c : ℝ}
 
 /-- **Corollary 4.1**, first part, in its two forms. -/
 theorem corollary4_1 : ∃ c > 0, ∀ (f : ℂ → ℂ) (Ω : Set ℂ), MemFock f → fockNorm f = 1 →
-    MeasurableSet Ω → 0 < volume Ω → volume Ω ≠ ⊤ →
+    0 < volume Ω → volume Ω ≠ ⊤ →
       fockConcentration Ω f ≤
         (1 - c * Real.exp (-volume.real Ω) * fockKernelDist f ^ 2) *
           fockConcentration (planeDisc (volume.real Ω)) (fun _ ↦ 1) ∧
       fockKernelDist f ≤ √(c⁻¹ * Real.exp (volume.real Ω) * fockDeficit f Ω) := by
   obtain ⟨c, hc, h⟩ := theorem1_1
-  refine ⟨c, hc, fun f Ω hf h1 hΩ h0 hfin ↦ ?_⟩
+  refine ⟨c, hc, fun f Ω hf h1 h0 hfin ↦ ?_⟩
   set V := volume.real Ω
   have hV : 0 < V := ENNReal.toReal_pos h0.ne' hfin
   have hstar : fockConcentration (planeDisc V) (fun _ ↦ 1) = 1 - Real.exp (-V) :=
@@ -312,7 +315,7 @@ theorem corollary4_1 : ∃ c > 0, ∀ (f : ℂ → ℂ) (Ω : Set ℂ), MemFock 
       (((((tendsto_fockKernelDist hf hlim).pow 2).const_mul (c * Real.exp (-V))).const_sub 1
         ).mul_const (1 - Real.exp (-V))) fun k ↦ ?_
     exact concentration_polynomial_le
-      (fun N Q s hN hQ hn hs hs0 ↦ (h N Q s hN hQ hn hs hs0).1) (hP k) hΩ h0 hfin
+      (fun N Q s hN hQ hn hs0 ↦ (h N Q s hN hQ hn hs0).1) (hP k) h0 hfin
   rw [hstar]
   refine ⟨hmain, ?_⟩
   have hδ : c * Real.exp (-V) * fockKernelDist f ^ 2 ≤ fockDeficit f Ω := by

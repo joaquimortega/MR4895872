@@ -29,7 +29,7 @@ noncomputable def famDeficit (N : ℕ) (R : Fin k → ℂ[X]) (Ω : Set ℂ) : �
     (1 - (1 - chordalMeasure.real Ω) ^ (N + 1))
 
 /-- The deficit of one polynomial. -/
-theorem famDeficit_single (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) (Ω : Set ℂ) :
+theorem famDeficit_single (h1 : polyNorm N P = 1) (Ω : Set ℂ) :
     famDeficit N ![P] Ω = deficit N P Ω := by
   have hℓ : chordalMeasure.real Ω ∈ Icc (0 : ℝ) 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
   rw [famDeficit, deficit, concentration_centredDisc_one N hℓ, concentration, h1,
