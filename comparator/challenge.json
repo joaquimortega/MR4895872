@@ -44,6 +44,7 @@
     "ConcStab.lemma2_5",
     "ConcStab.theorem1_1",
     "ConcStab.proposition1_1",
+    "ConcStab.proposition1_1_refined",
     "ConcStab.theorem1_2",
     "ConcStab.memFock_polynomial",
     "ConcStab.fockNorm_one",

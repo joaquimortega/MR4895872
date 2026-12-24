@@ -99,6 +99,14 @@ theorem proposition1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N
         chordalMeasure.real Ω * √(deficit N P Ω) := by
   sorry
 
+/-- **Proposition 1.1** in a stronger form, with `1 + 1 / ((N + 1) m(Ω))` instead of `1 / m(Ω)`. It
+is the inequality that passes to the limit `N → ∞`. -/
+theorem proposition1_1_refined : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠ 0 →
+    P.natDegree ≤ N → polyNorm N P = 1 → MeasurableSet Ω → 0 < chordalMeasure Ω →
+    chordalMeasure Ω < 1 → asymmetry Ω ≤ c * ((1 - chordalMeasure.real Ω) ^ (N + 1))⁻¹ *
+      (1 + 1 / ((N + 1) * chordalMeasure.real Ω)) * √(deficit N P Ω) := by
+  sorry
+
 /-- **Theorem 1.2.** The constant depends only on `Φ`. -/
 theorem theorem1_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ) : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]),
     N ≠ 0 → P.natDegree ≤ N → polyNorm N P = 1 →

@@ -1,0 +1,12 @@
+# L. `Riesz/*`: Theorem 7.1 (quoted in the paper from Baernstein's book)
+Everything on `Sph n ⊂ ℝ^{n+1}`, normalized measure `σ`, chordal distance. `H⁺ = {⟨x,v⟩ ≥ 0}`, `x' = reflect v x`.
+## L1 `Polarization`
+- Isometry, involution, measure: orthogonal map; `normSphereMeasure` is invariant under linear isometries (search the library and MR2726443, MR2418285). `|x-y'|²-|x-y|² = 4⟨x,v⟩⟨y,v⟩ ≥ 0`. `v = (x-y)/|x-y|` exchanges `x,y`, and `⟨e,v⟩ > 0 ⟺ |x-e| < |y-e|`.
+- `measure_lt_polarize`: split into `H⁺` and its image. `lipschitzWith_polarize`: `max`/`min` for two points on the same side; on different sides use `|x-y| ≥ |x-y'|` and the previous item.
+- **`integral_le_integral_polarize`**: fold the double integral on `H⁺×H⁺`: `K₁ = φ(|x-y|) ≥ K₂ = φ(|x-y'|)`; for reals `(f,f')`, `(g,g')`: `K₁(fg+f'g')+K₂(fg'+f'g)` increases when both pairs are ordered in the same way. `φ` is bounded on `[0,2]` and measurable (monotone).
+- `integral_sub_sq_polarize_le`: on `H⁺`, `|x-e| ≤ |x'-e|`, so `fs(x) ≥ fs(x')`, and ordering `(f,f')` in the same way decreases `(f-fs)²+(f'-fs')²`.
+- **strict version**: if `f ≠ fs` on a positive set there is `t` with `A = {fs>t≥f}`, `B = {f>t≥fs}`, `σ(A) = σ(B) > 0` (equimeasurable). Take density points `x∈A`, `y∈B`: `|x-e| < |y-e|`. The reflection that exchanges them has `⟨e,v⟩ > 0`, and by density a positive set of `w∈A` near `x` has `w'∈B`. There the inequality is strict.
+## L2 `Main`
+- **`exists_isSymmRearrangement`**: `F(r) = σ{|x-e| < r}` is continuous for `n ≥ 1` (spheres `|x-e| = r` are null). `fs(x) = sup{t : σ{f>t} > F(|x-e|)}`; then `{fs>t} = {F(|x-e|) < σ{f>t}}`, of measure `σ{f>t}`.
+- **`riesz_lipschitz`**: `𝒞` = pairs `(h,k)`, `K`-Lipschitz, equimeasurable with `f`, `g`, with `J(h,k) ≥ J(f,g)`. Bounded, equicontinuous and closed in `C(S)²` (uniform limits keep the law): compact. Minimize `‖h-fs‖²+‖k-gs‖²`. If the minimum is positive, polarize with the strict version for one of them: the other does not increase, `J` does not decrease: contradiction. So `h = fs`, `k = gs` a.e.
+- **`theorem7_1`**: (a) `φ` bounded, `f = 1_A`, `g = 1_B`: Lipschitz `0 ≤ f_j ≤ 1`, `f_j → 1_A` in `L¹`; rearrangement is an `L¹` contraction (`‖f_j^s-1_{A^s}‖₁ ≤ ‖f_j-1_A‖₁`, from `∫|σ{f_j>t}-σ{f>t}|dt`, since superlevel sets of rearrangements are nested); pass to the limit. (b) general `f`, `g`: layer cake in `s`, `t`; `{fs>t}` is a rearrangement of `{f>t}`. (c) `φ` with values in `[0,∞]`: `min(φ,j) ↑ φ`, monotone convergence.

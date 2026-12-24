@@ -49,8 +49,8 @@ theorem supDensity_eq_one_of_norm_sq_eq (hN : N ≠ 0) (hP : P.natDegree ≤ N)
   sorry
 
 /-- The geometric step: if `μ = μ₀` on `(t₁, t₂)`, then the gradient of `log u` is a function of `u`
-in the set `{t₁ < u < t₂}`. -/
-theorem norm_sq_eq_of_superlevel_eq (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1)
+in the set `{t₁ < u < t₂}`. Since the degree is less than `N`, `u` tends to `0` at infinity. -/
+theorem norm_sq_eq_of_superlevel_eq (hP : P.natDegree < N) (h1 : polyNorm N P = 1)
     {t₁ t₂ : ℝ} (h0 : 0 < t₁) (h12 : t₁ < t₂) (h2 : t₂ ≤ supDensity N P)
     (heq : ∀ t ∈ Ioo t₁ t₂, superlevel N P t = modelSuperlevel N t) :
     ∀ z, density N P z ∈ Ioo t₁ t₂ →
