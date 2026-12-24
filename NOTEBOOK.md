@@ -20,7 +20,7 @@
 14. Section 4: the kernel is `e^{π z ζ̄}` (also p. 3); weight `e^{-π|z|²}` in the inner product; `f_a` is `κ_a`; `δ(P,Ω)` is `δ(f,Ω)` in Cor. 4.1; `|Ω| < ∞` is needed.
 15. **Lemma 4.2, second limit: gap.** For each fixed centre the limit gives only `limsup 𝒜_m(Ω^N) ≤ 𝒜(Ω)`; the corollary uses the other inequality. Repair: discs far away do not meet `Ω_R`; the others have Euclidean radius → ρ.
 16. Lemma 4.4: the last bracket is `(N+1)/N·(1+π|z|²/N)^{-2} - 1`, not `… - e^{-π|z|²}`; factor `(N+1)/N` missing.
-17. **Lemma 4.4, Cor. 4.2: `S_Φ` can be `+∞`** (Φ ~ -1/|log x| at 0); the difference then has no meaning. Assume `S_Φ(1) < ∞`. The density argument needs distribution functions (no continuity of `S_Φ`).
+17. **Lemma 4.4, Cor. 4.2: `S_Φ` can be `+∞`** (Φ ~ -1/|log x| at 0); the difference then has no meaning. Lemma 4.4: assume `S_Φ(1) < ∞`. Cor. 4.2: assume `S_Φ(f) < ∞`; then `S_Φ(1) < ∞` follows, because `|{|f|²e^{-π|z|²} > t}| ≥ log(1/t)` for small `t`. The density argument needs distribution functions (no continuity of `S_Φ`).
 18. Section 5: "cannot replace `D(f)²` by `D(f)^α` with `α > 2`" should be `α < 2`.
 19. **Theorem 6.1: the exponent of `(1-m(Ω))` must be `-(N+1)`**, not `N+1`.
 20. **Section 6: "ρ = 1, the identity operator" is wrong**: the extremal operator is the projection `Π_1 = Π_{κ_{N,0}}` (for `ρ = I/(N+1)`, `C_{N,Ω}[ρ] = m(Ω)`).
