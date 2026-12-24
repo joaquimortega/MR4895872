@@ -52,6 +52,9 @@
 - Theorem 7.1 is proved (the paper quotes it), by two-point symmetrization and compactness.
 - Prop. 1.1: Brenier's map is replaced by the product coupling of the two sets.
 - Lemma 2.1: Taylor's formula for each θ, then integration in θ (no differentiation under the integral).
+  The curves `r_s(θ)` come from the monotonicity of the function in `r`, not from the implicit function theorem, and Taylor's bound from two monotonicity arguments.
+- Theorem 7.1: the class of functions with a given law is defined by the integrals of bounded continuous functions, so that it is visibly closed. The layer cake is used after the monotone limit in the kernel.
+- Section 7: the localization operator is built from an orthonormal basis; no exchange of integrals is needed.
 
 ## 3. Simplifications found (not used)
 - Lemma 2.1 without the implicit function theorem: `ζ ↦ (1-ζ)^{-N}` is convex; it is enough to test (19) at `ζ₀ + c·h(r₀e^{iθ}) + Cε²ζ₀`; only (14) is needed, not (15).
