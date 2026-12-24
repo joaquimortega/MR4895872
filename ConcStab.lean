@@ -22,7 +22,9 @@ public import ConcStab.Operators
 public import ConcStab.PolySpaceInner
 public import ConcStab.Profile
 public import ConcStab.RadialTaylor
+public import ConcStab.Riesz.Compactness
 public import ConcStab.Riesz.Main
 public import ConcStab.Riesz.Polarization
+public import ConcStab.Riesz.Spheres
 public import ConcStab.Rigidity
 public import ConcStab.Sharpness

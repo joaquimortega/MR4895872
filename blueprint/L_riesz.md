@@ -12,3 +12,16 @@ Everything on `Sph n ⊂ ℝ^{n+1}`, normalized measure `σ`, chordal distance. 
 - **`riesz_lipschitz`**: `𝒞` = pairs `(h,k)`, `K`-Lipschitz, equimeasurable with `f`, `g`, `0 ≤ h ≤ max f`, `0 ≤ k ≤ max g`, with `J(h,k) ≥ J(f,g)`. Bounded, equicontinuous and closed in `C(S)²` (uniform limits keep the law): compact (`BoundedContinuousFunction.arzela_ascoli₂`). Minimize `‖h-fs‖²+‖k-gs‖²`. If the minimum is positive, polarize with the strict version for one of them: the other does not increase, `J` does not decrease: contradiction. So `h = fs`, `k = gs` a.e.
 - **`theorem7_1`**: (a) `φ` bounded, `f = 1_A`, `g = 1_B`: closed `F ⊆ A` with small `σ(A\F)`, then `thickenedIndicator`: Lipschitz `0 ≤ f_j ≤ 1`; use `min(f_j^s,1)`, again a rearrangement (it can be `+∞` at `e`); `f_j → 1_A` in `L¹`; rearrangement is an `L¹` contraction (`‖f_j^s-1_{A^s}‖₁ ≤ ‖f_j-1_A‖₁`, from `∫|σ{f_j>t}-σ{f>t}|dt`, since superlevel sets of rearrangements are nested); pass to the limit. (b) general `f`, `g`: layer cake in `s`, `t`; `{fs>t}` is a rearrangement of `{f>t}`. (c) `φ` with values in `[0,∞]`: `min(φ,j) ↑ φ`, monotone convergence.
 - MR3742810, `PeriodicRiesz/Rearrangement/Riesz.lean`, `theorem2`: (b), (c) for `ℝ^d` in the same form; copy the structure.
+
+## Implementation notes
+- `exists_isSymmRearrangement` does not use `hf : Measurable f` (the superlevel sets are measured
+  with the outer measure). The frozen statement is unchanged; the linter reports the unused variable.
+- Null spheres and the radius `r_m` are in `Riesz/Spheres.lean`; the compact class `lawClass` and the
+  bilinear form `pairing` in `Riesz/Compactness.lean`.
+- `lawClass` states equimeasurability by `∫ φ (h x) = ∫ φ (f x)` for all bounded continuous `φ`, which
+  is visibly closed; it is equivalent to equality of the superlevel areas (`map_eq_iff_superlevel`).
+- `theorem7_1`(a): the `L¹` contraction is proved from
+  `∫ |h - 1_A| = σ(A) + ∫ h - 2 ∫_A h` and the Hardy–Littlewood inequality `∫_A h ≤ ∫_{A^s} h^s`
+  (layer cake and nestedness), instead of through `∫ |σ{f_j > t} - σ{f > t}| dt`. No limit `j → ∞`
+  is taken: one estimate for each `ε`.
+- Order in (b), (c): indicators with any kernel (monotone convergence), then layer cake in `s`, `t`.
