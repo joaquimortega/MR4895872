@@ -20,3 +20,7 @@ Single polynomial = family `![P]`: `famDensity_single`, `famSup = supDensity`, `
 - `lemma2_4`: `σ = μ(t₀)`; `σ > 0` as `t₀ < T`; `σ < 1`: `u` takes values `< t₀` on an open set, because `P` has a zero or degree `< N` (or by H4: if `u ≥ t₀` everywhere then `P` has no zeros, so it is constant and `u → 0` at infinity). `∫_{u>t₀}u = ∫₀¹min(μ,σ)`. `∫_{ts}^1 = ∫_{crossing}^1` by uniqueness.
 - `theorem1_1`: E5, `D² = 2(1-√T) ≤ 2(1-T)`. If `m(Ω) = 1` the factor is `0` and it is (1). `proposition1_1`: F5. `theorem1_2`: G4. `proposition1_1_refined`: F5 with `famDeficit_single`; `proposition1_1`: F6.
 - `lemma2_5`: a crossing point equals `crossing` (uniqueness), then E3.
+## Implementation notes (H2)
+- `lemma2_4`: `σ > 0` follows from the monotonicity of `(1-μ)/t^{1/N}`; `σ < 1` as in the document.
+- Unused named hypotheses of the frozen statements (linter warnings): `hN` of `concentration_le`,
+  `ht` of `integral_sub_eq`.

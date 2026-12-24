@@ -7,3 +7,8 @@
 5. **`famDeficit_nonneg`, `exists_one_sub_famSup_le`** (Theorem 1.1): C4 with `σ = m(Ω)`, E3, E4: `(C/N)(1-T) ≤ rightMass ≤ (1-σ)^{-(N+1)}(N+1)^{-1}·famDeficit`. For `(1)`: `D(σ) ≥ 0` (C4: if `σ<1` from `0 ≤ rightMass ≤ …`; `σ = 1`: `I ≤ 1/(N+1)`).
 6. **`famDeficit_single`**: A5 and `polyNorm = 1`.
 7. **`kernelDist_sq`** (Lemma 3.1): `‖P-e^{iθ}κ_a‖² = 2-2Re(e^{-iθ}⟨P,κ_a⟩)` and `|⟨P,κ_a⟩| = √u(a)`; the best `θ` gives `2-2√u(a)`; then the infimum over `a`.
+## Implementation notes
+- One level `Ts = max(T₀, 3/4, 1 - 1/(8C₀))` replaces `T₁, T₂`: for `t ∈ [Ts, T]` and `Ts < T`,
+  `μ₀(t) - μ(t) ≥ (1-T)/(2N)`. The constant of E3 is `(1-S)/4` with `S = max(Ts, bound of E2)`.
+- `famDeficit_single`: the hypothesis `P.natDegree ≤ N` is not used (linter warning); statement frozen.
+- `polyNorm_C_mul` is a public helper, used by `Main`.
