@@ -313,14 +313,6 @@ theorem polyNorm_C_mul (N : ℕ) (c : ℂ) (Q : ℂ[X]) :
   rw [polyNorm, polyNorm, e, integral_const_mul, mul_left_comm,
     Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
 
-private lemma polyInner_C_mul_right (N : ℕ) (c : ℂ) (P Q : ℂ[X]) :
-    polyInner N P (C c * Q) = conj c * polyInner N P Q := by
-  rw [polyInner, polyInner, mul_left_comm, ← integral_const_mul (conj c)]
-  congr 2
-  funext z
-  rw [eval_mul, eval_C, map_mul]
-  ring
-
 /-- `‖P - e^{iθ} κ_{N,a}‖² = 2 - 2 Re (e^{-iθ} P(a) / (1 + |a|²)^(N/2))`. -/
 private lemma exists_polyNorm_sub_sq (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) (a : ℂ) :
     ∃ w : ℂ, ‖w‖ = √(density N P a) ∧ ∀ θ : ℝ,
