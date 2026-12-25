@@ -1,6 +1,6 @@
 # Notebook — MR4895872, Stability of the concentration inequality on polynomials
 
-(draft; page numbers are those of the PDF, "Page n of 35")
+Page and equation numbers are those of the published PDF ("Page n of 35"). The corrected paper is `fixed/stability_concentration_fixed.pdf`; there the equation numbers are larger by one from (4) on, because of the new form of Prop. 1.1, and different from (31) on.
 
 ## 1. Errata and gaps
 1. **(14), p. 7.** `|Q'|² ≤ N²|z|²(1+|z|²)^N` misses a factor 2: `n²·C(N,n) ≤ N²·n/(n-1)·C(N,n-2)` and `n/(n-1) ≤ 2`. At `z→0` the sup of `|Q'|²` is `2N(N-1)|z|²`,
@@ -47,7 +47,7 @@
 ## 2. Departures of the formalization
 - Lemma 2.3, uniqueness of `t*`: the paper quotes the equality case of the isoperimetric inequality from [Fra23]. Here equality in Cauchy-Schwarz on the level sets gives `|∇v|² = g(v)²` on an open set; with `S = P^{1/N}` this is `|S-zS'|²+|S'|² = 1`, so `S = az+b` and `P` is a kernel. The bound of `t*`: the estimate of Lemma 2.5 is used, not the formula of the paper.
 - Theorem 1.2: the monotone function `ψ-1` replaces the concavity of `H`, because `μ` can jump for families.
-- Lemma 2.2: the paper takes (27) from [Fra23]. Here the comparison theorem of MR4929479 is applied to `∑|P_j|²/(1+|z|²)^s` with real `s > N`, and `s → N`; in this way no smoothness is needed at the north pole.
+- Lemma 2.2: the paper takes (26) from [Fra23]. Here the comparison theorem of MR4929479 is applied to `∑|P_j|²/(1+|z|²)^s` with real `s > N`, and `s → N`; in this way no smoothness is needed at the north pole.
 - Prop. 5.1: a lower bound of the means over `w, iw, -w, -iw` replaces the Taylor series of `log` on circles.
 - Lemma 4.3: the uniform decay comes from `F_N ≤ u·exp(x²/(2N))`, `x = π|w|²` (see 35).
 - Corollary 4.1: the second inequality follows from the first one by algebra, and only the statement on the asymmetry needs that `Ω` is measurable. The same for Theorem 1.1.

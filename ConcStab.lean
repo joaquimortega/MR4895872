@@ -6,8 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import ConcStab.Asymmetry
-public import ConcStab.AsymmetryDiscs
 public import ConcStab.Basic
+public import ConcStab.ChordalDiscs
 public import ConcStab.Concentration
 public import ConcStab.Defs
 public import ConcStab.Entropy
@@ -35,5 +35,4 @@ public import ConcStab.Riesz.Polarization
 public import ConcStab.Riesz.Spheres
 public import ConcStab.Rigidity
 public import ConcStab.Rigidity.LevelSets
-public import ConcStab.Rigidity.Sard
 public import ConcStab.Sharpness

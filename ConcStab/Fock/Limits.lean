@@ -7,9 +7,7 @@ module
 
 public import ConcStab.Fock.Basic
 public import ConcStab.Concentration
-import ConcStab.Basic
 import ConcStab.Fock.MZFockHilbert
-import ConcStab.AsymmetryDiscs
 
 /-!
 # The limit `N → ∞` (Lemmas 4.1, 4.2, 4.3)
@@ -26,26 +24,18 @@ variable {P : ℂ[X]} {Ω : Set ℂ}
 
 /-! ### The change of variables -/
 
+/-- `√(N/π) √(π/N) = 1`. -/
 private lemma sqrt_div_mul_sqrt_div {N : ℕ} (hN : N ≠ 0) :
     √((N : ℝ) / Real.pi) * √(Real.pi / N) = 1 := by
   have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
   rw [← Real.sqrt_mul (by positivity), div_mul_div_cancel₀ Real.pi_ne_zero, div_self this,
     Real.sqrt_one]
 
+/-- `Ω^N` as a dilate of `Ω`. -/
 private lemma rescaleSet_eq_smul (N : ℕ) (Ω : Set ℂ) : rescaleSet N Ω = √(Real.pi / N) • Ω := by
   unfold rescaleSet
   rw [← image_smul]
   simp only [Complex.real_smul]
-
-private lemma setIntegral_chordalMeasure (F : ℂ → ℝ) (s : Set ℂ) :
-    ∫ z in s, F z ∂chordalMeasure =
-      ∫ z in s, 1 / (Real.pi * (1 + ‖z‖ ^ 2) ^ 2) * F z := by
-  rw [chordalMeasure, restrict_withDensity',
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-  simp only [smul_eq_mul]
-  rw [ENNReal.toReal_ofReal (by positivity)]
 
 /-- The change of variables `z = √(π/N) w`. -/
 theorem integral_rescale {N : ℕ} (hN : N ≠ 0) (F : ℂ → ℝ) (Ω : Set ℂ) :
@@ -73,6 +63,7 @@ theorem integral_rescale {N : ℕ} (hN : N ≠ 0) (F : ℂ → ℝ) (Ω : Set �
 
 /-! ### Norms and inner products -/
 
+/-- `zʲ z̄ᵏ e^{-π|z|²}` is integrable. -/
 private lemma integrable_monomial_mul (j k : ℕ) :
     Integrable fun z : ℂ ↦ z ^ j * conj (z ^ k) * (Real.exp (-Real.pi * ‖z‖ ^ 2) : ℝ) := by
   have h (n : ℕ) : Integrable fun z : ℂ ↦ fockDensity (fun z ↦ z ^ n) z := by
@@ -85,6 +76,7 @@ private lemma integrable_monomial_mul (j k : ℕ) :
   refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
   nlinarith [sq_nonneg (‖z ^ j‖ - ‖z ^ k‖), norm_nonneg (z ^ j), norm_nonneg (z ^ k)]
 
+/-- The monomials are orthogonal in `ℱ²`, with `‖zᵏ‖² = k! / πᵏ`. -/
 private lemma integral_monomial_mul (j k : ℕ) :
     ∫ z : ℂ, z ^ j * conj (z ^ k) * (Real.exp (-Real.pi * ‖z‖ ^ 2) : ℝ) =
       if j = k then ((k.factorial / Real.pi ^ k : ℝ) : ℂ) else 0 := by
@@ -113,6 +105,7 @@ private lemma integral_monomial_mul (j k : ℕ) :
       div_self (by positivity), Complex.ofReal_one]
   · rw [mul_zero]
 
+/-- The inner product of `ℱ²` of two polynomials, in terms of the coefficients. -/
 private lemma integral_polynomial_mul (P Q : ℂ[X]) {M : ℕ} (hP : P.natDegree < M)
     (hQ : Q.natDegree < M) :
     ∫ z, P.eval z * conj (Q.eval z) * (Real.exp (-Real.pi * ‖z‖ ^ 2) : ℝ) =
@@ -137,15 +130,18 @@ private lemma integral_polynomial_mul (P Q : ℂ[X]) {M : ℕ} (hP : P.natDegree
   rw [Finset.sum_eq_single j (fun k _ hk ↦ by rw [ite_eq_right hk.symm, mul_zero])
     (fun h ↦ absurd hj h), ite_eq_left rfl]
 
+/-- The coefficients of `P^N`. -/
 private lemma coeff_rescale (N : ℕ) (P : ℂ[X]) (n : ℕ) :
     (rescale N P).coeff n = P.coeff n * ((√(N / Real.pi) : ℝ) : ℂ) ^ n :=
   comp_C_mul_X_coeff
 
+/-- Rescaling does not raise the degree. -/
 private lemma natDegree_rescale_le (N : ℕ) (P : ℂ[X]) :
     (rescale N P).natDegree ≤ P.natDegree :=
   natDegree_le_iff_coeff_eq_zero.2 fun n hn ↦ by
     rw [coeff_rescale, coeff_eq_zero_of_natDegree_lt hn, zero_mul]
 
+/-- `(N/π)ⁿ / (N choose n) → n! / πⁿ`. -/
 private lemma tendsto_pow_div_choose (n : ℕ) :
     Tendsto (fun N : ℕ ↦ ((N : ℝ) / Real.pi) ^ n / N.choose n) atTop
       (𝓝 (n.factorial / Real.pi ^ n)) := by
@@ -213,17 +209,20 @@ theorem lemma4_1_norm (P : ℂ[X]) :
 
 /-! ### The measures of the rescaled sets -/
 
+/-- `N m(A^N) = ∫_A (1 + π|w|²/N)^(-2) dw`. -/
 private lemma natCast_mul_measureReal_rescaleSet {N : ℕ} (hN : N ≠ 0) (A : Set ℂ) :
     N * chordalMeasure.real (rescaleSet N A) =
       ∫ w in A, 1 / (1 + Real.pi * ‖w‖ ^ 2 / N) ^ 2 := by
   have h := integral_rescale hN (fun _ ↦ 1) A
   rwa [setIntegral_const, smul_eq_mul, mul_one] at h
 
+/-- The weight of the change of variables tends to `1`. -/
 private lemma tendsto_weight (w : ℂ) :
     Tendsto (fun N : ℕ ↦ (1 : ℝ) / (1 + Real.pi * ‖w‖ ^ 2 / N) ^ 2) atTop (𝓝 1) := by
   have := tendsto_const_div_atTop_nhds_zero_nat (Real.pi * ‖w‖ ^ 2)
   simpa using ((this.const_add 1).pow 2).inv₀ (by norm_num)
 
+/-- The weight of the change of variables is at most `1`. -/
 private lemma norm_weight_le (N : ℕ) (w : ℂ) :
     ‖(1 : ℝ) / (1 + Real.pi * ‖w‖ ^ 2 / N) ^ 2‖ ≤ 1 := by
   have : (1 : ℝ) ≤ (1 + Real.pi * ‖w‖ ^ 2 / N) ^ 2 :=
@@ -281,18 +280,21 @@ theorem tendsto_mul_chordalMeasure_rescaleSet (hfin : volume Ω ≠ ⊤) :
   filter_upwards [eventually_ne_atTop 0] with N hN
   rw [natCast_mul_measureReal_rescaleSet hN]
 
+/-- `m(Ω^N) → 0`. -/
+theorem tendsto_chordalMeasure_rescaleSet (hfin : volume Ω ≠ ⊤) :
+    Tendsto (fun N : ℕ ↦ chordalMeasure.real (rescaleSet N Ω)) atTop (𝓝 0) := by
+  refine ((tendsto_mul_chordalMeasure_rescaleSet hfin).div_atTop
+    tendsto_natCast_atTop_atTop).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with N hN
+  have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
+  rw [mul_div_cancel_left₀ _ this]
+
 /-- **Lemma 4.2**, first limit. -/
 theorem lemma4_2 (hfin : volume Ω ≠ ⊤) :
     Tendsto (fun N : ℕ ↦ (1 - chordalMeasure.real (rescaleSet N Ω)) ^ (N + 1)) atTop
       (𝓝 (Real.exp (-volume.real Ω))) := by
   have h := tendsto_mul_chordalMeasure_rescaleSet hfin
-  have h0 : Tendsto (fun N : ℕ ↦ chordalMeasure.real (rescaleSet N Ω)) atTop (𝓝 0) := by
-    have := h.mul (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ)))
-    rw [mul_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with N hN
-    have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
-    rw [Function.comp_apply, mul_comm, inv_mul_cancel_left₀ this]
+  have h0 := tendsto_chordalMeasure_rescaleSet hfin
   have h1 := Real.tendsto_one_add_pow_exp_of_tendsto
     (g := fun N : ℕ ↦ -chordalMeasure.real (rescaleSet N Ω)) (t := -volume.real Ω)
     (by simpa only [mul_neg] using h.neg)
@@ -303,7 +305,8 @@ theorem lemma4_2 (hfin : volume Ω ≠ ⊤) :
 
 /-! ### The asymmetry -/
 
-private lemma measurableSet_rescaleSet (N : ℕ) (hN : N ≠ 0) {A : Set ℂ} (hA : MeasurableSet A) :
+/-- The rescaled sets of a measurable set are measurable. -/
+theorem measurableSet_rescaleSet {N : ℕ} (hN : N ≠ 0) {A : Set ℂ} (hA : MeasurableSet A) :
     MeasurableSet (rescaleSet N A) := by
   rw [rescaleSet_eq_smul]
   have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
@@ -314,10 +317,12 @@ private def scaledDisc (N : ℕ) (m : ℝ) (a : ℂ) : Set ℂ :=
   {w | Real.pi * ‖a - w‖ ^ 2 ≤
     (N * m) * (1 + Real.pi * ‖a‖ ^ 2 / N) * (1 + Real.pi * ‖w‖ ^ 2 / N)}
 
+/-- `scaledDisc` is measurable. -/
 private lemma measurableSet_scaledDisc (N : ℕ) (m : ℝ) (a : ℂ) :
     MeasurableSet (scaledDisc N m a) :=
   measurableSet_le (by fun_prop) (by fun_prop)
 
+/-- The part of `Ω^N` outside a chordal disc, in the coordinate `w`. -/
 private lemma rescaleSet_diff_disc {N : ℕ} (hN : N ≠ 0) {m : ℝ} (hm : 0 ≤ m) (Ω : Set ℂ)
     (a : ℂ) :
     rescaleSet N Ω \ {w | chordalDist (((√(Real.pi / N) : ℝ) : ℂ) * a) w ≤ √m} =
@@ -341,7 +346,8 @@ private lemma rescaleSet_diff_disc {N : ℕ} (hN : N ≠ 0) {m : ℝ} (hm : 0 �
       N * m * (1 + Real.pi * ‖a‖ ^ 2 / N) * (1 + Real.pi * ‖w‖ ^ 2 / N) := by ring
   rw [this]
 
-private lemma volume_setOf_eq {V : ℝ} (a : ℂ) :
+/-- Circles are null sets. -/
+private lemma ae_pi_mul_norm_sub_sq_ne {V : ℝ} (a : ℂ) :
     ∀ᵐ w : ℂ, Real.pi * ‖a - w‖ ^ 2 ≠ V := by
   refine measure_mono_null (t := Metric.sphere a √(V / Real.pi)) (fun w hw ↦ ?_)
     (Measure.addHaar_sphere _ _ _)
@@ -349,6 +355,7 @@ private lemma volume_setOf_eq {V : ℝ} (a : ℂ) :
   rw [mem_sphere_iff_norm, norm_sub_rev, ← hw, mul_div_cancel_left₀ _ Real.pi_ne_zero,
     Real.sqrt_sq (norm_nonneg _)]
 
+/-- The Euclidean disc of area `V`. -/
 private lemma mem_closedBall_iff_pi_mul {V : ℝ} (hV : 0 < V) (a w : ℂ) :
     w ∈ Metric.closedBall a √(V / Real.pi) ↔ Real.pi * ‖a - w‖ ^ 2 ≤ V := by
   rw [mem_closedBall_iff_norm, norm_sub_rev, Real.le_sqrt (norm_nonneg _) (by positivity),
@@ -369,7 +376,7 @@ private lemma tendsto_diff_scaledDisc (hV : 0 < V) (hΩ : MeasurableSet Ω) (hfi
   refine tendsto_mul_measureReal_of_ae hNk
     (fun k ↦ hΩ.diff (measurableSet_scaledDisc _ _ _))
     (hΩ.diff measurableSet_closedBall) hΩ hfin (Eventually.of_forall fun k ↦ sdiff_subset) ?_
-  filter_upwards [volume_setOf_eq b] with w hw
+  filter_upwards [ae_pi_mul_norm_sub_sq_ne b] with w hw
   have hl : Tendsto (fun k ↦ Real.pi * ‖a k - w‖ ^ 2) atTop (𝓝 (Real.pi * ‖b - w‖ ^ 2)) :=
     (((ha.sub_const w).norm).pow 2).const_mul _
   have hq {c : ℕ → ℝ} {c₀ : ℝ} (hc : Tendsto c atTop (𝓝 c₀)) :
@@ -434,6 +441,7 @@ private lemma tendsto_diff_scaledDisc_of_norm (hΩ : MeasurableSet Ω) (hfin : v
 
 end Limit
 
+/-- The asymmetry `𝒜(Ω)` is the infimum over the discs of the same area. -/
 private lemma lebAsymmetry_bounds (h0 : 0 < volume Ω) (hfin : volume Ω ≠ ⊤) :
     (∀ a, lebAsymmetry Ω ≤ 2 * volume.real
       (Ω \ Metric.closedBall a √(volume.real Ω / Real.pi)) / volume.real Ω) ∧
@@ -469,61 +477,55 @@ private lemma lebAsymmetry_bounds (h0 : 0 < volume Ω) (hfin : volume Ω ≠ ⊤
     rw [this]
     exact hb z
 
-/-- **Lemma 4.2**, second limit. -/
-theorem lemma4_2_asymmetry (hΩ : MeasurableSet Ω) (h0 : 0 < volume Ω) (hfin : volume Ω ≠ ⊤) :
-    Tendsto (fun N : ℕ ↦ asymmetry (rescaleSet N Ω)) atTop (𝓝 (lebAsymmetry Ω)) := by
+/-- `asymmetry` of `Ω^N` in terms of the discs in the coordinate `w`. -/
+private lemma two_mul_measureReal_diff_disc {N : ℕ} (hN : N ≠ 0) (Ω : Set ℂ) (a : ℂ) :
+    2 * chordalMeasure.real (rescaleSet N Ω \
+        {w | chordalDist (((√(Real.pi / N) : ℝ) : ℂ) * a) w ≤
+          √(chordalMeasure.real (rescaleSet N Ω))}) /
+        chordalMeasure.real (rescaleSet N Ω) =
+      2 * (N * chordalMeasure.real (rescaleSet N
+          (Ω \ scaledDisc N (chordalMeasure.real (rescaleSet N Ω)) a))) /
+        (N * chordalMeasure.real (rescaleSet N Ω)) := by
+  have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
+  rw [rescaleSet_diff_disc hN measureReal_nonneg, mul_left_comm, mul_div_mul_left _ _ this]
+
+/-- Eventually `0 < m(Ω^N) < 1`. -/
+theorem eventually_chordalMeasure_rescaleSet_mem (h0 : 0 < volume Ω) (hfin : volume Ω ≠ ⊤) :
+    ∀ᶠ N : ℕ in atTop, N ≠ 0 ∧ 0 < chordalMeasure.real (rescaleSet N Ω) ∧
+      chordalMeasure.real (rescaleSet N Ω) < 1 := by
+  filter_upwards [eventually_ne_atTop 0,
+    (tendsto_mul_chordalMeasure_rescaleSet hfin).eventually_const_lt
+      (ENNReal.toReal_pos h0.ne' hfin),
+    (tendsto_chordalMeasure_rescaleSet hfin).eventually_lt_const one_pos] with N hN h1 h2
+  exact ⟨hN, pos_of_mul_pos_right h1 (Nat.cast_nonneg N), h2⟩
+
+/-- The lower bound of the limit in Lemma 4.2, by compactness in the centres of the discs. -/
+private lemma eventually_lt_asymmetry_rescaleSet (hΩ : MeasurableSet Ω) (h0 : 0 < volume Ω)
+    (hfin : volume Ω ≠ ⊤) {b : ℝ} (hb : b < lebAsymmetry Ω) :
+    ∀ᶠ N : ℕ in atTop, b < asymmetry (rescaleSet N Ω) := by
   set V := volume.real Ω
   have hV : 0 < V := ENNReal.toReal_pos h0.ne' hfin
   set m : ℕ → ℝ := fun N ↦ chordalMeasure.real (rescaleSet N Ω)
   have hm : Tendsto (fun N : ℕ ↦ N * m N) atTop (𝓝 V) :=
     tendsto_mul_chordalMeasure_rescaleSet hfin
-  have hm0 : Tendsto m atTop (𝓝 0) := by
-    have := hm.div_atTop tendsto_natCast_atTop_atTop
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with N hN
-    have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
-    rw [mul_div_cancel_left₀ _ this]
-  have hgood : ∀ᶠ N : ℕ in atTop, N ≠ 0 ∧ 0 < m N ∧ m N < 1 := by
-    filter_upwards [eventually_ne_atTop 0, hm.eventually_const_lt hV,
-      hm0.eventually_lt_const one_pos] with N hN h1 h2
-    exact ⟨hN, pos_of_mul_pos_right h1 (Nat.cast_nonneg N), h2⟩
-  have hval {N : ℕ} (hN : N ≠ 0) (a : ℂ) : 2 * chordalMeasure.real (rescaleSet N Ω \
-        {w | chordalDist (((√(Real.pi / N) : ℝ) : ℂ) * a) w ≤ √(m N)}) / m N =
-      2 * (N * chordalMeasure.real (rescaleSet N (Ω \ scaledDisc N (m N) a))) / (N * m N) := by
-    have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
-    rw [rescaleSet_diff_disc hN measureReal_nonneg, mul_left_comm, mul_div_mul_left _ _ this]
   have hL := lebAsymmetry_bounds h0 hfin
-  rw [tendsto_order]
-  constructor
-  swap
-  · intro b hb
-    obtain ⟨a, ha⟩ : ∃ a, 2 * volume.real (Ω \ Metric.closedBall a √(V / Real.pi)) / V < b := by
-      by_contra h
-      push Not at h
-      exact hb.not_ge (hL.2 b h)
-    have hlim := ((tendsto_diff_scaledDisc tendsto_id hm hV hΩ hfin
-      (tendsto_const_nhds (x := a))).const_mul 2).div hm hV.ne'
-    filter_upwards [hlim.eventually_lt_const ha, hgood] with N h1 ⟨hN, hm1, hm2⟩
-    refine lt_of_le_of_lt ?_ h1
-    exact ((asymmetry_bounds (measurableSet_rescaleSet N hN hΩ) hm1 hm2).1 _).trans_eq
-      (hval hN a)
-  intro b hb
   by_contra hcon
   obtain ⟨b', hbb', hb'⟩ := exists_between hb
   obtain ⟨φ, hφ, hP⟩ := extraction_of_frequently_atTop
-    ((not_eventually.1 hcon).and_eventually hgood)
+    ((not_eventually.1 hcon).and_eventually
+    (eventually_chordalMeasure_rescaleSet_mem h0 hfin))
   have hex (k : ℕ) : ∃ a : ℂ, 2 * (φ k * chordalMeasure.real
       (rescaleSet (φ k) (Ω \ scaledDisc (φ k) (m (φ k)) a))) / (φ k * m (φ k)) ≤ b' := by
     obtain ⟨hle, hN, hm1, hm2⟩ := hP k
     by_contra h
     push Not at h
     refine hle (hbb'.trans_le ((asymmetry_bounds
-      (measurableSet_rescaleSet _ hN hΩ) hm1 hm2).2 b' fun z ↦ ?_))
+      (measurableSet_rescaleSet hN hΩ) hm1 hm2).2 b' fun z ↦ ?_))
     have hc : (((√(Real.pi / φ k) : ℝ)) : ℂ) ≠ 0 := by
       have : (0 : ℝ) < φ k := by exact_mod_cast Nat.pos_of_ne_zero hN
       exact Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
     have := (h (z / ((√(Real.pi / φ k) : ℝ) : ℂ))).le
-    rwa [← hval hN, mul_div_cancel₀ _ hc] at this
+    rwa [← two_mul_measureReal_diff_disc hN, mul_div_cancel₀ _ hc] at this
   choose a ha using hex
   have hsub (ψ : ℕ → ℕ) (hψ : StrictMono ψ) (T : ℝ)
       (h : Tendsto (fun k ↦ (φ (ψ k) : ℝ) * chordalMeasure.real (rescaleSet (φ (ψ k))
@@ -551,19 +553,49 @@ theorem lemma4_2_asymmetry (hΩ : MeasurableSet Ω) (h0 : 0 < volume Ω) (hfin :
       (hm.comp (hφ.comp hψ).tendsto_atTop) hV hΩ hfin hc)
     exact absurd ((hL.1 c).trans h) hb'.not_ge
 
+/-- **Lemma 4.2**, second limit. -/
+theorem lemma4_2_asymmetry (hΩ : MeasurableSet Ω) (h0 : 0 < volume Ω) (hfin : volume Ω ≠ ⊤) :
+    Tendsto (fun N : ℕ ↦ asymmetry (rescaleSet N Ω)) atTop (𝓝 (lebAsymmetry Ω)) := by
+  set V := volume.real Ω
+  have hV : 0 < V := ENNReal.toReal_pos h0.ne' hfin
+  set m : ℕ → ℝ := fun N ↦ chordalMeasure.real (rescaleSet N Ω)
+  have hm : Tendsto (fun N : ℕ ↦ N * m N) atTop (𝓝 V) :=
+    tendsto_mul_chordalMeasure_rescaleSet hfin
+  have hgood : ∀ᶠ N : ℕ in atTop, N ≠ 0 ∧ 0 < m N ∧ m N < 1 :=
+    eventually_chordalMeasure_rescaleSet_mem h0 hfin
+  have hL := lebAsymmetry_bounds h0 hfin
+  rw [tendsto_order]
+  constructor
+  swap
+  · intro b hb
+    obtain ⟨a, ha⟩ : ∃ a, 2 * volume.real (Ω \ Metric.closedBall a √(V / Real.pi)) / V < b := by
+      by_contra h
+      push Not at h
+      exact hb.not_ge (hL.2 b h)
+    have hlim := ((tendsto_diff_scaledDisc tendsto_id hm hV hΩ hfin
+      (tendsto_const_nhds (x := a))).const_mul 2).div hm hV.ne'
+    filter_upwards [hlim.eventually_lt_const ha, hgood] with N h1 ⟨hN, hm1, hm2⟩
+    refine lt_of_le_of_lt ?_ h1
+    exact ((asymmetry_bounds (measurableSet_rescaleSet hN hΩ) hm1 hm2).1 _).trans_eq
+      (two_mul_measureReal_diff_disc hN Ω a)
+  exact fun b hb ↦ eventually_lt_asymmetry_rescaleSet hΩ h0 hfin hb
+
 /-! ### The densities in the coordinate `w` -/
 
 /-- The density of `rescale N P` in the coordinate `w = √(N/π) z`. -/
 private noncomputable def scaledDensity (P : ℂ[X]) (N : ℕ) (w : ℂ) : ℝ :=
   ‖P.eval w‖ ^ 2 / (1 + Real.pi * ‖w‖ ^ 2 / N) ^ N
 
+/-- The density is nonnegative. -/
 private lemma scaledDensity_nonneg (P : ℂ[X]) (N : ℕ) (w : ℂ) : 0 ≤ scaledDensity P N w := by
   unfold scaledDensity; positivity
 
+/-- The density is continuous. -/
 private lemma continuous_scaledDensity (P : ℂ[X]) (N : ℕ) : Continuous (scaledDensity P N) := by
   unfold scaledDensity
   exact Continuous.div (by fun_prop) (by fun_prop) fun w ↦ by positivity
 
+/-- The density of `P^N` in the coordinate `w`. -/
 private lemma density_rescale {N : ℕ} (hN : N ≠ 0) (P : ℂ[X]) (z : ℂ) :
     density N (rescale N P) z = scaledDensity P N ((√(N / Real.pi) : ℝ) * z) := by
   have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN
@@ -573,6 +605,7 @@ private lemma density_rescale {N : ℕ} (hN : N ≠ 0) (P : ℂ[X]) (z : ℂ) :
     field_simp
   rw [density, scaledDensity, h, rescale, eval_comp, eval_mul, eval_C, eval_X]
 
+/-- The densities tend to the density of `ℱ²`. -/
 private lemma tendsto_scaledDensity (P : ℂ[X]) (w : ℂ) :
     Tendsto (fun N ↦ scaledDensity P N w) atTop (𝓝 (fockDensity (fun z ↦ P.eval z) w)) := by
   have h := (tendsto_const_nhds (x := ‖P.eval w‖ ^ 2)).div
@@ -617,6 +650,7 @@ private lemma exists_scaledDensity_le (P : ℂ[X]) :
   rw [div_pow, hn, pow_add (1 + ‖w‖ ^ 2) M 2]
   field_simp
 
+/-- `(1 + |w|²)^(-2)` is integrable. -/
 private lemma integrable_inv_one_add_sq :
     Integrable fun w : ℂ ↦ (1 : ℝ) / (1 + ‖w‖ ^ 2) ^ 2 := by
   have h := integrable_rpow_neg_one_add_norm_sq (E := ℂ) (μ := volume) (r := 4)
@@ -666,16 +700,14 @@ theorem lemma4_3 (h1 : fockNorm (fun z ↦ P.eval z) = 1) (Ω : Set ℂ) :
 
 /-! ### The distribution functions -/
 
-private lemma density_C_mul (N : ℕ) (c : ℂ) (Q : ℂ[X]) (z : ℂ) :
-    density N (C c * Q) z = ‖c‖ ^ 2 * density N Q z := by
-  rw [density, density, eval_mul, eval_C, norm_mul, mul_pow, mul_div_assoc]
-
+/-- The density of `P^N / c` in the coordinate `w`. -/
 private lemma density_normalized {N : ℕ} (hN : N ≠ 0) (P : ℂ[X]) (c : ℝ) (z : ℂ) :
     density N (C ((c : ℝ) : ℂ)⁻¹ * rescale N P) z =
       scaledDensity P N ((√(N / Real.pi) : ℝ) * z) / c ^ 2 := by
   rw [density_C_mul, density_rescale hN, norm_inv, Complex.norm_real, inv_pow,
     Real.norm_eq_abs, sq_abs, inv_mul_eq_div]
 
+/-- The distribution function of `P^N / c` in the coordinate `w`. -/
 private lemma superlevel_normalized {N : ℕ} (hN : N ≠ 0) (P : ℂ[X]) (c t : ℝ) :
     superlevel N (C ((c : ℝ) : ℂ)⁻¹ * rescale N P) t =
       chordalMeasure.real (rescaleSet N {w | t < scaledDensity P N w / c ^ 2}) := by
@@ -692,6 +724,7 @@ private lemma superlevel_normalized {N : ℕ} (hN : N ≠ 0) (P : ℂ[X]) (c t :
   · rintro ⟨w, hw, rfl⟩
     rwa [← mul_assoc, mul_comm ((√(N / Real.pi) : ℝ) : ℂ), h1, one_mul]
 
+/-- `‖P^N‖_N² → 1`. -/
 private lemma tendsto_normConst (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
     Tendsto (fun N : ℕ ↦ polyNorm N (rescale N P) ^ 2) atTop (𝓝 1) := by
   simpa [h1] using (lemma4_1_norm P).pow 2
@@ -753,6 +786,7 @@ theorem tendsto_mul_superlevel (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
   simp only [id, A]
   field_simp
 
+/-- A bound of the densities with the decay `(1 + π|w|²/N)^(-N/2)`, uniform in `N`. -/
 private lemma exists_scaledDensity_le_div (P : ℂ[X]) :
     ∃ K ≥ 1, ∀ᶠ N : ℕ in atTop, ∀ w,
       scaledDensity P N w ≤ K / (1 + Real.pi * ‖w‖ ^ 2 / N) ^ ((N : ℝ) / 2) := by
@@ -801,6 +835,7 @@ private lemma exists_scaledDensity_le_div (P : ℂ[X]) :
   rw [scaledDensity, ← hx, ← hy, hs2, div_le_div_iff₀ (by positivity) hs0, sq s, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right h2 hs0.le
 
+/-- A set where `1 + |z|² ≤ R` has measure at most `log R`. -/
 private lemma chordalMeasure_real_norm_le {R : ℝ} (hR : 1 ≤ R) {A : Set ℂ}
     (hA : ∀ z ∈ A, 1 + ‖z‖ ^ 2 ≤ R) : chordalMeasure.real A ≤ Real.log R := by
   have hR0 : 0 < R := one_pos.trans_le hR
@@ -808,13 +843,8 @@ private lemma chordalMeasure_real_norm_le {R : ℝ} (hR : 1 ≤ R) {A : Set ℂ}
     ⟨sub_nonneg.2 (inv_le_one_of_one_le₀ hR), sub_le_self _ (inv_nonneg.2 hR0.le)⟩
   have hsub : A ⊆ centredDisc (1 - R⁻¹) := fun z hz ↦ by
     have hz1 : 0 < 1 + ‖z‖ ^ 2 := by positivity
-    have h : chordalDist z 0 ^ 2 = 1 - (1 + ‖z‖ ^ 2)⁻¹ := by
-      rw [chordalDist, div_pow, mul_pow, Real.sq_sqrt hz1.le, Real.sq_sqrt (by positivity),
-        sub_zero, norm_zero]
-      field_simp
-      ring
     change _ ≤ _
-    rw [h]
+    rw [chordalDist_zero_sq]
     exact sub_le_sub_left ((inv_le_inv₀ hR0 hz1).2 (hA z hz)) _
   refine (measureReal_mono hsub).trans ?_
   rw [chordalMeasure_centredDisc hl]
@@ -874,6 +904,7 @@ theorem exists_mul_superlevel_le (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
   refine h5.trans (mul_le_mul (le_max_left _ _) ?_ hlog (le_trans (by norm_num) (le_max_left _ _)))
   exact Real.log_le_log hL0 (div_le_div_of_nonneg_right (le_max_right _ _) ht.1.le)
 
+/-- `F_N ≤ u e^{x²/(2N)}`, `x = π|w|²`. -/
 private lemma scaledDensity_le_mul_exp (P : ℂ[X]) {N : ℕ} (hN : N ≠ 0) (w : ℂ) :
     scaledDensity P N w ≤ fockDensity (fun z ↦ P.eval z) w *
       Real.exp ((Real.pi * ‖w‖ ^ 2) ^ 2 / (2 * N)) := by
@@ -896,6 +927,7 @@ private lemma scaledDensity_le_mul_exp (P : ℂ[X]) {N : ℕ} (hN : N ≠ 0) (w 
     ← neg_sub, Real.exp_neg, ← div_eq_mul_inv]
   exact div_le_div_of_nonneg_left (sq_nonneg _) (Real.exp_pos _) h
 
+/-- The suprema of the densities converge. -/
 private lemma tendsto_iSup_scaledDensity (P : ℂ[X]) :
     Tendsto (fun N ↦ ⨆ w, scaledDensity P N w) atTop
       (𝓝 (⨆ w, fockDensity (fun z ↦ P.eval z) w)) := by
@@ -946,13 +978,11 @@ private lemma tendsto_iSup_scaledDensity (P : ℂ[X]) :
         le_self_pow₀ (le_add_of_nonneg_right (sq_nonneg _)) two_ne_zero
       nlinarith
 
-private lemma polyNorm_normalized {N : ℕ} (hN : 0 < polyNorm N (rescale N P)) :
-    polyNorm N (C ((polyNorm N (rescale N P) : ℝ) : ℂ)⁻¹ * rescale N P) = 1 := by
-  set c := polyNorm N (rescale N P) with hc
-  have h : polyNorm N (C (c : ℂ)⁻¹ * rescale N P) = ‖(c : ℂ)⁻¹‖ * c := by
-    simp only [hc, polyNorm, density_C_mul, integral_const_mul]
-    rw [mul_left_comm, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-  rw [h, norm_inv, Complex.norm_real, Real.norm_of_nonneg hN.le, inv_mul_cancel₀ hN.ne']
+/-- `Q / ‖Q‖_N` has norm `1`. -/
+theorem polyNorm_inv_polyNorm_mul {N : ℕ} {Q : ℂ[X]} (h : 0 < polyNorm N Q) :
+    polyNorm N (C ((polyNorm N Q : ℝ) : ℂ)⁻¹ * Q) = 1 := by
+  rw [polyNorm_C_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg h.le,
+    inv_mul_cancel₀ h.ne']
 
 /-- The normalized rescaled polynomials are eventually in `𝒫_N` and have norm `1`. -/
 theorem eventually_normalized (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
@@ -966,7 +996,7 @@ theorem eventually_normalized (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
     rw [h, zero_pow two_ne_zero] at hcN
     exact lt_irrefl _ hcN
   exact ⟨hN, hc0, (natDegree_C_mul_le _ _).trans ((natDegree_rescale_le N P).trans hNd),
-    polyNorm_normalized hc0⟩
+    polyNorm_inv_polyNorm_mul hc0⟩
 
 /-- The limit of the suprema of the densities of the normalized rescaled polynomials. -/
 theorem tendsto_supDensity (h1 : fockNorm (fun z ↦ P.eval z) = 1) :

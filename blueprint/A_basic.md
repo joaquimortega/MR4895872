@@ -15,4 +15,5 @@ Notation: `m = chordalMeasure`, `x(z) = chordalDist z 0 ^ 2 = |z|²/(1+|z|²)`, 
 ## Implementation notes
 
 - Item 6: the limit of the points with `a = 0` is not needed. Every `z` is `chordalRotation a b 0` with `a = 1/√(1+|z|²)`, `b = z a`, so `u(z) ≤ G(a,b) ≤ max G`.
-- Public lemmas beyond the list above, also used by later modules: `conj_polyInner`, `polyInner_C_mul_left`, `polyInner_C_mul_right`, `natDegree_reprKernel_le`, `polyNorm_eq_one_of_polyInner_self`, `polyNorm_C_mul`, `polyNorm_one_eq_one`, `integrable_famDensity_of_natDegree_le`, `antitone_famSuperlevel`, `continuous_chordalDist_zero_sq`, `chordalMeasure_real_mem_Ioo`, `volume_absolutelyContinuous_chordalMeasure`.
+- Public lemmas beyond the list above, also used by later modules: `conj_polyInner`, `polyInner_C_mul_left`, `polyInner_C_mul_right`, `natDegree_reprKernel_le`, `polyNorm_eq_one_of_polyInner_self`, `polyNorm_C_mul`, `polyNorm_one`, `integrable_famDensity`, `antitone_famSuperlevel`, `continuous_chordalDist_zero_sq`, `chordalMeasure_real_mem_Ioo`, `volume_absolutelyContinuous_chordalMeasure`.
+- `ConcStab/ChordalDiscs.lean`, below `Basic`: the chordal measure charges open sets and has no atoms, integrals with its density, the measure of the discs, first facts on the asymmetry.

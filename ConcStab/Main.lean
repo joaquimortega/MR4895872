@@ -26,16 +26,6 @@ variable {N : ℕ} {P : ℂ[X]}
 
 /-! ### One polynomial as a family -/
 
-/-- The supremum for the family of one polynomial. -/
-private lemma famSup_single (N : ℕ) (P : ℂ[X]) : famSup N ![P] = supDensity N P := by
-  rw [famSup, supDensity, famDensity_single]
-
-/-- The distribution function for the family of one polynomial. -/
-private lemma famSuperlevel_single (N : ℕ) (P : ℂ[X]) :
-    famSuperlevel N ![P] = superlevel N P := by
-  funext t
-  rw [famSuperlevel, superlevel, famDensity_single]
-
 /-- The distribution function of a polynomial of norm `1` is a profile. -/
 private lemma isProfile_superlevel (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) :
     IsProfile N (superlevel N P) (supDensity N P) := by
@@ -230,7 +220,7 @@ private lemma superlevel_lt_one (hN : N ≠ 0) {t : ℝ} (ht : 0 < t) : superlev
   have hopen : IsOpen {z | density N P z < t} :=
     isOpen_lt (continuous_density N P) continuous_const
   have hpos : chordalMeasure {z | density N P z < t} ≠ 0 := fun h0 ↦
-    (hopen.measure_pos volume hV).ne' (volume_absolutelyContinuous_chordalMeasure h0)
+    (hopen.measure_pos chordalMeasure hV).ne' h0
   have hsub : {z | t < density N P z} ⊆ {z | density N P z < t}ᶜ := fun _ hz hlt ↦
     lt_asymm (α := ℝ) hz hlt
   have h1 := measureReal_mono (μ := chordalMeasure) hsub

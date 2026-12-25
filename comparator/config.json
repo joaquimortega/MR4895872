@@ -40,6 +40,7 @@
     "ConcStab.exists_eigenbasis",
     "ConcStab.schattenNorm_eq",
     "ConcStab.sum_norm_polyInner_le",
+    "ConcStab.kernelDist_sq",
     "ConcStab.concentration_le",
     "ConcStab.integral_sub_eq",
     "ConcStab.lemma2_1",

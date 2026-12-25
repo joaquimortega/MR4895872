@@ -25,31 +25,39 @@ variable {f g : ℂ → ℂ}
 
 /-! ### Translation to the norm with values in `[0, ∞]` -/
 
-private lemma fockDensity_nonneg (f : ℂ → ℂ) (z : ℂ) : 0 ≤ fockDensity f z := by
+/-- The density `|f(z)|² e^{-π|z|²}` is nonnegative. -/
+lemma fockDensity_nonneg (f : ℂ → ℂ) (z : ℂ) : 0 ≤ fockDensity f z := by
   unfold fockDensity; positivity
 
-private lemma continuous_fockDensity (hf : Continuous f) : Continuous (fockDensity f) := by
+/-- The density of a continuous function is continuous. -/
+lemma continuous_fockDensity (hf : Continuous f) : Continuous (fockDensity f) := by
   unfold fockDensity; fun_prop
 
+/-- The norm of `MZFock` is the integral of `fockDensity`. -/
 private lemma fockSq_eq_lintegral (f : ℂ → ℂ) :
     MZFock.fockSq f = ∫⁻ z, ENNReal.ofReal (fockDensity f z) := by
   refine lintegral_congr fun z ↦ ?_
   rw [fockDensity, ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
     ofReal_norm, neg_mul]
 
+/-- The same, as a Bochner integral. -/
 private lemma fockSq_eq_ofReal (hf : MemFock f) :
     MZFock.fockSq f = ENNReal.ofReal (∫ z, fockDensity f z) := by
   rw [fockSq_eq_lintegral, ofReal_integral_eq_lintegral_ofReal hf.integrable
     (ae_of_all _ (fockDensity_nonneg f))]
 
+/-- `‖f‖² = ∫ |f|² e^{-π|z|²}`. -/
 private lemma fockNorm_sq (f : ℂ → ℂ) : fockNorm f ^ 2 = ∫ z, fockDensity f z :=
   Real.sq_sqrt (integral_nonneg (fockDensity_nonneg f))
 
+/-- The norm is nonnegative. -/
 private lemma fockNorm_nonneg (f : ℂ → ℂ) : 0 ≤ fockNorm f := Real.sqrt_nonneg _
 
+/-- `MemFock` implies the predicate of `MZFock`. -/
 private lemma MemFock.toMZ (hf : MemFock f) : MZFock.MemFock f :=
   ⟨hf.differentiable, (fockSq_eq_ofReal hf).trans_lt ENNReal.ofReal_lt_top⟩
 
+/-- The predicate of `MZFock` implies `MemFock`. -/
 private lemma MemFock.of_MZ (hf : MZFock.MemFock f) : MemFock f := by
   have hc := continuous_fockDensity hf.differentiable.continuous
   refine ⟨hf.differentiable, hc.aestronglyMeasurable, ?_⟩
@@ -63,11 +71,13 @@ private lemma MemFock.of_MZ (hf : MZFock.MemFock f) : MemFock f := by
 private noncomputable def weighted (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   f z * (Real.exp (-(Real.pi * ‖z‖ ^ 2 / 2)) : ℂ)
 
+/-- `|f e^{-π|z|²/2}|²` is the density. -/
 private lemma norm_sq_weighted (f : ℂ → ℂ) (z : ℂ) : ‖weighted f z‖ ^ 2 = fockDensity f z := by
   rw [weighted, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow,
     fockDensity, ← Real.exp_natCast_mul]
   ring_nf
 
+/-- `f e^{-π|z|²/2}` is in `L²`. -/
 private lemma memLp_weighted (hf : MemFock f) : MemLp (weighted f) 2 volume := by
   have hm : AEStronglyMeasurable (weighted f) volume := by
     have := hf.differentiable.continuous
@@ -76,9 +86,11 @@ private lemma memLp_weighted (hf : MemFock f) : MemLp (weighted f) 2 volume := b
   rw [memLp_two_iff_integrable_sq_norm hm]
   simpa only [norm_sq_weighted] using hf.integrable
 
+/-- `f e^{-π|z|²/2}` as an element of `L²(ℂ)`. -/
 private noncomputable def toL2 (hf : MemFock f) : Lp ℂ 2 (volume : Measure ℂ) :=
   (memLp_weighted hf).toLp _
 
+/-- The inner product of `ℱ²`. -/
 private lemma inner_toL2 (hf : MemFock f) (hg : MemFock g) :
     inner ℂ (toL2 hg) (toL2 hf) =
       ∫ z, f z * conj (g z) * Real.exp (-(Real.pi * ‖z‖ ^ 2)) := by
@@ -92,6 +104,7 @@ private lemma inner_toL2 (hf : MemFock f) (hg : MemFock g) :
   rw [he, Complex.ofReal_mul]
   ring
 
+/-- The norm of `ℱ²` is the norm of `L²`. -/
 private lemma norm_toL2 (hf : MemFock f) : ‖toL2 hf‖ = fockNorm f := by
   refine (sq_eq_sq₀ (norm_nonneg _) (fockNorm_nonneg f)).1 ?_
   have h : inner ℂ (toL2 hf) (toL2 hf) = ((∫ z, fockDensity f z : ℝ) : ℂ) := by
@@ -104,6 +117,7 @@ private lemma norm_toL2 (hf : MemFock f) : ‖toL2 hf‖ = fockNorm f := by
   rw [fockNorm_sq, ← inner_self_eq_norm_sq (𝕜 := ℂ), h]
   exact Complex.ofReal_re _
 
+/-- `toL2` commutes with subtraction. -/
 private lemma toL2_sub (hf : MemFock f) (hg : MemFock g) (h : MemFock fun z ↦ f z - g z) :
     toL2 h = toL2 hf - toL2 hg := by
   rw [toL2, toL2, toL2, ← MemLp.toLp_sub]
@@ -160,6 +174,7 @@ theorem MemFock.fockDensity_le (hf : MemFock f) (z : ℂ) : fockDensity f z ≤ 
     div_le_iff₀ (Real.exp_pos _)]
   exact h
 
+/-- The density of `κ_a` is the translate by `a` of the density of `1`. -/
 private lemma fockDensity_fockKernel (a z : ℂ) :
     fockDensity (fockKernel a) z = fockDensity (fun _ ↦ 1) (z - a) := by
   have h : ‖z - a‖ ^ 2 = ‖z‖ ^ 2 + ‖a‖ ^ 2 - 2 * (conj a * z).re := by
@@ -191,10 +206,12 @@ theorem MemFock.exists_polynomial (hf : MemFock f) {ε : ℝ} (hε : 0 < ε) :
   rw [fockSq_eq_ofReal h, ENNReal.ofReal_lt_ofReal_iff (pow_pos hε 2)] at hP
   exact ⟨P, (Real.sqrt_lt' hε).2 hP⟩
 
+/-- `e^{iθ} κ_a` belongs to `ℱ²`. -/
 private lemma memFock_unimodular (a : ℂ) (θ : ℝ) :
     MemFock fun z ↦ Complex.exp (θ * Complex.I) * fockKernel a z :=
   (memFock_fockKernel a).1.const_mul _
 
+/-- The reproducing formula for `κ_a`. -/
 private lemma inner_fockKernel (hf : MemFock f) (a : ℂ) :
     inner ℂ (toL2 (memFock_fockKernel a).1) (toL2 hf) =
       f a * (Real.exp (-(Real.pi * ‖a‖ ^ 2 / 2)) : ℂ) := by
@@ -214,10 +231,12 @@ private lemma inner_fockKernel (hf : MemFock f) (a : ℂ) :
   rw [hc]
   ring
 
+/-- `|f(a)| e^{-π|a|²/2}` is the square root of the density. -/
 private lemma norm_mul_exp_eq_sqrt (f : ℂ → ℂ) (a : ℂ) :
     ‖f a * (Real.exp (-(Real.pi * ‖a‖ ^ 2 / 2)) : ℂ)‖ = √(fockDensity f a) := by
   rw [← norm_sq_weighted, Real.sqrt_sq (norm_nonneg _), weighted]
 
+/-- `‖f - e^{iθ} κ_a‖² = 2 - 2 Re (e^{-iθ} f(a) e^{-π|a|²/2})`. -/
 private lemma fockNorm_sub_kernel_sq (hf : MemFock f) (h1 : fockNorm f = 1) (a : ℂ) (θ : ℝ) :
     fockNorm (fun z ↦ f z - Complex.exp (θ * Complex.I) * fockKernel a z) ^ 2 =
       2 - 2 * (conj (Complex.exp (θ * Complex.I)) *
@@ -255,6 +274,7 @@ private lemma exists_fockNorm_sub_kernel_sq (hf : MemFock f) (h1 : fockNorm f = 
   rw [mul_left_comm, Complex.conj_mul', Complex.norm_exp_ofReal_mul_I]
   simp
 
+/-- The distances to the kernels are bounded below. -/
 private lemma bddBelow_dist (f : ℂ → ℂ) : BddBelow (range fun p : ℂ × ℝ ↦
     fockNorm fun z ↦ f z - Complex.exp (p.2 * Complex.I) * fockKernel p.1 z) :=
   ⟨0, by rintro _ ⟨p, rfl⟩; exact fockNorm_nonneg _⟩
@@ -292,6 +312,7 @@ theorem MemFock.fockKernelDist_sq (hf : MemFock f) (h1 : fockNorm f = 1) :
   rw [Real.sqrt_le_left hD0] at hlow
   linarith
 
+/-- `|z|^k e^{-π|z|²/2} → 0` at infinity. -/
 private lemma tendsto_pow_mul_exp_cocompact (k : ℕ) :
     Tendsto (fun z : ℂ ↦ ‖z‖ ^ k * Real.exp (-(Real.pi * ‖z‖ ^ 2 / 2))) (cocompact ℂ)
       (𝓝 0) := by
@@ -304,6 +325,7 @@ private lemma tendsto_pow_mul_exp_cocompact (k : ℕ) :
       nlinarith [Real.two_le_pi, mul_nonneg (sub_nonneg.2 Real.two_le_pi) (sq_nonneg r)]
   exact h.comp tendsto_norm_cocompact_atTop
 
+/-- `P e^{-π|z|²/2} → 0` at infinity. -/
 private lemma tendsto_weighted_polynomial (P : ℂ[X]) :
     Tendsto (weighted fun z ↦ P.eval z) (cocompact ℂ) (𝓝 0) := by
   have h : Tendsto (fun z : ℂ ↦ ∑ k ∈ Finset.range (P.natDegree + 1),
@@ -317,6 +339,7 @@ private lemma tendsto_weighted_polynomial (P : ℂ[X]) :
   refine mul_le_mul_of_nonneg_right ((norm_sum_le _ _).trans_eq ?_) (Real.exp_pos _).le
   simp only [norm_mul, norm_pow]
 
+/-- `|f| e^{-π|z|²/2} → 0` at infinity for `f ∈ ℱ²`, by the density of the polynomials. -/
 private lemma tendsto_sqrt_fockDensity (hf : MemFock f) :
     Tendsto (fun z ↦ √(fockDensity f z)) (cocompact ℂ) (𝓝 0) := by
   rw [Metric.tendsto_nhds]
@@ -337,6 +360,7 @@ private lemma tendsto_sqrt_fockDensity (hf : MemFock f) :
   rw [h2]
   exact (norm_add_le _ _).trans_lt (by linarith)
 
+/-- The density of `f ∈ ℱ²` attains its maximum. -/
 private lemma exists_forall_fockDensity_le (hf : MemFock f) :
     ∃ a, ∀ z, fockDensity f z ≤ fockDensity f a := by
   have hc := continuous_fockDensity hf.differentiable.continuous

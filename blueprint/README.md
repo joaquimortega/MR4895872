@@ -1,5 +1,5 @@
 # Blueprint of MR4895872
-Paper: M. Á. García-Ferrero, J. Ortega-Cerdà, *Stability of the concentration inequality on polynomials*, CMP 406 (2025) 112. The PDF is authoritative. Statements: the Lean files of `ConcStab/`, with `sorry`. Each document gives the proofs.
+Paper: M. Á. García-Ferrero, J. Ortega-Cerdà, *Stability of the concentration inequality on polynomials*, CMP 406 (2025) 112. The PDF is authoritative. Statements: the Lean files of `ConcStab/`. Each document gives the proofs, and in "Implementation notes" what is different in the Lean proofs. `ChordalDiscs`, below `Basic`, has the facts on the chordal measure and the discs.
 
 | Doc | Lean files | Paper | Needs |
 |---|---|---|---|

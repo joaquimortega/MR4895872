@@ -21,12 +21,12 @@ open Set
 namespace ConcStab
 
 /-- The derivative of `A (1 + r²)^N`. -/
-theorem hasDerivAt_model (N : ℕ) (A r : ℝ) :
+private theorem hasDerivAt_model (N : ℕ) (A r : ℝ) :
     HasDerivAt (fun r : ℝ ↦ A * (1 + r ^ 2) ^ N) (2 * N * A * r * (1 + r ^ 2) ^ (N - 1)) r :=
   ((((hasDerivAt_pow 2 r).const_add 1).fun_pow N).const_mul A).congr_deriv (by push_cast; ring)
 
 /-- The second derivative of `A (1 + r²)^N`. -/
-theorem hasDerivAt_model_deriv (M : ℕ) (A r : ℝ) :
+private theorem hasDerivAt_model_deriv (M : ℕ) (A r : ℝ) :
     HasDerivAt (fun r : ℝ ↦ 2 * ((M + 2 : ℕ) : ℝ) * A * r * (1 + r ^ 2) ^ (M + 2 - 1))
       (2 * ((M + 2 : ℕ) : ℝ) * A * (1 + r ^ 2) ^ (M + 1) +
         4 * ((M + 2 : ℕ) : ℝ) * (M + 1) * A * r ^ 2 * (1 + r ^ 2) ^ M) r := by
@@ -38,7 +38,7 @@ theorem hasDerivAt_model_deriv (M : ℕ) (A r : ℝ) :
   ring
 
 /-- `√(1 + r²)^N`, `(1 + r²)^(N-1)` in terms of `z = √(1 + r²)^(N-2)`. -/
-theorem pow_eq_of_sqrt (M : ℕ) (r : ℝ) :
+private theorem pow_eq_of_sqrt (M : ℕ) (r : ℝ) :
     √(1 + r ^ 2) ^ (M + 2) = √(1 + r ^ 2) ^ M * (1 + r ^ 2) ∧
       (1 + r ^ 2) ^ (M + 1) = (√(1 + r ^ 2) ^ M) ^ 2 * (1 + r ^ 2) ∧
       (1 + r ^ 2) ^ M = (√(1 + r ^ 2) ^ M) ^ 2 := by
@@ -48,7 +48,7 @@ theorem pow_eq_of_sqrt (M : ℕ) (r : ℝ) :
   exact ⟨by rw [pow_add, h], by rw [pow_succ, h'], h'⟩
 
 /-- The lower bound of `∂_r g`, where `g(r, s) = A (1 + r²)^N - B s h(r)`. -/
-theorem le_radial_partial {M : ℕ} {A B s σ r d : ℝ} (hB : 0 ≤ B) (hr : 0 ≤ r)
+private theorem le_radial_partial {M : ℕ} {A B s σ r d : ℝ} (hB : 0 ≤ B) (hr : 0 ≤ r)
     (hσ : σ ≤ A - B / √2 * |s|)
     (hd : |d| ≤ √2 * ((M + 2 : ℕ) : ℝ) * r * √(1 + r ^ 2) ^ (M + 2)) :
     2 * σ * ((M + 2 : ℕ) : ℝ) * r * (1 + r ^ 2) ^ (M + 2 - 1) ≤
@@ -79,7 +79,7 @@ theorem le_radial_partial {M : ℕ} {A B s σ r d : ℝ} (hB : 0 ≤ B) (hr : 0 
   linarith
 
 /-- The bound of `∂_rr g`. -/
-theorem abs_radial_partial2_le {M : ℕ} {A B s r d : ℝ} (hA : 0 ≤ A) (hA1 : A ≤ 1)
+private theorem abs_radial_partial2_le {M : ℕ} {A B s r d : ℝ} (hA : 0 ≤ A) (hA1 : A ≤ 1)
     (hB : 0 ≤ B) (hB2 : B ≤ √2) (hs : |s| ≤ 1)
     (hd : |d| ≤ 2 * ((M + 2 : ℕ) : ℝ) * (1 + ((M + 2 : ℕ) : ℝ) * r ^ 2) * √(1 + r ^ 2) ^ M) :
     |2 * ((M + 2 : ℕ) : ℝ) * A * (1 + r ^ 2) ^ (M + 1) +
@@ -116,6 +116,39 @@ theorem abs_radial_partial2_le {M : ℕ} {A B s r d : ℝ} (hA : 0 ≤ A) (hA1 :
   have h7 : 0 ≤ ((M : ℝ) + 2) * z ^ 2 * (3 + (M + 2) * r ^ 2 + 2 * r ^ 2) := by positivity
   linear_combination h7
 
+/-- `g(r, s) > 1` for some `r`, if `∂_r g(r, s) ≥ τ ∂_r (1 + r²)^N`. -/
+private theorem exists_one_lt_radial {M : ℕ} {τ : ℝ} {g g' : ℝ → ℝ} (hτ : 0 < τ)
+    (hg : ∀ r, HasDerivAt g (g' r) r) (h0 : 0 ≤ g 0)
+    (hD : ∀ r, 0 < r → 2 * (τ / 2) * ((M + 2 : ℕ) : ℝ) * r * (1 + r ^ 2) ^ (M + 2 - 1) ≤ g' r) :
+    ∃ R, 0 ≤ R ∧ 1 < g R := by
+  set R := √(2 / τ) + 1
+  have hR : 0 ≤ R := by positivity
+  have hmono : MonotoneOn (fun r ↦ g r - τ / 2 * (1 + r ^ 2) ^ (M + 2)) (Ici 0) := by
+    have hd (r : ℝ) := (hg r).sub (hasDerivAt_model (M + 2) (τ / 2) r)
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
+      (fun r _ ↦ (hd r).continuousAt.continuousWithinAt)
+      (fun r _ ↦ (hd r).hasDerivWithinAt) fun r hr ↦ ?_
+    rw [interior_Ici] at hr
+    have h1 := hD r hr
+    have : 0 ≤ ((M + 2 : ℕ) : ℝ) * (τ / 2) * r * (1 + r ^ 2) ^ (M + 2 - 1) := by
+      have : (0 : ℝ) < r := hr
+      positivity
+    linarith
+  have h1 := hmono self_mem_Ici hR hR
+  norm_num only [one_pow] at h1
+  have h2 : R ^ 2 ≤ (1 + R ^ 2) ^ (M + 2) - 1 := by
+    have := le_self_pow₀ (le_add_of_nonneg_right (sq_nonneg R)) (by omega : M + 2 ≠ 0)
+    linarith
+  have h3 : 1 < τ / 2 * R ^ 2 := by
+    have h4 : 2 / τ < R ^ 2 := by
+      have := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 2 / τ)
+      have := Real.sqrt_nonneg (2 / τ)
+      nlinarith
+    rw [div_lt_iff₀ hτ] at h4
+    linarith
+  refine ⟨R, hR, ?_⟩
+  nlinarith [mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ τ / 2)]
+
 /-- The solutions `r_s` of `g(r, s) = 1`, for `s` in a neighbourhood of `[0, 1]`. -/
 theorem exists_radial_curve {N : ℕ} {τ A B : ℝ} {h h' : ℝ → ℝ} (hN : 2 ≤ N)
     (hτ : 0 < τ) (hB : 0 ≤ B) (hAτ : τ ≤ A - B / √2) (hA1 : A < 1) (hh0 : h 0 = 0)
@@ -151,38 +184,8 @@ theorem exists_radial_curve {N : ℕ} {τ A B : ℝ} {h h' : ℝ → ℝ} (hN : 
     exact (hpos r hr).trans_le (hD s hs r (le_of_lt hr))
   have hg0 (s : ℝ) : A * (1 + (0 : ℝ) ^ 2) ^ (M + 2) - B * s * h 0 = A := by simp [hh0]
   have htop : ∀ s ∈ Ioo (-(τ / 2)) (1 + τ / 2), ∃ R, 0 ≤ R ∧
-      1 < A * (1 + R ^ 2) ^ (M + 2) - B * s * h R := by
-    intro s hs
-    set R := √(2 / τ) + 1
-    have hR : 0 ≤ R := by positivity
-    have hmono' : MonotoneOn (fun r ↦ A * (1 + r ^ 2) ^ (M + 2) - B * s * h r -
-        τ / 2 * (1 + r ^ 2) ^ (M + 2)) (Ici 0) := by
-      have hd (r : ℝ) := (hg s r).sub (hasDerivAt_model (M + 2) (τ / 2) r)
-      refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-        (fun r _ ↦ (hd r).continuousAt.continuousWithinAt)
-        (fun r _ ↦ (hd r).hasDerivWithinAt) fun r hr ↦ ?_
-      rw [interior_Ici] at hr
-      have h1 := hD s hs r (le_of_lt hr)
-      have : 0 ≤ ((M + 2 : ℕ) : ℝ) * (τ / 2) * r * (1 + r ^ 2) ^ (M + 2 - 1) := by
-        have : (0 : ℝ) < r := hr
-        positivity
-      linarith
-    have h1 := hmono' self_mem_Ici hR hR
-    simp only [hg0] at h1
-    norm_num only [one_pow] at h1
-    have h2 : R ^ 2 ≤ (1 + R ^ 2) ^ (M + 2) - 1 := by
-      have := le_self_pow₀ (le_add_of_nonneg_right (sq_nonneg R)) (by omega : M + 2 ≠ 0)
-      linarith
-    have h3 : 1 < τ / 2 * R ^ 2 := by
-      have h4 : 2 / τ < R ^ 2 := by
-        have := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 2 / τ)
-        have := Real.sqrt_nonneg (2 / τ)
-        nlinarith
-      rw [div_lt_iff₀ hτ] at h4
-      linarith
-    have : 0 ≤ A := by linarith
-    refine ⟨R, hR, ?_⟩
-    nlinarith [mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ τ / 2)]
+      1 < A * (1 + R ^ 2) ^ (M + 2) - B * s * h R := fun s hs ↦
+    exists_one_lt_radial hτ (hg s) ((hg0 s).symm ▸ by linarith) fun r hr ↦ hD s hs r hr.le
   obtain ⟨ρ, hρ⟩ := exists_implicit_curve (B := B) (h := h) (h' := h')
     (a := -(τ / 2)) (b := 1 + τ / 2)
     (fun r ↦ hasDerivAt_model (M + 2) A r) hh (fun s _ ↦ (hg0 s).trans_lt hA1) htop hmono
@@ -194,16 +197,16 @@ noncomputable def radialD (M : ℕ) (A B : ℝ) (h' : ℝ → ℝ) (s r : ℝ) :
   2 * ((M + 2 : ℕ) : ℝ) * A * r * (1 + r ^ 2) ^ (M + 2 - 1) - B * s * h' r
 
 /-- `∂_rr g(r, s)`. -/
-noncomputable def radialE (M : ℕ) (A B : ℝ) (h'' : ℝ → ℝ) (s r : ℝ) : ℝ :=
+private noncomputable def radialE (M : ℕ) (A B : ℝ) (h'' : ℝ → ℝ) (s r : ℝ) : ℝ :=
   2 * ((M + 2 : ℕ) : ℝ) * A * (1 + r ^ 2) ^ (M + 1) +
     4 * ((M + 2 : ℕ) : ℝ) * (M + 1) * A * r ^ 2 * (1 + r ^ 2) ^ M - B * s * h'' r
 
 /-- `∂_s² r_s`, with `p = ∂_s r_s`. -/
-noncomputable def radialQ (M : ℕ) (A B : ℝ) (h' h'' : ℝ → ℝ) (s r p : ℝ) : ℝ :=
+private noncomputable def radialQ (M : ℕ) (A B : ℝ) (h' h'' : ℝ → ℝ) (s r p : ℝ) : ℝ :=
   (2 * (B * h' r) * p - radialE M A B h'' s r * p ^ 2) / radialD M A B h' s r
 
 /-- The estimates of `r'` and `r''` at a point `r = r_s`, `0 ≤ s ≤ 1`. -/
-theorem radial_bounds {M : ℕ} {τ A B s r : ℝ} {h h' h'' : ℝ → ℝ} (hτ : 0 < τ)
+private theorem radial_bounds {M : ℕ} {τ A B s r : ℝ} {h h' h'' : ℝ → ℝ} (hτ : 0 < τ)
     (hτ1 : τ ≤ 1) (hB : 0 ≤ B) (hAτ : τ ≤ A - B / √2) (hA1 : A < 1) (hr : 0 < r)
     (hs : s ∈ Icc (0 : ℝ) 1)
     (b0 : |h r| ≤ ((M + 2 : ℕ) : ℝ) / √2 * r ^ 2 * √(1 + r ^ 2) ^ (M + 2))
@@ -254,7 +257,7 @@ theorem radial_bounds {M : ℕ} {τ A B s r : ℝ} {h h' h'' : ℝ → ℝ} (hτ
     (abs_radial_partial2_le hA0 hA1.le hB hB2 hs1 b2) hbern hp
 
 /-- The second derivative of the curve `r_s`. -/
-theorem hasDerivAt_radial_deriv {M : ℕ} {A B s : ℝ} {h h' h'' ρ : ℝ → ℝ}
+private theorem hasDerivAt_radial_deriv {M : ℕ} {A B s : ℝ} {h h' h'' ρ : ℝ → ℝ}
     (hh' : ∀ r, HasDerivAt h' (h'' r) r) (hh : ∀ r, HasDerivAt h (h' r) r)
     (hρ : HasDerivAt ρ (B * h (ρ s) / radialD M A B h' s (ρ s)) s)
     (hD0 : radialD M A B h' s (ρ s) ≠ 0) :

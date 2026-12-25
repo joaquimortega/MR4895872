@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import ConcStab.ChordalDiscs
 public import ConcStab.Basic
 public import Monotonicity.Distribution
 public import Monotonicity.Isoperimetric.Sphere
@@ -12,6 +13,7 @@ public import Monotonicity.Geometry.Bridge
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
 # Functions of the plane, read on the sphere
@@ -21,6 +23,8 @@ functions `G(z) - a log (1 + |z|²)`.
 
 Adapted from `Monotonicity/Applications/BlochModel.lean` of the formalization of MR4929479
 (repository `joaquimortega/MR4929479`, Apache-2.0), where `G = log |f|`.
+
+The file also has the facts on `log (∑ |P_j|²)` that the proofs on the sphere use.
 -/
 
 @[expose] public section
@@ -45,26 +49,14 @@ theorem iteratedFDeriv_two_eq_of_line {E : Type*} [NormedAddCommGroup E] [Normed
     {h : E → ℝ} {x v : E} (hh : ContDiffAt ℝ 2 h x) {g g' : ℝ → ℝ} {d : ℝ}
     (hg : (fun t ↦ h (x + t • v)) =ᶠ[𝓝 0] g) (hg' : ∀ᶠ t in 𝓝 0, HasDerivAt g (g' t) t)
     (hd : HasDerivAt g' d 0) : iteratedFDeriv ℝ 2 h x ![v, v] = d := by
-  have hline : ∀ t : ℝ, HasDerivAt (fun s : ℝ ↦ x + s • v) v t := hasDerivAt_add_smul_line x v
-  have hcont : Tendsto (fun s : ℝ ↦ x + s • v) (𝓝 0) (𝓝 x) := by
-    simpa using (hline 0).continuousAt.tendsto
-  have hdiff : ∀ᶠ t in 𝓝 (0 : ℝ), DifferentiableAt ℝ h (x + t • v) :=
-    hcont.eventually ((hh.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by simp))
-  have h1 : (fun t ↦ fderiv ℝ h (x + t • v) v) =ᶠ[𝓝 0] g' := by
-    filter_upwards [hdiff, hg', hg.eventuallyEq_nhds] with t ht htg hte
-    exact ((ht.hasFDerivAt.comp_hasDerivAt t (hline t)).congr_of_eventuallyEq hte.symm).unique htg
-  have h2 : HasDerivAt (fun t : ℝ ↦ fderiv ℝ h (x + t • v))
-      (fderiv ℝ (fderiv ℝ h) x v) 0 := by
-    have h20 : HasFDerivAt (fderiv ℝ h) (fderiv ℝ (fderiv ℝ h) x) (x + (0 : ℝ) • v) := by
-      rw [zero_smul, add_zero]
-      exact ((hh.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
-    exact HasFDerivAt.comp_hasDerivAt (𝕜 := ℝ) (l := fderiv ℝ h) (f := fun s : ℝ ↦ x + s • v)
-      0 h20 (hline 0)
-  have h3 : HasDerivAt (fun t : ℝ ↦ fderiv ℝ h (x + t • v) v)
-      (fderiv ℝ (fderiv ℝ h) x v v) 0 :=
-    ((ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp_hasDerivAt (0 : ℝ) h2 :)
+  have h1 := ContDiffAt.deriv_deriv_comp_add_smul (f := h) (x := x) (y := v) (t := (0 : ℝ))
+    (by simpa using hh)
+  have h2 : deriv (fun s : ℝ ↦ h (x + s • v)) =ᶠ[𝓝 0] g' := by
+    filter_upwards [hg.eventuallyEq_nhds, hg'] with t ht htg
+    exact ht.deriv_eq.trans htg.deriv
+  rw [h2.deriv_eq, hd.deriv, zero_smul, add_zero] at h1
   rw [iteratedFDeriv_two_apply]
-  exact (h3.congr_of_eventuallyEq h1.symm).unique hd
+  exact h1.symm
 
 /-! ### The stereographic coordinate -/
 
@@ -83,13 +75,17 @@ theorem stereoCoord_eq_stereoSphere (x : Metric.sphere (0 : ℝ³) 1) :
   push_cast
   rfl
 
+/-- The coordinates of a point of the unit sphere of `ℝ³`. -/
+private lemma sum_sq_sphere (x : Metric.sphere (0 : ℝ³) 1) :
+    (x.val 0) ^ 2 + (x.val 1) ^ 2 + (x.val 2) ^ 2 = 1 := by
+  have h := EuclideanSpace.real_norm_sq_eq x.val
+  rw [norm_eq_of_mem_sphere x, Fin.sum_univ_three, one_pow] at h
+  exact h.symm
+
 /-- `1 + |z|² = 2 / (1 - x₂)` in stereographic coordinates. -/
 theorem one_add_norm_sq_stereoSphere (x : Metric.sphere (0 : ℝ³) 1) (hx : 1 - x.val 2 ≠ 0) :
     1 + ‖stereoSphere x‖ ^ 2 = 2 / (1 - x.val 2) := by
-  have hsum : (x.val 0) ^ 2 + (x.val 1) ^ 2 + (x.val 2) ^ 2 = 1 := by
-    have h := EuclideanSpace.real_norm_sq_eq x.val
-    rw [norm_eq_of_mem_sphere x, Fin.sum_univ_three, one_pow] at h
-    exact h.symm
+  have hsum := sum_sq_sphere x
   have h1 : ‖stereoSphere x‖ ^ 2 = ((x.val 0) ^ 2 + (x.val 1) ^ 2) / (1 - x.val 2) ^ 2 := by
     rw [stereoSphere, norm_div, div_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub,
       Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.sq_norm, Complex.normSq_add_mul_I]
@@ -121,7 +117,40 @@ theorem continuousAt_stereoSphere {x : Metric.sphere (0 : ℝ³) 1} (hx : x.val 
   rw [sub_ne_zero]
   exact_mod_cast Ne.symm hx
 
-/-- The spherical measure of the vendored files is the chordal measure. -/
+/-- A function of the plane that tends to `0` at infinity, read on the sphere with the value `0` at
+the north pole, is continuous. -/
+theorem continuous_ite_stereoSphere {f : ℂ → ℝ} (hf : Continuous f)
+    (h : Tendsto f (cocompact ℂ) (𝓝 0)) :
+    Continuous fun x : Metric.sphere (0 : ℝ³) 1 ↦
+      if x.val 2 = 1 then 0 else f (stereoSphere x) := by
+  have hc : Continuous fun x : Metric.sphere (0 : ℝ³) 1 ↦ x.val 2 :=
+    (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous.comp continuous_subtypeVal
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  by_cases hx : x.val 2 = 1
+  swap
+  · have hne : ∀ᶠ y : Metric.sphere (0 : ℝ³) 1 in 𝓝 x, y.val 2 ≠ 1 :=
+      hc.continuousAt.eventually_ne hx
+    exact (hf.continuousAt.comp (continuousAt_stereoSphere hx)).congr
+      (hne.mono fun y hy ↦ by simp only [hy, ite_false, Function.comp_apply])
+  rw [ContinuousAt, ite_eq_left hx, Metric.tendsto_nhds]
+  intro ε hε
+  have h1 := h.eventually (Metric.ball_mem_nhds 0 hε)
+  rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop, eventually_comap, eventually_atTop] at h1
+  obtain ⟨R, hR⟩ := h1
+  have hev : ∀ᶠ y : Metric.sphere (0 : ℝ³) 1 in 𝓝 x, (1 - y.val 2) * (1 + R ^ 2) < 2 :=
+    (((continuous_const.sub hc).mul continuous_const).continuousAt).eventually_lt_const
+      (by simp [hx])
+  filter_upwards [hev] with y hy
+  split_ifs with h2
+  · simpa using hε
+  have h3 : 0 < 1 - y.val 2 := sub_pos.2 (lt_of_le_of_ne (sphere_apply_two_le y) h2)
+  have h4 : 1 + R ^ 2 < 1 + ‖stereoSphere y‖ ^ 2 := by
+    rw [one_add_norm_sq_stereoSphere y h3.ne', lt_div_iff₀ h3]
+    linarith
+  exact hR ‖stereoSphere y‖ ((le_abs_self R).trans
+    (abs_le_of_sq_le_sq (by linarith) (norm_nonneg _))) _ rfl
+
+/-- The spherical measure of `Monotonicity/` is the chordal measure. -/
 theorem sphericalMeasure_eq_chordalMeasure : sphericalMeasure = chordalMeasure := by
   unfold sphericalMeasure chordalMeasure
   simp only [one_div]
@@ -140,31 +169,69 @@ theorem volumeMeasure_sphere_univ :
   have := volumeMeasure_preimage_stereoSphere MeasurableSet.univ
   rwa [preimage_univ, measure_univ (μ := chordalMeasure), mul_one] at this
 
+/-- The north pole is a null set of the sphere. -/
+theorem ae_sphere_apply_two_ne_one :
+    ∀ᵐ x ∂volumeMeasure (𝓡 2) (Metric.sphere (0 : ℝ³) 1), x.val 2 ≠ 1 := by
+  have h0 : volumeMeasure (𝓡 2) (Metric.sphere (0 : ℝ³) 1) (stereoSphere ⁻¹' {0}) = 0 := by
+    rw [volumeMeasure_preimage_stereoSphere (measurableSet_singleton _), measure_singleton,
+      mul_zero]
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with x hx h
+  exact hx (by simp [stereoSphere, h])
+
 /-! ### The lift of `G(z) - a log (1 + |z|²)` -/
 
 /-- The extension of `(G(z) - a log (1 + |z|²)) ∘ z` to `ℝ³`, homogeneous of degree `0`. -/
 noncomputable def liftAmbient (G : ℂ → ℝ) (a : ℝ) (x : ℝ³) : ℝ :=
   G (stereoCoord x) + a * (Real.log (‖x‖ - x 2) - Real.log ‖x‖ - Real.log 2)
 
+/-- Off the singular points the lift is `G(z) - a log (1 + |z|²)`. -/
+private lemma liftAmbient_eq (G : ℂ → ℝ) (a : ℝ) {y : ℝ³} (hn : ‖y‖ ≠ 0) (hD : ‖y‖ - y 2 ≠ 0) :
+    liftAmbient G a y = G (stereoCoord y) - a * Real.log (1 + ‖stereoCoord y‖ ^ 2) := by
+  have hsum : (y 0) ^ 2 + (y 1) ^ 2 + (y 2) ^ 2 = ‖y‖ ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
+  have hw : 1 + ‖stereoCoord y‖ ^ 2 = 2 * ‖y‖ / (‖y‖ - y 2) := by
+    have h1 : ‖stereoCoord y‖ ^ 2 = ((y 0) ^ 2 + (y 1) ^ 2) / (‖y‖ - y 2) ^ 2 := by
+      rw [stereoCoord, norm_div, div_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs,
+        Complex.sq_norm, Complex.normSq_add_mul_I]
+    rw [h1]
+    field_simp
+    linear_combination hsum
+  rw [liftAmbient, hw, Real.log_div (mul_ne_zero two_ne_zero hn) hD,
+    Real.log_mul two_ne_zero hn]
+  ring
+
 /-- On the sphere without the pole, the lift is `G(z) - a log (1 + |z|²)`. -/
 theorem liftAmbient_coe (G : ℂ → ℝ) (a : ℝ) (x : Metric.sphere (0 : ℝ³) 1)
     (hx : 1 - x.val 2 ≠ 0) :
     liftAmbient G a x = G (stereoSphere x) - a * Real.log (1 + ‖stereoSphere x‖ ^ 2) := by
-  rw [liftAmbient, stereoCoord_eq_stereoSphere, one_add_norm_sq_stereoSphere x hx,
-    norm_eq_of_mem_sphere x, Real.log_one, Real.log_div two_ne_zero hx]
+  have h1 := norm_eq_of_mem_sphere x
+  rw [liftAmbient_eq G a (by simp) (by rwa [h1]), stereoCoord_eq_stereoSphere]
+
+/-- The lift is homogeneous of degree `0`. -/
+private lemma liftAmbient_smul (G : ℂ → ℝ) (a : ℝ) {x : ℝ³} (hx : x ≠ 0) (hD : ‖x‖ - x 2 ≠ 0)
+    {t : ℝ} (ht : 0 < t) : liftAmbient G a (t • x) = liftAmbient G a x := by
+  have hn : ‖t • x‖ = t * ‖x‖ := by rw [norm_smul, Real.norm_of_nonneg ht.le]
+  have hsub : t * ‖x‖ - t * x 2 = t * (‖x‖ - x 2) := by ring
+  have hw : stereoCoord (t • x) = stereoCoord x := by
+    simp only [stereoCoord, hn, PiLp.smul_apply, smul_eq_mul, hsub]
+    push_cast
+    rw [mul_assoc, ← mul_add, mul_div_mul_left _ _ (by exact_mod_cast ht.ne')]
+  have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  simp only [liftAmbient, hw, hn, PiLp.smul_apply, smul_eq_mul, hsub, Real.log_mul ht.ne' hD,
+    Real.log_mul ht.ne' hx']
   ring
 
-/-- The lift is of class `C²` at the points where the formula is not singular. -/
-theorem contDiffAt_liftAmbient {G : ℂ → ℝ} (a : ℝ) {x : ℝ³} (hx : x ≠ 0)
-    (hD : ‖x‖ - x 2 ≠ 0) (hG : ContDiffAt ℝ 2 G (stereoCoord x)) :
-    ContDiffAt ℝ 2 (liftAmbient G a) x := by
-  have hc : ∀ i : Fin 3, ContDiffAt ℝ 2 (fun y : ℝ³ ↦ y i) x := fun i ↦
+/-- The lift is of class `C^n` at the points where the formula is not singular and `G` is. -/
+theorem contDiffAt_liftAmbient_of_contDiffAt {G : ℂ → ℝ} {n : ℕ∞} (a : ℝ) {x : ℝ³} (hx : x ≠ 0)
+    (hD : ‖x‖ - x 2 ≠ 0) (hG : ContDiffAt ℝ n G (stereoCoord x)) :
+    ContDiffAt ℝ n (liftAmbient G a) x := by
+  have hc : ∀ i : Fin 3, ContDiffAt ℝ n (fun y : ℝ³ ↦ y i) x := fun i ↦
     (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.contDiffAt
-  have hn : ContDiffAt ℝ 2 (fun y : ℝ³ ↦ ‖y‖) x := contDiffAt_norm ℝ hx
-  have hDc : ContDiffAt ℝ 2 (fun y : ℝ³ ↦ ‖y‖ - y 2) x := hn.sub (hc 2)
-  have hofReal : ∀ g : ℝ³ → ℝ, ContDiffAt ℝ 2 g x → ContDiffAt ℝ 2 (fun y ↦ (g y : ℂ)) x :=
+  have hn : ContDiffAt ℝ n (fun y : ℝ³ ↦ ‖y‖) x := contDiffAt_norm ℝ hx
+  have hDc : ContDiffAt ℝ n (fun y : ℝ³ ↦ ‖y‖ - y 2) x := hn.sub (hc 2)
+  have hofReal : ∀ g : ℝ³ → ℝ, ContDiffAt ℝ n g x → ContDiffAt ℝ n (fun y ↦ (g y : ℂ)) x :=
     fun g hg ↦ Complex.ofRealCLM.contDiff.contDiffAt.comp x hg
-  have hw : ContDiffAt ℝ 2 stereoCoord x := by
+  have hw : ContDiffAt ℝ n stereoCoord x := by
     unfold stereoCoord
     simp only [div_eq_mul_inv, ← Complex.ofReal_inv]
     exact ((hofReal _ (hc 0)).add ((hofReal _ (hc 1)).mul contDiffAt_const)).mul
@@ -173,6 +240,12 @@ theorem contDiffAt_liftAmbient {G : ℂ → ℝ} (a : ℝ) {x : ℝ³} (hx : x �
   exact (hG.comp x hw).add
     (contDiffAt_const.mul (((hDc.log hD).sub (hn.log (norm_ne_zero_iff.2 hx))).sub
       contDiffAt_const))
+
+/-- The lift is of class `C²` at the points where the formula is not singular. -/
+theorem contDiffAt_liftAmbient {G : ℂ → ℝ} (a : ℝ) {x : ℝ³} (hx : x ≠ 0)
+    (hD : ‖x‖ - x 2 ≠ 0) (hG : ContDiffAt ℝ 2 G (stereoCoord x)) :
+    ContDiffAt ℝ 2 (liftAmbient G a) x :=
+  contDiffAt_liftAmbient_of_contDiffAt (n := 2) a hx hD hG
 
 /-- The derivative of `t ↦ ⟨x + tv, v⟩ / |x + tv|` at `0`, for a unit vector `x`. -/
 private lemma hasDerivAt_inner_div_norm_line {x : ℝ³} (hx : ‖x‖ = 1) (v : ℝ³) :
@@ -203,6 +276,68 @@ private noncomputable def stereoD2 (x v : ℝ³) : ℂ :=
     2 * ((x 0 : ℂ) + (x 1 : ℂ) * Complex.I) * ((inner ℝ x v - v 2 : ℝ) : ℂ) ^ 2 /
       ((1 - x 2 : ℝ) : ℂ) ^ 3
 
+/-- The derivative of `t ↦ z(x + tv)`, as a function of `t`. -/
+private noncomputable def stereoLineD (x v : ℝ³) (t : ℝ) : ℂ :=
+  (((v 0 : ℂ) + (v 1 : ℂ) * Complex.I) * ((‖x + t • v‖ - (x + t • v) 2 : ℝ) : ℂ) -
+    (((x + t • v) 0 : ℂ) + ((x + t • v) 1 : ℂ) * Complex.I) *
+      ((inner ℝ (x + t • v) v / ‖x + t • v‖ - v 2 : ℝ) : ℂ)) /
+    ((‖x + t • v‖ - (x + t • v) 2 : ℝ) : ℂ) ^ 2
+
+/-- The derivative of `t ↦ |x + tv| - (x + tv)₂`. -/
+private lemma hasDerivAt_norm_sub_line {x v : ℝ³} {t : ℝ} (ht : ‖x + t • v‖ ≠ 0) :
+    HasDerivAt (fun t : ℝ ↦ ‖x + t • v‖ - (x + t • v) 2)
+      (inner ℝ (x + t • v) v / ‖x + t • v‖ - v 2) t := by
+  have h2 : HasDerivAt (fun t : ℝ ↦ (x + t • v) 2) (v 2) t := by
+    simpa using ((hasDerivAt_id t).mul_const (v 2)).const_add (x 2)
+  exact ((hasDerivAt_add_smul_line x v t).norm (norm_ne_zero_iff.1 ht)).fun_sub h2
+
+/-- The derivative of `t ↦ (x + tv)₀ + i (x + tv)₁`. -/
+private lemma hasDerivAt_num_line (x v : ℝ³) (t : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ (((x + t • v) 0 : ℂ) + ((x + t • v) 1 : ℂ) * Complex.I))
+      ((v 0 : ℂ) + (v 1 : ℂ) * Complex.I) t := by
+  have h (i : Fin 3) : HasDerivAt (fun t : ℝ ↦ ((x + t • v) i : ℂ)) (v i) t := by
+    have : HasDerivAt (fun t : ℝ ↦ (x + t • v) i) (v i) t := by
+      simpa using ((hasDerivAt_id t).mul_const (v i)).const_add (x i)
+    exact this.ofReal_comp
+  exact (h 0).add ((h 1).mul_const _)
+
+/-- The derivative of the stereographic coordinate along a line. -/
+private lemma hasDerivAt_stereoCoord_line_of_ne {x v : ℝ³} {t : ℝ} (ht : ‖x + t • v‖ ≠ 0)
+    (hD : ‖x + t • v‖ - (x + t • v) 2 ≠ 0) :
+    HasDerivAt (fun t : ℝ ↦ stereoCoord (x + t • v)) (stereoLineD x v t) t :=
+  (hasDerivAt_num_line x v t).fun_div (hasDerivAt_norm_sub_line ht).ofReal_comp
+    (Complex.ofReal_ne_zero.2 hD)
+
+/-- At `t = 0` and a point of the sphere the derivative along the line is `stereoD1`. -/
+private lemma stereoLineD_zero {x : ℝ³} (hx : ‖x‖ = 1) (v : ℝ³) :
+    stereoLineD x v 0 = stereoD1 x v := by
+  simp only [stereoLineD, stereoD1, zero_smul, add_zero, hx, div_one]
+
+/-- The derivative of the stereographic coordinate along a line through a point of the sphere. -/
+private lemma hasDerivAt_stereoCoord_line {x : ℝ³} (hx : ‖x‖ = 1) (hD : 1 - x 2 ≠ 0) (v : ℝ³) :
+    HasDerivAt (fun t : ℝ ↦ stereoCoord (x + t • v)) (stereoD1 x v) 0 := by
+  rw [← stereoLineD_zero hx]
+  exact hasDerivAt_stereoCoord_line_of_ne (by simp [hx]) (by simpa [hx] using hD)
+
+/-- The second derivative of the stereographic coordinate along a line through a point of the
+sphere. -/
+private lemma hasDerivAt_stereoLineD {x : ℝ³} (hx : ‖x‖ = 1) (hD : 1 - x 2 ≠ 0) (v : ℝ³) :
+    HasDerivAt (stereoLineD x v) (stereoD2 x v) 0 := by
+  have h0 : ‖x + (0 : ℝ) • v‖ ≠ 0 := by simp [hx]
+  have hC : ((‖x + (0 : ℝ) • v‖ - (x + (0 : ℝ) • v) 2 : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (by simpa [hx] using hD)
+  have hDd := (hasDerivAt_norm_sub_line (x := x) (v := v) h0).ofReal_comp
+  have h1 := ((hDd.const_mul ((v 0 : ℂ) + (v 1 : ℂ) * Complex.I)).fun_sub
+    ((hasDerivAt_num_line x v 0).fun_mul
+      ((hasDerivAt_inner_div_norm_line hx v).sub_const (v 2)).ofReal_comp)).fun_div
+    (hDd.fun_pow 2) (pow_ne_zero 2 hC)
+  refine h1.congr_deriv ?_
+  have hC' : ((1 - x 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hD
+  simp only [stereoD2, zero_smul, add_zero, hx, div_one]
+  field_simp
+  push_cast
+  ring
+
 /-- The second derivative of the lift in the direction `v`, at a point of the sphere. -/
 private lemma iteratedFDeriv_liftAmbient {G : ℂ → ℝ} (a : ℝ) {x : ℝ³} (hx : ‖x‖ = 1)
     (hD : 1 - x 2 ≠ 0) (hG : ContDiffAt ℝ 2 G (stereoCoord x)) (v : ℝ³) :
@@ -214,91 +349,48 @@ private lemma iteratedFDeriv_liftAmbient {G : ℂ → ℝ} (a : ℝ) {x : ℝ³}
   have hx0 : x ≠ 0 := by
     rintro rfl
     simp at hx
-  set N : ℂ := (x 0 : ℂ) + (x 1 : ℂ) * Complex.I with hN
-  set n : ℂ := (v 0 : ℂ) + (v 1 : ℂ) * Complex.I with hn
-  set D : ℝ := 1 - x 2 with hDe
-  set r' : ℝ := inner ℝ x v with hr'
-  set D' : ℝ := r' - v 2 with hD'
-  set r'' : ℝ := ‖v‖ ^ 2 - r' ^ 2 with hr''
-  have hwx : stereoCoord x = N / (D : ℂ) := by
-    rw [stereoCoord, hx, hN, hDe]
-  have hD0 : D ≠ 0 := hD
-  set γ : ℝ → ℝ³ := fun t ↦ x + t • v with hγ
-  set r : ℝ → ℝ := fun t ↦ ‖γ t‖ with hr
-  set R : ℝ → ℝ := fun t ↦ inner ℝ (γ t) v / r t with hR
-  set Dt : ℝ → ℝ := fun t ↦ r t - (x 2 + t * v 2) with hDt
-  set Nt : ℝ → ℂ := fun t ↦ N + (t : ℂ) * n with hNt
-  set w : ℝ → ℂ := fun t ↦ Nt t / (Dt t : ℂ) with hw
-  set w' : ℝ → ℂ := fun t ↦ (n * Dt t - Nt t * ((R t - v 2 : ℝ) : ℂ)) / (Dt t : ℂ) ^ 2 with hw'
-  have hγ0 : γ 0 = x := by simp [hγ]
-  have hr0 : r 0 = 1 := by simp [hr, hγ0, hx]
-  have hR0 : R 0 = r' := by simp [hR, hγ0, hr0, hr']
-  have hDt0 : Dt 0 = D := by simp [hDt, hr0, hDe]
-  have hNt0 : Nt 0 = N := by simp [hNt]
-  have hw0 : w 0 = stereoCoord x := by simp [hw, hNt0, hDt0, hwx]
+  set r : ℝ → ℝ := fun t ↦ ‖x + t • v‖ with hr
+  set R : ℝ → ℝ := fun t ↦ inner ℝ (x + t • v) v / r t with hR
+  set Dt : ℝ → ℝ := fun t ↦ r t - (x + t • v) 2 with hDt
+  set w : ℝ → ℂ := fun t ↦ stereoCoord (x + t • v) with hw
+  have hr0 : r 0 = 1 := by simp [hr, hx]
+  have hR0 : R 0 = inner ℝ x v := by simp [hR, hr, hx]
+  have hDt0 : Dt 0 = 1 - x 2 := by simp [hDt, hr, hx]
+  have hw0 : w 0 = stereoCoord x := by simp [hw]
   have hrc : Continuous r := by fun_prop
   have hDc : Continuous Dt := by fun_prop
   have hr_ne : ∀ᶠ t in 𝓝 (0 : ℝ), r t ≠ 0 := hrc.continuousAt.eventually_ne (by simp [hr0])
   have hD_ne : ∀ᶠ t in 𝓝 (0 : ℝ), Dt t ≠ 0 := hDc.continuousAt.eventually_ne (by rwa [hDt0])
-  have hwc : ContinuousAt w 0 := by
-    refine ContinuousAt.div (by fun_prop) (by fun_prop) ?_
-    rw [hDt0]
-    exact_mod_cast hD0
+  have hr00 : r 0 ≠ 0 := by simp [hr0]
+  have hD00 : Dt 0 ≠ 0 := by rwa [hDt0]
+  have hwd0 : HasDerivAt w (stereoD1 x v) 0 := hasDerivAt_stereoCoord_line hx hD v
   have hGw : ∀ᶠ t in 𝓝 (0 : ℝ), ContDiffAt ℝ 2 G (w t) := by
     have := hG.eventually (by simp)
     rw [← hw0] at this
-    exact hwc.eventually this
+    exact hwd0.continuousAt.eventually this
   have hrd : ∀ t, r t ≠ 0 → HasDerivAt r (R t) t := fun t ht ↦
     (hasDerivAt_add_smul_line x v t).norm (norm_ne_zero_iff.1 ht)
-  have hDd : ∀ t, r t ≠ 0 → HasDerivAt Dt (R t - v 2) t := fun t ht ↦ by
-    simpa using (hrd t ht).fun_sub (((hasDerivAt_id t).mul_const (v 2)).const_add (x 2))
-  have hNd : ∀ t, HasDerivAt Nt n t := fun t ↦ by
-    exact ((((hasDerivAt_id t).ofReal_comp).mul_const n).const_add N).congr_deriv (by simp)
-  have hwd : ∀ t, r t ≠ 0 → Dt t ≠ 0 → HasDerivAt w (w' t) t := fun t ht htD ↦
-    (hNd t).fun_div (hDd t ht).ofReal_comp (by exact_mod_cast htD)
-  have hRd : HasDerivAt R r'' 0 := by
-    rw [hr'', hr']
-    exact hasDerivAt_inner_div_norm_line hx v
-  have hr00 : r 0 ≠ 0 := by simp [hr0]
-  have hD00 : Dt 0 ≠ 0 := by rwa [hDt0]
-  have hC00 : (Dt 0 : ℂ) ≠ 0 := by exact_mod_cast hD00
+  have hRd : HasDerivAt R (‖v‖ ^ 2 - (inner ℝ x v) ^ 2) 0 := hasDerivAt_inner_div_norm_line hx v
   refine iteratedFDeriv_two_eq_of_line
     (contDiffAt_liftAmbient a hx0 (by rwa [hx]) hG)
     (g := fun t ↦ G (w t) + a * (Real.log (Dt t) - Real.log (r t) - Real.log 2))
-    (g' := fun t ↦ fderiv ℝ G (w t) (w' t) + a * ((R t - v 2) / Dt t - R t / r t))
-    (Eventually.of_forall fun t ↦ ?_) ?_ ?_
-  · have hwt : stereoCoord (γ t) = w t := by
-      simp only [stereoCoord, hw, hNt, hDt, hr, hN, hn, hγ, PiLp.add_apply, PiLp.smul_apply,
-        smul_eq_mul]
-      push_cast
-      ring
-    change liftAmbient G a (γ t) = _
-    rw [liftAmbient, hwt]
-    simp only [hDt, hr, hγ, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    (g' := fun t ↦ fderiv ℝ G (w t) (stereoLineD x v t) + a * ((R t - v 2) / Dt t - R t / r t))
+    (Eventually.of_forall fun _ ↦ rfl) ?_ ?_
   · filter_upwards [hr_ne, hD_ne, hGw] with t h1 h2 h3
-    have hL := (h3.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt t (hwd t h1 h2)
-    exact hL.add (((((hDd t h1).log h2).sub ((hrd t h1).log h1)).sub_const _).const_mul a)
-  · have hw'd : HasDerivAt w' (stereoD2 x v) 0 := by
-      have h1 := (((hDd 0 hr00).ofReal_comp.const_mul n).fun_sub
-        ((hNd 0).fun_mul (hRd.sub_const (v 2)).ofReal_comp)).fun_div
-        ((hDd 0 hr00).ofReal_comp.fun_pow 2) (pow_ne_zero 2 hC00)
-      refine h1.congr_deriv ?_
-      have hC : (D : ℂ) ≠ 0 := by exact_mod_cast hD0
-      rw [hR0, ← hD', hDt0, hNt0]
-      simp only [stereoD2, ← hN, ← hn, ← hDe, ← hr', ← hD', ← hr'']
-      field_simp
-      push_cast
-      ring
-    have hG2 : HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) (stereoCoord x)) (w 0) := by
+    have hL := (h3.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt t
+      (hasDerivAt_stereoCoord_line_of_ne h1 h2)
+    exact hL.add ((((( hasDerivAt_norm_sub_line h1).log h2).sub ((hrd t h1).log h1)).sub_const
+      _).const_mul a)
+  · have hG2 : HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) (stereoCoord x)) (w 0) := by
       rw [hw0]
       exact ((hG.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
-    have h1 := (hG2.comp_hasDerivAt (0 : ℝ) (hwd 0 hr00 hD00)).clm_apply hw'd
-    have h2 := (((hRd.sub_const (v 2)).fun_div (hDd 0 hr00) hD00).fun_sub
+    have h1 := (hG2.comp_hasDerivAt (0 : ℝ) hwd0).clm_apply (hasDerivAt_stereoLineD hx hD v)
+    have h2 := (((hRd.sub_const (v 2)).fun_div (hasDerivAt_norm_sub_line hr00) hD00).fun_sub
       (hRd.fun_div (hrd 0 hr00) hr00)).const_mul a
     refine (h1.add h2).congr_deriv ?_
-    have e1 : w' 0 = stereoD1 x v := by
-      simp only [hw', hDt0, hNt0, hR0, stereoD1, ← hN, ← hn, ← hDe, ← hr']
-    simp only [Function.comp_apply, e1, hw0, hR0, hDt0, hr0, ← hD']
+    change _ + a * (((‖v‖ ^ 2 - (inner ℝ x v) ^ 2) * Dt 0 - (R 0 - v 2) * (R 0 - v 2)) /
+      Dt 0 ^ 2 - ((‖v‖ ^ 2 - (inner ℝ x v) ^ 2) * r 0 - R 0 * R 0) / r 0 ^ 2) = _
+    simp only [Function.comp_apply, stereoLineD_zero hx, hw0, hR0, hDt0, hr0]
     ring
 
 /-- A symmetric bilinear form on `ℂ`, summed over vectors whose squares have sum `0`. -/
@@ -325,10 +417,7 @@ private lemma sum_bilin_of_sum_sq_eq_zero (B : ℂ →L[ℝ] ℂ →L[ℝ] ℝ)
 private lemma sum_stereoD (p : Metric.sphere (0 : ℝ³) 1) (hD : 1 - p.val 2 ≠ 0) :
     (∑ i, stereoD1 p (EuclideanSpace.basisFun (Fin 3) ℝ i) ^ 2 = 0) ∧
       ∑ i, stereoD2 p (EuclideanSpace.basisFun (Fin 3) ℝ i) = 0 := by
-  have hsum : (p.val 0) ^ 2 + (p.val 1) ^ 2 + (p.val 2) ^ 2 = 1 := by
-    have h := EuclideanSpace.real_norm_sq_eq (p : ℝ³)
-    rw [norm_eq_of_mem_sphere p, Fin.sum_univ_three, one_pow] at h
-    exact h.symm
+  have hsum := sum_sq_sphere p
   have hC : (1 : ℂ) - (p.val 2 : ℂ) ≠ 0 := by exact_mod_cast hD
   have hsumC : (p.val 0 : ℂ) ^ 2 + (p.val 1 : ℂ) ^ 2 + (p.val 2 : ℂ) ^ 2 = 1 := by
     exact_mod_cast hsum
@@ -365,15 +454,8 @@ theorem laplaceBeltrami_liftAmbient {G : ℂ → ℝ} (a : ℝ) (p : Metric.sphe
     Finset.sum_nonneg fun _ _ ↦ sq_nonneg _, ?_⟩
   rw [laplaceBeltrami_comp_coe_sphere_of_smul (n := 2) (μ := 0) hF
     (Filter.eventually_of_mem (Ioi_mem_nhds zero_lt_one) fun t (ht : 0 < t) ↦ by
-      have hn : ‖t • (p : ℝ³)‖ = t := by rw [norm_smul, Real.norm_of_nonneg ht.le, hx, mul_one]
-      have hsub : t - t * p.val 2 = t * (1 - p.val 2) := by ring
-      have hw : stereoCoord (t • (p : ℝ³)) = stereoCoord p := by
-        simp only [stereoCoord, hn, hx, PiLp.smul_apply, smul_eq_mul, hsub]
-        push_cast
-        rw [mul_assoc, ← mul_add, mul_div_mul_left _ _ (by exact_mod_cast ht.ne')]
-      simp only [liftAmbient, hw, hn, hx, PiLp.smul_apply, smul_eq_mul, hsub,
-        Real.log_mul ht.ne' hD, Real.log_one, Real.rpow_zero, one_mul]
-      ring)]
+      beta_reduce
+      rw [liftAmbient_smul G a hx0 (by rwa [hx]) ht, Real.rpow_zero, one_mul])]
   rw [zero_mul, zero_mul, sub_zero,
     congrFun (InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis
     (liftAmbient G a) (EuclideanSpace.basisFun (Fin 3) ℝ)) (p : ℝ³)]
@@ -382,10 +464,7 @@ theorem laplaceBeltrami_liftAmbient {G : ℂ → ℝ} (a : ℝ) (p : Metric.sphe
   have hsymm := hG.isSymmSndFDerivAt (by simp)
   rw [sum_bilin_of_sum_sq_eq_zero _ (hsymm _ _) _ hsq, ← Finset.mul_sum, sub_eq_add_neg]
   congr 1
-  have hsum : (p.val 0) ^ 2 + (p.val 1) ^ 2 + (p.val 2) ^ 2 = 1 := by
-    have h := EuclideanSpace.real_norm_sq_eq (p : ℝ³)
-    rw [hx, Fin.sum_univ_three, one_pow] at h
-    exact h.symm
+  have hsum := sum_sq_sphere p
   simp only [Fin.sum_univ_three, EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_right,
     PiLp.single_apply, PiLp.norm_single]
   simp only [Fin.reduceEq, ite_true, ite_false, norm_one, one_pow, sub_zero, one_mul,
@@ -403,43 +482,11 @@ theorem laplaceBeltrami_liftAmbient {G : ℂ → ℝ} (a : ℝ) (p : Metric.sphe
 
 /-! ### The gradient of the lift -/
 
-/-- The derivative of the stereographic coordinate along a line through a point of the sphere. -/
-private lemma hasDerivAt_stereoCoord_line {x : ℝ³} (hx : ‖x‖ = 1) (hD : 1 - x 2 ≠ 0) (v : ℝ³) :
-    HasDerivAt (fun t : ℝ ↦ stereoCoord (x + t • v)) (stereoD1 x v) 0 := by
-  have hx0 : ‖x + (0 : ℝ) • v‖ ≠ 0 := by simp [hx]
-  have hr : HasDerivAt (fun t : ℝ ↦ ‖x + t • v‖) (inner ℝ x v) 0 := by
-    refine ((hasDerivAt_add_smul_line x v 0).norm (norm_ne_zero_iff.1 hx0)).congr_deriv ?_
-    simp [hx]
-  have hDt : HasDerivAt (fun t : ℝ ↦ ‖x + t • v‖ - (x 2 + t * v 2)) (inner ℝ x v - v 2) 0 := by
-    simpa using hr.fun_sub (((hasDerivAt_id (0 : ℝ)).mul_const (v 2)).const_add (x 2))
-  have hNt : HasDerivAt (fun t : ℝ ↦ ((x 0 : ℂ) + (x 1 : ℂ) * Complex.I) +
-      (t : ℂ) * ((v 0 : ℂ) + (v 1 : ℂ) * Complex.I))
-      ((v 0 : ℂ) + (v 1 : ℂ) * Complex.I) 0 := by
-    exact ((((hasDerivAt_id (0 : ℝ)).ofReal_comp).mul_const _).const_add _).congr_deriv
-      (by simp)
-  have h0 : ((‖x + (0 : ℝ) • v‖ - (x 2 + 0 * v 2) : ℝ) : ℂ) ≠ 0 := by
-    simp only [zero_smul, add_zero, hx, zero_mul]
-    exact_mod_cast hD
-  have h := hNt.fun_div hDt.ofReal_comp h0
-  have e : (fun t : ℝ ↦ stereoCoord (x + t • v)) = fun t : ℝ ↦
-      (((x 0 : ℂ) + (x 1 : ℂ) * Complex.I) + (t : ℂ) * ((v 0 : ℂ) + (v 1 : ℂ) * Complex.I)) /
-        ((‖x + t • v‖ - (x 2 + t * v 2) : ℝ) : ℂ) := by
-    funext t
-    simp only [stereoCoord, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-    push_cast
-    ring
-  rw [e]
-  refine h.congr_deriv ?_
-  simp only [zero_smul, add_zero, hx, zero_mul, Complex.ofReal_zero, stereoD1]
-
 /-- `∑ |∂ᵢ z|² = 2 / (1 - x₂)²`, for the real parts. -/
 private lemma sum_re_stereoD1_sq (p : Metric.sphere (0 : ℝ³) 1) (hD : 1 - p.val 2 ≠ 0) :
     ∑ i, (stereoD1 p (EuclideanSpace.basisFun (Fin 3) ℝ i)).re ^ 2 =
       (1 + ‖stereoSphere p‖ ^ 2) ^ 2 / 4 := by
-  have hsum : (p.val 0) ^ 2 + (p.val 1) ^ 2 + (p.val 2) ^ 2 = 1 := by
-    have h := EuclideanSpace.real_norm_sq_eq (p : ℝ³)
-    rw [norm_eq_of_mem_sphere p, Fin.sum_univ_three, one_pow] at h
-    exact h.symm
+  have hsum := sum_sq_sphere p
   rw [one_add_norm_sq_stereoSphere p hD]
   simp only [Fin.sum_univ_three, stereoD1, EuclideanSpace.basisFun_apply,
     EuclideanSpace.inner_single_right, PiLp.single_apply]
@@ -454,6 +501,64 @@ private lemma sum_re_stereoD1_sq (p : Metric.sphere (0 : ℝ³) 1) (hD : 1 - p.v
   field_simp
   linear_combination 4 * x ^ 2 * hsum
 
+/-- The derivative of the lift in the direction `v` at a point of the sphere, through the
+derivative of `G(z) - a log (1 + |z|²)`. -/
+private lemma fderiv_liftAmbient_apply {G : ℂ → ℝ} (a : ℝ) (p : Metric.sphere (0 : ℝ³) 1)
+    (hD : 1 - p.val 2 ≠ 0) (hG : ContDiffAt ℝ 2 G (stereoSphere p)) (v : ℝ³) :
+    fderiv ℝ (liftAmbient G a) p v =
+      fderiv ℝ (fun z ↦ G z - a * Real.log (1 + ‖z‖ ^ 2)) (stereoSphere p) (stereoD1 p v) := by
+  have hx : ‖(p : ℝ³)‖ = 1 := norm_eq_of_mem_sphere p
+  have hFd := (contDiffAt_liftAmbient a (ne_zero_of_mem_unit_sphere p) (by rwa [hx])
+    (by rwa [stereoCoord_eq_stereoSphere])).differentiableAt (by simp)
+  set V : ℂ → ℝ := fun z ↦ G z - a * Real.log (1 + ‖z‖ ^ 2)
+  have hVd : HasFDerivAt V (fderiv ℝ V (stereoSphere p)) (stereoSphere p) := by
+    refine DifferentiableAt.hasFDerivAt ?_
+    refine (hG.differentiableAt (by simp)).sub ?_
+    have h1 : DifferentiableAt ℝ (fun z : ℂ ↦ 1 + ‖z‖ ^ 2) (stereoSphere p) :=
+      ((contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero).differentiableAt.const_add 1
+    exact (h1.log (by positivity)).const_mul a
+  have h1 : HasDerivAt (fun t : ℝ ↦ liftAmbient G a ((p : ℝ³) + t • v))
+      (fderiv ℝ (liftAmbient G a) p v) 0 := by
+    refine HasFDerivAt.comp_hasDerivAt (l := liftAmbient G a) (0 : ℝ) ?_
+      (hasDerivAt_add_smul_line (p : ℝ³) v 0)
+    simpa using hFd.hasFDerivAt
+  have h2 : HasDerivAt (fun t : ℝ ↦ V (stereoCoord ((p : ℝ³) + t • v)))
+      (fderiv ℝ V (stereoSphere p) (stereoD1 p v)) 0 := by
+    refine HasFDerivAt.comp_hasDerivAt (l := V) (0 : ℝ) ?_
+      (hasDerivAt_stereoCoord_line hx hD v)
+    simpa [stereoCoord_eq_stereoSphere] using hVd
+  refine h1.unique (h2.congr_of_eventuallyEq ?_)
+  have hc : ContinuousAt (fun t : ℝ ↦ ‖(p : ℝ³) + t • v‖ - ((p : ℝ³) + t • v) 2) 0 :=
+    (((continuous_const.add (continuous_id.smul continuous_const)).norm).sub
+      ((EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous.comp
+        (continuous_const.add (continuous_id.smul continuous_const)))).continuousAt
+  have hn : ContinuousAt (fun t : ℝ ↦ ‖(p : ℝ³) + t • v‖) 0 := by fun_prop
+  filter_upwards [hc.eventually_ne (by simpa [hx] using hD),
+    hn.eventually_ne (by simp [hx] : ‖(p : ℝ³) + (0 : ℝ) • v‖ ≠ 0)] with t ht htn
+  exact liftAmbient_eq G a htn ht
+
+/-- The lift is homogeneous, so its gradient is tangent to the sphere. -/
+private lemma inner_gradient_liftAmbient {G : ℂ → ℝ} (a : ℝ) (p : Metric.sphere (0 : ℝ³) 1)
+    (hD : 1 - p.val 2 ≠ 0) (hG : ContDiffAt ℝ 2 G (stereoSphere p)) :
+    inner ℝ (gradient (liftAmbient G a) p) (p : ℝ³) = 0 := by
+  have hx : ‖(p : ℝ³)‖ = 1 := norm_eq_of_mem_sphere p
+  have hx0 : (p : ℝ³) ≠ 0 := ne_zero_of_mem_unit_sphere p
+  have hFd := (contDiffAt_liftAmbient a hx0 (by rwa [hx])
+    (by rwa [stereoCoord_eq_stereoSphere])).differentiableAt (by simp)
+  have h1 : HasDerivAt (fun t : ℝ ↦ liftAmbient G a ((p : ℝ³) + t • (p : ℝ³)))
+      (fderiv ℝ (liftAmbient G a) p p) 0 := by
+    refine HasFDerivAt.comp_hasDerivAt (l := liftAmbient G a) (0 : ℝ) ?_
+      (hasDerivAt_add_smul_line (p : ℝ³) p 0)
+    simpa using hFd.hasFDerivAt
+  have h2 : HasDerivAt (fun t : ℝ ↦ liftAmbient G a ((p : ℝ³) + t • (p : ℝ³))) 0 0 := by
+    refine (hasDerivAt_const (0 : ℝ) (liftAmbient G a p)).congr_of_eventuallyEq ?_
+    filter_upwards [Ioi_mem_nhds (show (-1 : ℝ) < 0 by norm_num)] with t ht
+    have ht1 : 0 < 1 + t := by linarith [mem_Ioi.1 ht]
+    have e : (p : ℝ³) + t • (p : ℝ³) = (1 + t) • (p : ℝ³) := by rw [add_smul, one_smul]
+    rw [e, liftAmbient_smul G a hx0 (by rwa [hx]) ht1]
+  rw [gradient, InnerProductSpace.toDual_symm_apply]
+  exact h1.unique h2
+
 /-- **The gradient of the lift**: with `V = G - a log (1 + |z|²)`, its squared length on the sphere
 is `(1 + |z|²)² |∇V|² / 4`. -/
 theorem norm_mgradient_liftAmbient_sq {G : ℂ → ℝ} (a : ℝ) (p : Metric.sphere (0 : ℝ³) 1)
@@ -467,75 +572,14 @@ theorem norm_mgradient_liftAmbient_sq {G : ℂ → ℝ} (a : ℝ) (p : Metric.sp
   have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
   have hx : ‖(p : ℝ³)‖ = 1 := norm_eq_of_mem_sphere p
   have hx0 : (p : ℝ³) ≠ 0 := ne_zero_of_mem_unit_sphere p
-  rw [← stereoCoord_eq_stereoSphere] at hG
-  have hF := contDiffAt_liftAmbient a hx0 (by rwa [hx]) hG
+  have hF := contDiffAt_liftAmbient a hx0 (by rwa [hx])
+    (by rwa [stereoCoord_eq_stereoSphere] : ContDiffAt ℝ 2 G (stereoCoord p))
   have hFd := hF.differentiableAt (by simp)
-  set V : ℂ → ℝ := fun z ↦ G z - a * Real.log (1 + ‖z‖ ^ 2) with hV
-  have hVd : HasFDerivAt V (fderiv ℝ V (stereoSphere p)) (stereoSphere p) := by
-    refine DifferentiableAt.hasFDerivAt ?_
-    refine ((stereoCoord_eq_stereoSphere p ▸ hG).differentiableAt (by simp)).sub ?_
-    have h1 : DifferentiableAt ℝ (fun z : ℂ ↦ 1 + ‖z‖ ^ 2) (stereoSphere p) :=
-      ((contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero).differentiableAt.const_add 1
-    exact (h1.log (by positivity)).const_mul a
+  set V : ℂ → ℝ := fun z ↦ G z - a * Real.log (1 + ‖z‖ ^ 2)
   have hdir : ∀ v : ℝ³, fderiv ℝ (liftAmbient G a) p v =
-      fderiv ℝ V (stereoSphere p) (stereoD1 p v) := by
-    intro v
-    have h1 : HasDerivAt (fun t : ℝ ↦ liftAmbient G a ((p : ℝ³) + t • v))
-        (fderiv ℝ (liftAmbient G a) p v) 0 := by
-      refine HasFDerivAt.comp_hasDerivAt (l := liftAmbient G a) (0 : ℝ) ?_
-        (hasDerivAt_add_smul_line (p : ℝ³) v 0)
-      simpa using hFd.hasFDerivAt
-    have h2 : HasDerivAt (fun t : ℝ ↦ V (stereoCoord ((p : ℝ³) + t • v)))
-        (fderiv ℝ V (stereoSphere p) (stereoD1 p v)) 0 := by
-      refine HasFDerivAt.comp_hasDerivAt (l := V) (0 : ℝ) ?_
-        (hasDerivAt_stereoCoord_line hx hD v)
-      simpa [stereoCoord_eq_stereoSphere] using hVd
-    refine h1.unique (h2.congr_of_eventuallyEq ?_)
-    have hc : ContinuousAt (fun t : ℝ ↦ ‖(p : ℝ³) + t • v‖ - ((p : ℝ³) + t • v) 2) 0 :=
-      (((continuous_const.add (continuous_id.smul continuous_const)).norm).sub
-        ((EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous.comp
-          (continuous_const.add (continuous_id.smul continuous_const)))).continuousAt
-    have hn : ContinuousAt (fun t : ℝ ↦ ‖(p : ℝ³) + t • v‖) 0 := by fun_prop
-    filter_upwards [hc.eventually_ne (by simpa [hx] using hD),
-      hn.eventually_ne (by simp [hx] : ‖(p : ℝ³) + (0 : ℝ) • v‖ ≠ 0)] with t ht htn
-    set y : ℝ³ := (p : ℝ³) + t • v
-    have hsum : (y 0) ^ 2 + (y 1) ^ 2 + (y 2) ^ 2 = ‖y‖ ^ 2 := by
-      rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-    have hw : 1 + ‖stereoCoord y‖ ^ 2 = 2 * ‖y‖ / (‖y‖ - y 2) := by
-      have h1 : ‖stereoCoord y‖ ^ 2 = ((y 0) ^ 2 + (y 1) ^ 2) / (‖y‖ - y 2) ^ 2 := by
-        rw [stereoCoord, norm_div, div_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs,
-          Complex.sq_norm, Complex.normSq_add_mul_I]
-      rw [h1]
-      field_simp
-      linear_combination hsum
-    rw [liftAmbient, hV]
-    simp only
-    rw [hw, Real.log_div (mul_ne_zero two_ne_zero htn) ht, Real.log_mul two_ne_zero htn]
-    ring
-  have hrad : inner ℝ (gradient (liftAmbient G a) p) (p : ℝ³) = 0 := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ liftAmbient G a ((p : ℝ³) + t • (p : ℝ³)))
-        (fderiv ℝ (liftAmbient G a) p p) 0 := by
-      refine HasFDerivAt.comp_hasDerivAt (l := liftAmbient G a) (0 : ℝ) ?_
-        (hasDerivAt_add_smul_line (p : ℝ³) p 0)
-      simpa using hFd.hasFDerivAt
-    have h2 : HasDerivAt (fun t : ℝ ↦ liftAmbient G a ((p : ℝ³) + t • (p : ℝ³))) 0 0 := by
-      refine (hasDerivAt_const (0 : ℝ) (liftAmbient G a p)).congr_of_eventuallyEq ?_
-      filter_upwards [Ioi_mem_nhds (show (-1 : ℝ) < 0 by norm_num)] with t ht
-      have ht1 : 0 < 1 + t := by linarith [mem_Ioi.1 ht]
-      have e : (p : ℝ³) + t • (p : ℝ³) = (1 + t) • (p : ℝ³) := by rw [add_smul, one_smul]
-      have hn : ‖(1 + t) • (p : ℝ³)‖ = 1 + t := by
-        rw [norm_smul, Real.norm_of_nonneg ht1.le, hx, mul_one]
-      have hsub : (1 + t) - (1 + t) * p.val 2 = (1 + t) * (1 - p.val 2) := by ring
-      have hw : stereoCoord ((1 + t) • (p : ℝ³)) = stereoCoord p := by
-        simp only [stereoCoord, hn, hx, PiLp.smul_apply, smul_eq_mul, hsub]
-        push_cast
-        rw [mul_assoc, ← mul_add, mul_div_mul_left _ _ (by exact_mod_cast ht1.ne')]
-      simp only [e, liftAmbient, hw, hn, hx, PiLp.smul_apply, smul_eq_mul, hsub,
-        Real.log_mul ht1.ne' hD, Real.log_one]
-      ring
-    rw [gradient, InnerProductSpace.toDual_symm_apply]
-    exact h1.unique h2
-  rw [norm_mgradient_comp_coe_sphere_sq (n := 2) hFd, hrad, zero_pow two_ne_zero, sub_zero]
+      fderiv ℝ V (stereoSphere p) (stereoD1 p v) := fderiv_liftAmbient_apply a p hD hG
+  rw [norm_mgradient_comp_coe_sphere_sq (n := 2) hFd, inner_gradient_liftAmbient a p hD hG,
+    zero_pow two_ne_zero, sub_zero]
   have hnorm : ‖gradient (liftAmbient G a) p‖ ^ 2 =
       ∑ i, (fderiv ℝ (liftAmbient G a) p (EuclideanSpace.basisFun (Fin 3) ℝ i)) ^ 2 := by
     rw [← (EuclideanSpace.basisFun (Fin 3) ℝ).sum_sq_inner_left]

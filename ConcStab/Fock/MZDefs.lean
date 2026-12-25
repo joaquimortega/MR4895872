@@ -24,7 +24,7 @@ namespace MZFock
 
 /-! ### The Fock space -/
 
-/-- The square of the norm (1) of the Fock space, `‖f‖² = ∫ |f(z)|² e^{-π|z|²} dm(z)`. -/
+/-- The square of the norm of the Fock space, `‖f‖² = ∫ |f(z)|² e^{-π|z|²} dz`. -/
 noncomputable def fockSq (f : ℂ → ℂ) : ℝ≥0∞ :=
   ∫⁻ z, ‖f z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-(Real.pi * ‖z‖ ^ 2)))
 
@@ -45,7 +45,7 @@ noncomputable def monomialFock (k : ℕ) (z : ℂ) : ℂ :=
 /-- The closed disc `B_ρ` with centre `0` and `π ρ² = x`. It is empty for `x < 0`. -/
 def fockDisc (x : ℝ) : Set ℂ := {z | Real.pi * ‖z‖ ^ 2 ≤ x}
 
-/-- The lower incomplete gamma function (5), `γ(n + 1, x) = ∫_0^x tⁿ e^{-t} dt`. -/
+/-- The lower incomplete gamma function, `γ(n + 1, x) = ∫_0^x tⁿ e^{-t} dt`. -/
 noncomputable def lowerGamma (n : ℕ) (x : ℝ) : ℝ := ∫ t in (0 : ℝ)..x, t ^ n * Real.exp (-t)
 
 end MZFock

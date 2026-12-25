@@ -236,7 +236,7 @@ theorem IsNormalizedFamily.famDeficit_nonneg (hR : IsNormalizedFamily N R)
     {Ω : Set ℂ} (hΩ : 0 < chordalMeasure Ω) : 0 ≤ famDeficit N R Ω := by
   have hσ0 : 0 < chordalMeasure.real Ω := ENNReal.toReal_pos hΩ.ne' (measure_ne_top _ _)
   have hσ1 : chordalMeasure.real Ω ≤ 1 := measureReal_le_one
-  have hui := integrable_famDensity_of_natDegree_le hR.natDegree_le
+  have hui := integrable_famDensity hR.natDegree_le
   rcases eq_or_ne N 0 with hN | hN
   · have h1 : ∫ z in Ω, famDensity N R z ∂chordalMeasure ≤ chordalMeasure.real Ω := by
       have := integral_mono (μ := chordalMeasure.restrict Ω) hui.restrict (integrable_const 1)

@@ -1,0 +1,434 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Stability of the concentration inequality on polynomials (García-Ferrero, Ortega-Cerdà 2025)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of M. Á. García-Ferrero, J. Ortega-Cerdà, "Stability of the
+    concentration inequality on polynomials", Comm. Math. Phys. 406 (2025), 112 (MR4895872).
+
+    Proved here: all the numbered results of the paper: the stability of the concentration inequality for the
+    polynomial and for the set, the stability of generalized Wehrl entropies, the limits in the Fock space, the
+    sharpness of the exponents, the extension to operators, and the Riesz rearrangement inequality on the
+    sphere, which the paper quotes. There is no literature hypothesis.
+
+    Not formalized: the remark that Theorems 6.1 and 6.2 give analogues for operators in the Fock space.
+
+    Techniques. The proofs follow the paper. They are written for finite families of polynomials, so that the
+    theorems on operators are the general case. The monotonicity of the distribution function comes from the
+    isoperimetric inequality on the sphere (from the formalization of MR4929479). The Riesz inequality is
+    proved by two-point symmetrization and compactness.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections,
+    departures and simplifications; a corrected version of the paper is
+    fixed/stability_concentration_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Stability of the concentration inequality on polynomials"
+    authors: ["María Ángeles García-Ferrero", "Joaquim Ortega-Cerdà"]
+    id: "doi:10.1007/s00220-025-05292-8"
+    type: "article"
+    location: "Sections 1-7"
+    relationship: "formalizes"
+    note: >-
+      The published PDF is authoritative except for the errors recorded in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency (commit b1f62893)."
+  - id: "https://github.com/joaquimortega/MR4929479"
+    relationship: "builds-on"
+    note: "The folder Monotonicity/ is copied from it (commit d5270f73)."
+  - id: "https://github.com/joaquimortega/MR4492500"
+    relationship: "builds-on"
+    note: "Facts on the Fock space are copied from it (ConcStab/Fock/MZ*.lean)."
+
+classification:
+  arxiv: ["math.CV", "math.FA", "math-ph"]
+  msc2020: ["30C10", "46E22", "49Q10", "81R30"]
+
+status:
+  scope: >-
+    Proved: all the numbered results of the paper and the quoted results that it uses. About 15900 lines in
+    ConcStab/ (31 files), and Monotonicity/ copied from the formalization of MR4929479. No sorry, axiom or
+    native_decide; no linter warning with the Mathlib standard set; 104 main theorems checked by lake
+    comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "ConcStab.polyInner_eq_sum"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.polyNorm_sq_eq_sum"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.polyInner_self"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.polyNorm_eq_zero_iff"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.polyNorm_sub_sq"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.polyInner_basis"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.polyInner_reprKernel"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.natDegree_normKernel_le"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.polyNorm_normKernel"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.density_le"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.density_nonneg"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.continuous_density"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.integrable_density"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.isNormalizedFamily_single"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.famDensity_single"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.continuous_famDensity"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.famDensity_nonneg"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsNormalizedFamily.density_le_one"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsNormalizedFamily.density_le_famSup"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsNormalizedFamily.famSup_mem"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsNormalizedFamily.integral_density"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsNormalizedFamily.setIntegral_density"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.chordalMeasure_centredDisc"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.density_one_eq"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.concentration_centredDisc_one"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.superlevel_one"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsNormalizedFamily.rotate"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.famDensity_rotate"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.famSup_rotate"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsNormalizedFamily.exists_normalForm"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.famSuperlevel_congr"
+      file: "ConcStab/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.exists_isOrthoBasis_monomial"
+      file: "ConcStab/PolySpaceInner.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsOrthoBasis.sum_eq"
+      file: "ConcStab/PolySpaceInner.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsOrthoBasis.trace_eq"
+      file: "ConcStab/PolySpaceInner.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsOrthoBasis.sum_eval_mul"
+      file: "ConcStab/PolySpaceInner.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.exists_eigenbasis"
+      file: "ConcStab/PolySpaceInner.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.schattenNorm_eq"
+      file: "ConcStab/PolySpaceInner.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.sum_norm_polyInner_le"
+      file: "ConcStab/PolySpaceInner.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.kernelDist_sq"
+      file: "ConcStab/Concentration.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.concentration_le"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.integral_sub_eq"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma2_1"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma2_2"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma2_3"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma2_3_bound"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma2_4"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma2_5"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.theorem1_1"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.proposition1_1"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.proposition1_1_refined"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.theorem1_2"
+      file: "ConcStab/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.memFock_polynomial"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.fockNorm_one"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.MemFock.sub"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.MemFock.const_mul"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.abs_fockNorm_sub_le"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.MemFock.fockDensity_le"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.memFock_fockKernel"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.MemFock.exists_polynomial"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.MemFock.fockKernelDist_sq"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.MemFock.exists_fockKernelDist_eq"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.abs_fockKernelDist_sub_le"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.fockConcentration_planeDisc_one"
+      file: "ConcStab/Fock/Basic.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.integral_rescale"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma4_1"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma4_1_norm"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.tendsto_mul_chordalMeasure_rescaleSet"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma4_2"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma4_2_asymmetry"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma4_3"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.tendsto_mul_superlevel"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.exists_mul_superlevel_le"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma4_3_kernelDist"
+      file: "ConcStab/Fock/Limits.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.corollary4_1"
+      file: "ConcStab/Fock/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.corollary4_1_asymmetry"
+      file: "ConcStab/Fock/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.lemma4_4"
+      file: "ConcStab/Fock/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.exists_fock_crossing"
+      file: "ConcStab/Fock/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.corollary4_2"
+      file: "ConcStab/Fock/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.isEntropyFunction_xlogx"
+      file: "ConcStab/Sharpness.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.proposition5_1"
+      file: "ConcStab/Sharpness.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.entropy_exponent_sharp"
+      file: "ConcStab/Sharpness.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.deficit_exponent_sharp"
+      file: "ConcStab/Sharpness.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.measure_factor_sharp"
+      file: "ConcStab/Sharpness.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.asymmetry_exponent_sharp"
+      file: "ConcStab/Sharpness.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsDensityOperator.exists_family"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.isDensityOperator_of_sum"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.opDensity_pure"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.kernelProj_apply"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.schattenNorm_pure_sub"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsDensityOperator.schattenNorm_sub_le"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsDensityOperator.opDeficit_nonneg"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.theorem6_1"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.theorem6_2"
+      file: "ConcStab/Operators.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.exists_isSymmRearrangement"
+      file: "ConcStab/Riesz/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.theorem7_1"
+      file: "ConcStab/Riesz/Main.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.exists_isLocalizationOp"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.polyInner_apply"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.eigenvalue_pos"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.opNorm_eq"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.isGreatest_opNorm"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.opNorm_le"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.schattenNorm_one"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.schattenNorm_two_sq"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+    - declaration: "ConcStab.IsLocalizationOp.schattenNorm_two_le"
+      file: "ConcStab/Localization.lean"
+      sorry_count: 0
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, proof documents, merging, the corrected paper.
+        Four independent referee agents reviewed definitions, statements and proof documents before the
+        implementation. Each implementer worked in its own git worktree with a memory-capped build wrapper; a
+        script checked at every merge that no reviewed statement changed.
+      cost:
+        wall_time: "about one night of work, usage limits included"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the proof documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    The statements are for N at least 1 (the paper: N at least 2). The chordal distance has maximum 1, and the
+    distance of the paper is this one divided by the square root of pi. Corollary 4.1, second part, uses a
+    refined form of Proposition 1.1, because the printed factor does not pass to the limit. The entropy
+    corollaries in the Fock space assume that the entropy is finite where the paper does not say it. The
+    sharpness of the exponent in Proposition 1.1 is proved with a direct example. NOTEBOOK.md has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv4)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation. The main
+    statements are checked by lake comparator against the self-contained ConcStabChallenge.lean.
+
+alignment:
+  namespace: "ConcStab"
+  note: "Definitions: ConcStab/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

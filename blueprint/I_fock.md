@@ -1,6 +1,6 @@
 # I. `Fock/*`: Section 4
 ## I1 `Fock/Basic`
-Copy from `../MR4492500/MZFock/`, with a provenance line, into `ConcStab/Fock/MZ*.lean`, keeping the **namespace `MZFock`** (`MemFock`, `fockKernel`, `normKernel` exist in both projects): from `Defs`, `FockNorm`, `FockHilbert`, and `enorm_add_sq_le` (`SampleSum`), `lowerGamma`, `fockKernel_self` (`IncompleteGamma`), only what is needed. `enorm_sq_le`: pointwise bound; `integral_mul_conj_fockKernel`: reproducing formula; `integral_monomialFock_mul_conj`: orthogonality; `exists_polynomial_fockSq_sub_lt`: density. Translate `fockSq` to the Bochner integral once. The weight is the same.
+Copy from `../MR4492500/MZFock/`, with a provenance line, into `ConcStab/Fock/MZ*.lean`, keeping the **namespace `MZFock`** (`MemFock`, `fockKernel`, `normKernel` exist in both projects): from `Defs`, `FockNorm`, `FockHilbert`, and the sum inequality for `‖·‖ₑ²` (`SampleSum`), `lowerGamma`, `fockKernel_self` (`IncompleteGamma`), only what is needed. `enorm_sq_le`: pointwise bound; `integral_mul_conj_fockKernel`: reproducing formula; `integral_monomialFock_mul_conj`: orthogonality; `exists_polynomial_fockSq_sub_lt`: density. Translate `fockSq` to the Bochner integral once. The weight is the same.
 - `fockDensity_le`: mean value of `f(w)e^{-π z̄ w…}` or the reproducing formula. `MemFock.sub`: `|f-g|² ≤ 2|f|²+2|g|²`. Triangle inequality: `L²` norm of `f e^{-π|z|²/2}`.
 - `fockKernelDist_sq`: as E7, with `⟨f,κ_a⟩ = f(a)e^{-π|a|²/2}`. `exists_fockKernelDist_eq`: `fockDensity f → 0` at infinity (true for polynomials, uniform limit by the pointwise bound), so the supremum is attained. `abs_fockKernelDist_sub_le`: infimum of 1-Lipschitz functions.
 - `fockConcentration_planeDisc_one`: polar coordinates.
@@ -17,11 +17,11 @@ Copy from `../MR4492500/MZFock/`, with a provenance line, into `ConcStab/Fock/MZ
 - **`corollary4_2`.** First the integrability for `1`: `λ = Φ'(1/2)`, `s = min(ts,1/2)`, `|{u_f>t}| ≥ log(1/t)` on `(0,s)`, so `∫₀^{1/2}|Φ'-λ|log(1/t) ≤ ∫₀^s|Φ'-λ||{u_f>t}| + log(1/s)∫_s^{1/2}|Φ'-λ| < ∞` (G2). Then G2 for `volume`, G3 with `μ(t) = |{u_f>t}|`, `ν = log(1/t)`, `δ = c(1-T)`; `D² ≤ 2(1-T)`.
 
 ## Implementation notes
-- `Fock/MZDefs`, `MZFockNorm`, `MZFockHilbert`: copied from MR4492500 (only what is needed; `sub`, `const_mul` and `enorm_add_sq_le` were not needed). The discs of the asymmetry are in `AsymmetryDiscs` (also used by `Sharpness`).
+- `Fock/MZDefs`, `MZFockNorm`, `MZFockHilbert`: copied from MR4492500 (only what is needed; subtraction, multiplication by constants and the sum inequality were not needed). The discs of the asymmetry are in `ChordalDiscs` (also used by `Sharpness`).
 - `memFock_fockKernel` does not use the reproducing formula: `|κ_a(z)|² e^{-π|z|²} = e^{-π|z-a|²}`.
 - `lemma4_3` and the suprema: the dominating function is `C (1+|w|²)^{-2}` (Bernoulli). For the upper bound of `sup`, instead of Dini: `F_N ≤ u e^{x²/(2N)}`, `x = π|w|²`, from `log(1+y) ≥ 2y/(y+2)`.
 - `tendsto_mul_superlevel`: the levels `{u = t}` are null for all but countably many `t` (`Measure.countable_meas_level_set_pos`); the dominating set is a disc.
-- `lemma4_2_asymmetry`: one dominated-convergence lemma serves bounded and unbounded centres.
+- `lemma4_2_asymmetry`: one dominated-convergence lemma serves bounded and unbounded centres; the lower bound of the limit is by contradiction, with a subsequence of the centres.
 - `lemma4_4`: integrability of `Φ(u)` from `|Φ(x)| ≤ ∫_0^x |Φ'|` and the layer cake; monotonicity of `Φ'` is not used.
 - `exists_fock_crossing`: no compactness for the crossing points. The property "not (`μ(s) < log(1/s)` and `μ(t) > log(1/t)`) for `s < t`" passes to the limits (`N → ∞`, then polynomials → `f`), and `ts` is the supremum of `{log(1/t) < μ(t)}` (`ts = 1` if it is empty).
 - `corollary4_2`: integrability of `Φ'(t) log(1/t)` directly: `0 ≤ log(1/t) ≤ μ_f(t)` on `(0, ts)` and `log(1/t) ≤ log(1/ts)` on `(ts, 1)`; no `λ` is needed.

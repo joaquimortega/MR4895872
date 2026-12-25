@@ -121,19 +121,6 @@ theorem ofL2_add (c d : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (c + d) z =
 theorem ofL2_smul (a : ℂ) (c : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (a • c) z = a * ofL2 c z :=
   inner_smul_right _ _ _
 
-/-- `ofL2` is injective. -/
-theorem ofL2_injective : Function.Injective ofL2 := by
-  intro c d h
-  have h0 : ofL2 (c - d) = fun _ ↦ 0 := funext fun z ↦ by
-    rw [ofL2, inner_sub_right]
-    exact sub_eq_zero.2 (congrFun h z)
-  have h1 := fockSq_ofL2 (c - d)
-  rw [h0] at h1
-  simp only [fockSq, eNorm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    zero_mul, lintegral_zero] at h1
-  have h2 : ‖c - d‖ ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 h1.symm
-  exact sub_eq_zero.1 (norm_eq_zero.1 (sq_eq_zero_iff.1 (le_antisymm h2 (sq_nonneg _))))
-
 /-- `(e^{-π|z|²/2})² = e^{-π|z|²}`. -/
 private theorem exp_half_mul_exp_half (z : ℂ) :
     Real.exp (-(Real.pi * ‖z‖ ^ 2 / 2)) * Real.exp (-(Real.pi * ‖z‖ ^ 2 / 2)) =

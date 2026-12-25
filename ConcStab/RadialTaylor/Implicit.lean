@@ -27,7 +27,7 @@ variable {f f' h h' : ℝ → ℝ} {B a b : ℝ}
 
 /-- The solution `ρ s` of `f r - B s h r = 1` depends continuously on `s`, if the left side is
 strictly increasing in `r ≥ 0`. -/
-theorem continuousAt_implicit {ρ : ℝ → ℝ} {s : ℝ} (hs : s ∈ Ioo a b)
+private theorem continuousAt_implicit {ρ : ℝ → ℝ} {s : ℝ} (hs : s ∈ Ioo a b)
     (hmono : ∀ s ∈ Ioo a b, StrictMonoOn (fun r ↦ f r - B * s * h r) (Ici 0))
     (hρ : ∀ s ∈ Ioo a b, 0 < ρ s ∧ f (ρ s) - B * s * h (ρ s) = 1) : ContinuousAt ρ s := by
   have hcont (r : ℝ) : ContinuousAt (fun s ↦ f r - B * s * h r) s := by fun_prop
@@ -52,7 +52,7 @@ theorem continuousAt_implicit {ρ : ℝ → ℝ} {s : ℝ} (hs : s ∈ Ioo a b)
     exact (ht.trans_le this).false
 
 /-- The derivative of the solution of `f r - B s h r = 1`. -/
-theorem hasDerivAt_implicit {ρ : ℝ → ℝ} {s : ℝ} (hs : s ∈ Ioo a b)
+private theorem hasDerivAt_implicit {ρ : ℝ → ℝ} {s : ℝ} (hs : s ∈ Ioo a b)
     (hρ : ∀ s ∈ Ioo a b, f (ρ s) - B * s * h (ρ s) = 1) (hc : ContinuousAt ρ s)
     (hf : HasDerivAt f (f' (ρ s)) (ρ s)) (hh : HasDerivAt h (h' (ρ s)) (ρ s))
     (hD : f' (ρ s) - B * s * h' (ρ s) ≠ 0) :
@@ -212,6 +212,17 @@ theorem abs_zeta_deriv_le {r p q τ B : ℝ} (hr : 0 < r) (hτ : 0 < τ) (hτ1 :
       _ ≤ _ := by gcongr
   refine (abs_add_le _ _).trans ((add_le_add h1 h2).trans_eq (by ring))
 
+/-- **Gronwall's inequality**: if `G' ≤ c G` on `[0, x]`, then `G x ≤ e^(c x) G 0`. -/
+theorem le_exp_mul_of_deriv_le {G : ℝ → ℝ} {c x : ℝ} (hx : 0 ≤ x)
+    (hG : ∀ y ∈ Icc 0 x, ∃ G', HasDerivAt G G' y ∧ G' ≤ c * G y) :
+    G x ≤ Real.exp (c * x) * G 0 := by
+  choose! G' h1 h2 using hG
+  have h := le_gronwallBound_of_liminf_deriv_right_le (f := G) (f' := G') (δ := G 0) (K := c)
+    (ε := 0) (a := 0) (b := x) (fun y hy ↦ (h1 y hy).continuousAt.continuousWithinAt)
+    (fun y hy r hr ↦ (h1 y (Ico_subset_Icc_self hy)).hasDerivWithinAt.liminf_right_slope_le hr)
+    le_rfl (fun y hy ↦ by simpa using h2 y (Ico_subset_Icc_self hy)) x (right_mem_Icc.2 hx)
+  rwa [gronwallBound_ε0, sub_zero, mul_comm] at h
+
 /-- Gronwall and Taylor: if `|ζ'| ≤ k ζ` and `|ζ''| ≤ L ζ` on `[0, 1]`, then
 `ζ 1 ≤ ζ 0 + ζ' 0 + L e^k ζ 0 / 2`. -/
 theorem le_taylor_of_abs_deriv_le {ζ ζ' ζ'' : ℝ → ℝ} {k L : ℝ} (hk : 0 ≤ k) (hL : 0 ≤ L)
@@ -222,22 +233,11 @@ theorem le_taylor_of_abs_deriv_le {ζ ζ' ζ'' : ℝ → ℝ} {k L : ℝ} (hk : 
     ζ 1 ≤ ζ 0 + ζ' 0 + L * Real.exp k * ζ 0 / 2 := by
   have hgr : ∀ s ∈ Icc (0 : ℝ) 1, ζ s ≤ Real.exp k * ζ 0 := by
     intro s hs
-    have hd : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun t ↦ ζ t * Real.exp (-(k * t)))
-        ((ζ' t - k * ζ t) * Real.exp (-(k * t))) t := fun t ht ↦
-      ((h1 t ht).mul ((hasDerivAt_id t).const_mul k).neg.exp).congr_deriv (by
-        simp only [id_eq, Pi.neg_apply]; ring)
-    have hanti : AntitoneOn (fun t ↦ ζ t * Real.exp (-(k * t))) (Icc 0 1) := by
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 1)
-        (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-        (fun t ht ↦ (hd t (interior_subset ht)).hasDerivWithinAt) fun t ht ↦ ?_
-      have := (le_abs_self _).trans (hb1 t (interior_subset ht))
-      exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (Real.exp_pos _).le
-    have := hanti (left_mem_Icc.2 zero_le_one) hs hs.1
-    simp only [mul_zero, neg_zero, Real.exp_zero, mul_one] at this
-    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)] at this
-    refine this.trans ?_
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (mul_le_of_le_one_right hk hs.2)) h0
+    have h := le_exp_mul_of_deriv_le (G := ζ) (c := k) hs.1 fun t ht ↦
+      have ht' : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1, ht.2.trans hs.2⟩
+      ⟨ζ' t, h1 t ht', (le_abs_self _).trans (hb1 t ht')⟩
+    exact h.trans (mul_le_mul_of_nonneg_right
+      (Real.exp_le_exp.2 (mul_le_of_le_one_right hk hs.2)) h0)
   -- Taylor's formula with the Lagrange remainder, by the mean value theorem applied twice
   set M := L * Real.exp k * ζ 0 with hM
   have hM2 : ∀ s ∈ Icc (0 : ℝ) 1, ζ'' s ≤ M := fun s hs ↦

@@ -234,7 +234,7 @@ theorem fockDisc_eq_closedBall {x : ℝ} (hx : 0 ≤ x) :
   rfl
 
 /-- The mass of an entire function in the disc `B_ρ`, `π ρ² = x`, in terms of its Taylor
-coefficients, see (6). -/
+coefficients. -/
 theorem setLIntegral_fockDisc_of_hasSum {a : ℕ → ℂ} {f : ℂ → ℂ}
     (hf : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z)) {x : ℝ} (hx : 0 ≤ x) :
     ∫⁻ z in fockDisc x, ‖f z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-(Real.pi * ‖z‖ ^ 2))) =

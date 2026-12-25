@@ -353,14 +353,14 @@ private lemma opDeficit_eq_famDeficit {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
     (hu : ∀ z, opDensity N ρ z = famDensity N R z) (Ω : Set ℂ) :
     opDeficit N ρ Ω = famDeficit N R Ω := by
   have h1 : IsNormalizedFamily N ![(1 : ℂ[X])] :=
-    isNormalizedFamily_single (natDegree_one.trans_le (Nat.zero_le _)) (polyNorm_one_eq_one N)
+    isNormalizedFamily_single (natDegree_one.trans_le (Nat.zero_le _)) (polyNorm_one N)
   have hint : ∫ z, density N 1 z ∂chordalMeasure = 1 / (N + 1) := by
     rw [← famDensity_single]
     exact h1.integral_density
   have hdisc : opConcentration N (centredDisc (chordalMeasure.real Ω)) (kernelProj N 0) =
       1 - (1 - chordalMeasure.real Ω) ^ (N + 1) := by
     rw [← concentration_centredDisc_one N ⟨measureReal_nonneg, measureReal_le_one⟩,
-      opConcentration, concentration, opDensity_kernelProj_zero, polyNorm_one_eq_one, one_pow,
+      opConcentration, concentration, opDensity_kernelProj_zero, polyNorm_one, one_pow,
       div_one, hint, div_div_eq_mul_div, div_one, mul_comm]
   rw [opDeficit, famDeficit, hdisc, opConcentration, funext hu, hR.integral_density,
     div_div_eq_mul_div, div_one, mul_comm (∫ z in Ω, _ ∂_)]
@@ -442,7 +442,7 @@ theorem theorem6_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ) : ∃ c > 0, 
   obtain ⟨R, hR, -, -, hu⟩ := hρ.exists_family
   have h1 : opWehrlEntropy N Φ (kernelProj N 0) = wehrlEntropy N Φ 1 := by
     simp only [opWehrlEntropy, wehrlEntropy, opDensity_kernelProj_zero,
-      polyNorm_one_eq_one, one_pow,
+      polyNorm_one, one_pow,
       div_one]
   have h2 : opWehrlEntropy N Φ ρ =
       -((N + 1) * ∫ z, Φ (famDensity N (fun j ↦ (R j : ℂ[X])) z) ∂chordalMeasure) := by

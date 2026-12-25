@@ -504,7 +504,7 @@ theorem concentration_centredDisc_one (N : ℕ) {ℓ : ℝ} (hℓ : ℓ ∈ Icc 
     concentration N (centredDisc ℓ) 1 = 1 - (1 - ℓ) ^ (N + 1) := by
   sorry
 
-/-- (4): the distribution function of the constant `1`. -/
+/-- (4): the distribution function of the constant `1` is `μ₀`. -/
 theorem superlevel_one (hN : N ≠ 0) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     superlevel N 1 t = modelSuperlevel N t := by
   sorry
@@ -538,6 +538,34 @@ theorem IsNormalizedFamily.exists_normalForm (hR : IsNormalizedFamily N R) :
 theorem famSuperlevel_congr {k' : ℕ} {R' : Fin k' → ℂ[X]} {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1)
     (hR : famDensity N R' =ᵐ[chordalMeasure] famDensity N R ∘ chordalRotation a b) :
     famSuperlevel N R' = famSuperlevel N R := by
+  sorry
+
+end ConcStab
+
+end
+
+end
+
+run_cmd do
+  let source := `ConcStab.Concentration
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Set Polynomial AnalysisToolkit Filter
+
+open scoped ComplexConjugate ENNReal Topology
+
+namespace ConcStab
+
+variable {N k : ℕ} {R : Fin k → ℂ[X]} {P : ℂ[X]}
+
+/-- **Lemma 3.1.** -/
+theorem kernelDist_sq (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) :
+    kernelDist N P ^ 2 = 2 * (1 - √(supDensity N P)) := by
   sorry
 
 end ConcStab
@@ -909,6 +937,8 @@ theorem exists_isOrthoBasis_monomial (N : ℕ) : ∃ e : Fin (N + 1) → PolySpa
     IsOrthoBasis N e ∧ ∀ n, (e n : ℂ[X]) = C ((√(N.choose n) : ℝ) : ℂ) * X ^ (n : ℕ) := by
   sorry
 
+section
+
 /-- The expansion of a polynomial in an orthonormal basis. -/
 theorem IsOrthoBasis.sum_eq {e : Fin (N + 1) → PolySpace N} (he : IsOrthoBasis N e)
     (q : PolySpace N) : ∑ j, polyInner N q (e j) • e j = q := by
@@ -919,6 +949,8 @@ theorem IsOrthoBasis.trace_eq {e : Fin (N + 1) → PolySpace N} (he : IsOrthoBas
     (A : PolySpace N →ₗ[ℂ] PolySpace N) :
     LinearMap.trace ℂ (PolySpace N) A = ∑ j, polyInner N (A (e j)) (e j) := by
   sorry
+
+end
 
 /-- The reproducing kernel in an orthonormal basis. -/
 theorem IsOrthoBasis.sum_eval_mul {e : Fin (N + 1) → PolySpace N} (he : IsOrthoBasis N e)

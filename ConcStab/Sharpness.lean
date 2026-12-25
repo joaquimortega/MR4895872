@@ -6,8 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import ConcStab.Main
-import ConcStab.Basic
-import ConcStab.AsymmetryDiscs
+import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Power
 
 /-!
 # Sharpness (Section 5)
@@ -41,13 +40,6 @@ theorem isEntropyFunction_xlogx : IsEntropyFunction xlogx := by
 
 /-! ### Integrals of radial functions and rotations -/
 
-private lemma chordalDist_zero_sq (z : ℂ) : chordalDist z 0 ^ 2 = 1 - (1 + ‖z‖ ^ 2)⁻¹ := by
-  have hz : 0 < 1 + ‖z‖ ^ 2 := by positivity
-  rw [chordalDist, div_pow, mul_pow, Real.sq_sqrt hz.le, Real.sq_sqrt (by positivity),
-    sub_zero, norm_zero]
-  field_simp
-  ring
-
 /-- `∫ φ(|z|² / (1 + |z|²)) dm = ∫_0^1 φ`. -/
 private lemma integral_radial {φ : ℝ → ℝ} (hφ : Continuous φ) (h0 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ φ t)
     {F : ℂ → ℝ} (hF : ∀ z, F z = φ (1 - (1 + ‖z‖ ^ 2)⁻¹)) :
@@ -55,44 +47,36 @@ private lemma integral_radial {φ : ℝ → ℝ} (hφ : Continuous φ) (h0 : ∀
   rw [← integral_comp_chordalDist_sq hφ h0 0]
   exact integral_congr_ae (ae_of_all _ fun z ↦ by simp only [hF, chordalDist_zero_sq])
 
-private lemma integral_chordalMeasure (F : ℂ → ℝ) :
-    ∫ z, F z ∂chordalMeasure = ∫ z, 1 / (Real.pi * (1 + ‖z‖ ^ 2) ^ 2) * F z := by
-  rw [chordalMeasure, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-  simp only [smul_eq_mul]
-  rw [ENNReal.toReal_ofReal (by positivity)]
-
+/-- `m` is invariant under the rotation `z ↦ iz`. -/
 private lemma integral_comp_I_mul (F : ℂ → ℝ) :
     ∫ z, F (Complex.I * z) ∂chordalMeasure = ∫ z, F z ∂chordalMeasure := by
   set a : Circle := ⟨Complex.I, by simp [Submonoid.unitSphere]⟩
   have h := (rotation a).measurePreserving.integral_comp
     (rotation a).toHomeomorph.measurableEmbedding
     (fun z ↦ 1 / (Real.pi * (1 + ‖z‖ ^ 2) ^ 2) * F z)
-  rw [integral_chordalMeasure, integral_chordalMeasure, ← h]
+  rw [← setIntegral_univ, ← setIntegral_univ (f := F), setIntegral_chordalMeasure,
+    setIntegral_chordalMeasure, setIntegral_univ, setIntegral_univ, ← h]
   refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
   have e : rotation a z = Complex.I * z := rfl
   dsimp only
   rw [e, norm_mul, Complex.norm_I, one_mul]
 
 /-- The mean of `F` over the four rotations by the powers of `i`. -/
-private lemma integrable_of_norm_le {F : ℂ → ℝ} (hF : Continuous F) {B : ℝ}
-    (hB : ∀ z, ‖F z‖ ≤ B) : Integrable F chordalMeasure :=
-  (integrable_const B).mono' hF.aestronglyMeasurable (ae_of_all _ hB)
-
 private noncomputable def mean4 (F : ℂ → ℝ) (z : ℂ) : ℝ :=
   (F z + F (Complex.I * z) + F (Complex.I * (Complex.I * z)) +
     F (Complex.I * (Complex.I * (Complex.I * z)))) / 4
 
+/-- The mean over four rotations does not change the integral. -/
 private lemma integral_mean4 {F : ℂ → ℝ} (hF : Continuous F) {B : ℝ} (hB : ∀ z, ‖F z‖ ≤ B) :
     ∫ z, mean4 F z ∂chordalMeasure = ∫ z, F z ∂chordalMeasure := by
-  have h1 : Integrable F chordalMeasure := integrable_of_norm_le hF hB
+  have h1 : Integrable F chordalMeasure := Integrable.of_bound hF.aestronglyMeasurable B
+    (ae_of_all _ hB)
   have h2 : Integrable (fun z ↦ F (Complex.I * z)) chordalMeasure :=
-    integrable_of_norm_le (by fun_prop) fun z ↦ hB _
+    Integrable.of_bound (by fun_prop) B (ae_of_all _ fun z ↦ hB _)
   have h3 : Integrable (fun z ↦ F (Complex.I * (Complex.I * z))) chordalMeasure :=
-    integrable_of_norm_le (by fun_prop) fun z ↦ hB _
+    Integrable.of_bound (by fun_prop) B (ae_of_all _ fun z ↦ hB _)
   have h4 : Integrable (fun z ↦ F (Complex.I * (Complex.I * (Complex.I * z)))) chordalMeasure :=
-    integrable_of_norm_le (by fun_prop) fun z ↦ hB _
+    Integrable.of_bound (by fun_prop) B (ae_of_all _ fun z ↦ hB _)
   unfold mean4
   rw [integral_div, integral_add ((h1.fun_add h2).fun_add h3) h4, integral_add (h1.fun_add h2) h3,
     integral_add h1 h2, integral_comp_I_mul (fun z ↦ F (Complex.I * (Complex.I * z))),
@@ -101,39 +85,21 @@ private lemma integral_mean4 {F : ℂ → ℝ} (hF : Continuous F) {B : ℝ} (hB
 
 /-! ### One variable -/
 
-private lemma integral_pow_mul_log {n : ℕ} (hn : n ≠ 0) :
+/-- `∫_0^1 yⁿ log y = -1 / (n + 1)²`. -/
+private lemma integral_pow_mul_log (n : ℕ) :
     ∫ y in (0 : ℝ)..1, y ^ n * Real.log y = -(1 / (n + 1) ^ 2) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  have hc (m : ℕ) : Continuous fun y : ℝ ↦ y ^ (m + 1) * Real.log y := by
-    simp only [pow_succ, mul_assoc]
-    exact (continuous_pow m).mul Real.continuous_mul_log
-  set F : ℝ → ℝ := fun y ↦ y ^ (k + 1 + 1) * Real.log y / (k + 2) -
-    y ^ (k + 2) / (k + 2) ^ 2
-  have hF : Continuous F := ((hc (k + 1)).div_const _).sub ((continuous_pow _).div_const _)
-  have hd : ∀ y ∈ Ioo (0 : ℝ) 1, HasDerivAt F (y ^ (k + 1) * Real.log y) y := by
-    intro y hy
-    have h := (((hasDerivAt_pow (k + 1 + 1) y).mul (Real.hasDerivAt_log hy.1.ne')).div_const
-      ((k : ℝ) + 2)).sub ((hasDerivAt_pow (k + 2) y).div_const (((k : ℝ) + 2) ^ 2))
-    refine h.congr_deriv ?_
-    have : y ≠ 0 := hy.1.ne'
-    have : (k : ℝ) + 2 ≠ 0 := by positivity
-    simp only [show k + 2 - 1 = k + 1 by omega]
-    push_cast
-    field_simp
-    ring
-  rw [Nat.succ_eq_add_one, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one
-    hF.continuousOn hd ((hc k).intervalIntegrable _ _)]
-  have : (k : ℝ) + 2 ≠ 0 := by positivity
-  simp only [F, one_pow, Real.log_one, mul_zero, zero_div, zero_sub, zero_pow (Nat.succ_ne_zero _),
-    zero_mul, sub_zero, Nat.cast_add, Nat.cast_one]
-  ring
+  have h := TauCeti.integral_pow_mul_log_pow n 1
+  simp only [pow_one, Nat.factorial_one, Nat.cast_one, mul_one] at h
+  rw [h, neg_div]
 
+/-- `yⁿ log y` is continuous for `n ≥ 1`. -/
 private lemma continuous_pow_mul_log {n : ℕ} (hn : n ≠ 0) :
     Continuous fun y : ℝ ↦ y ^ n * Real.log y := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   simp only [Nat.succ_eq_add_one, pow_succ, mul_assoc]
   exact (continuous_pow k).mul Real.continuous_mul_log
 
+/-- `(1 + a) log (1 + a) ≥ a + a²/2 - a³/6`. -/
 private lemma taylor_le_mul_log {a : ℝ} (ha : -1 ≤ a) :
     a + a ^ 2 / 2 - a ^ 3 / 6 ≤ (1 + a) * Real.log (1 + a) := by
   set f : ℝ → ℝ := fun a ↦ (1 + a) * Real.log (1 + a) - a - a ^ 2 / 2 + a ^ 3 / 6
@@ -187,6 +153,7 @@ private lemma taylor_le_mul_log {a : ℝ} (ha : -1 ≤ a) :
   simp only [f] at key
   linarith
 
+/-- `t log t` lies above its tangent lines. -/
 private lemma mul_log_ge_tangent {t t₀ : ℝ} (ht : 0 ≤ t) (h0 : 0 < t₀) :
     t₀ * Real.log t₀ + (Real.log t₀ + 1) * (t - t₀) ≤ t * Real.log t := by
   rcases ht.eq_or_lt with rfl | ht'
@@ -257,6 +224,7 @@ private lemma le_mean4_mul_log (w : ℂ) :
         nlinarith
     linarith
 
+/-- The mean of `|1 + w|²` over `w, iw, -w, -iw` is `1 + |w|²`. -/
 private lemma mean4_norm_sq (w : ℂ) :
     mean4 (fun v ↦ ‖1 + v‖ ^ 2) w = 1 + ‖w‖ ^ 2 := by
   simp only [mean4, Complex.sq_norm, Complex.normSq_apply, Complex.add_re, Complex.add_im,
@@ -265,10 +233,7 @@ private lemma mean4_norm_sq (w : ℂ) :
 
 /-! ### The example of Proposition 5.1 -/
 
-private lemma polyNorm_one (N : ℕ) : polyNorm N 1 = 1 := by
-  have h : normKernel N 0 = 1 := by simp [normKernel, reprKernel]
-  rw [← h, polyNorm_normKernel]
-
+/-- The first three terms of the binomial formula. -/
 private lemma one_add_le_pow {N : ℕ} {y : ℝ} (hy : 0 ≤ y) :
     1 + N * y + (N.choose 2 : ℝ) * y ^ 2 ≤ (1 + y) ^ N := by
   induction N with
@@ -282,6 +247,7 @@ private lemma one_add_le_pow {N : ℕ} {y : ℝ} (hy : 0 ≤ y) :
     have : 0 ≤ (n.choose 2 : ℝ) * y ^ 3 := by positivity
     nlinarith
 
+/-- The elementary inequality behind the lower bound of `D_N` for `linP`. -/
 private lemma sq_one_add_le {e s q : ℝ} (hq : 0 ≤ q) (he : q ^ 2 = e) (h1 : e ≤ 1) :
     (1 + q * s) ^ 2 ≤ (1 + e) * (1 - e ^ 2 / 256) * (1 + s ^ 2 + (s ^ 2) ^ 2 / 4) := by
   have he0 : 0 ≤ e := he ▸ sq_nonneg _
@@ -317,9 +283,11 @@ private lemma sq_one_add_le {e s q : ℝ} (hq : 0 ≤ q) (he : q ^ 2 = e) (h1 : 
       linarith
   nlinarith
 
+/-- The polynomial `(1 + ε z) / √(1 + ε²/N)` of Proposition 5.1. -/
 private noncomputable def linP (N : ℕ) (ε : ℝ) : ℂ[X] :=
   C ((√(1 + ε ^ 2 / N) : ℝ) : ℂ)⁻¹ * (1 + C (ε : ℂ) * X)
 
+/-- The density of `linP`. -/
 private lemma density_linP (N : ℕ) (ε : ℝ) (z : ℂ) :
     density N (linP N ε) z =
       ‖1 + (ε : ℂ) * z‖ ^ 2 / ((1 + ε ^ 2 / N) * (1 + ‖z‖ ^ 2) ^ N) := by
@@ -328,11 +296,13 @@ private lemma density_linP (N : ℕ) (ε : ℝ) (z : ℂ) :
     Real.sq_sqrt (by positivity)]
   field_simp
 
+/-- `linP` belongs to `𝒫_N`. -/
 private lemma natDegree_linP_le {N : ℕ} (hN : 1 ≤ N) (ε : ℝ) : (linP N ε).natDegree ≤ N := by
   refine (natDegree_C_mul_le _ _).trans (le_trans ?_ hN)
   rw [add_comm, ← C_1]
   exact natDegree_linear_le
 
+/-- `linP` has norm `1`. -/
 private lemma polyNorm_linP {N : ℕ} (hN : 1 ≤ N) (ε : ℝ) : polyNorm N (linP N ε) = 1 := by
   have hc : 0 < 1 + ε ^ 2 / N := by positivity
   have h : polyNorm N (linP N ε) ^ 2 = 1 := by
@@ -353,6 +323,7 @@ private lemma polyNorm_linP {N : ℕ} (hN : 1 ≤ N) (ε : ℝ) : polyNorm N (li
       simp [this]
   rw [← Real.sqrt_sq (show 0 ≤ polyNorm N (linP N ε) from Real.sqrt_nonneg _), h, Real.sqrt_one]
 
+/-- `D_N ≥ ε² / (16 N)` for `linP`. -/
 private lemma le_kernelDist_linP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (h0 : 0 < ε) (h1 : ε ≤ 1) :
     1 / 16 / N * ε ^ 2 ≤ kernelDist N (linP N ε) := by
   have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
@@ -403,6 +374,7 @@ private lemma le_kernelDist_linP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (h0 : 0 < �
 
 /-! ### The entropy of the example -/
 
+/-- `∫ log (1 + |z|²) / (1 + |z|²)^N dm`. -/
 private lemma integral_log_div {N : ℕ} (hN : N ≠ 0) :
     ∫ z : ℂ, Real.log (1 + ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) ^ N ∂chordalMeasure =
       (1 : ℝ) / (N + 1) ^ 2 := by
@@ -417,8 +389,9 @@ private lemma integral_log_div {N : ℕ} (hN : N ≠ 0) :
       simp only [φ, sub_sub_cancel, Real.log_inv, inv_pow]
       ring)]
   rw [intervalIntegral.integral_comp_sub_left (fun y ↦ -(y ^ N * Real.log y)) 1, sub_self,
-    sub_zero, intervalIntegral.integral_neg, integral_pow_mul_log hN, neg_neg]
+    sub_zero, intervalIntegral.integral_neg, integral_pow_mul_log N, neg_neg]
 
+/-- `∫ |z|² log (1 + |z|²) / (1 + |z|²)^N dm`. -/
 private lemma integral_sq_mul_log_div (m : ℕ) :
     ∫ z : ℂ, ‖z‖ ^ 2 * Real.log (1 + ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) ^ (m + 2) ∂chordalMeasure =
       (1 : ℝ) / (m + 2) ^ 2 - 1 / (m + 3) ^ 2 := by
@@ -447,14 +420,16 @@ private lemma integral_sq_mul_log_div (m : ℕ) :
     h, intervalIntegral.integral_sub
       ((continuous_pow_mul_log (Nat.succ_ne_zero _)).intervalIntegrable _ _)
       ((continuous_pow_mul_log hm).intervalIntegrable _ _),
-    integral_pow_mul_log (Nat.succ_ne_zero _), integral_pow_mul_log hm]
+    integral_pow_mul_log, integral_pow_mul_log]
   push_cast
   ring
 
+/-- `∫_0^1 (1 - t)ⁿ = 1 / (n + 1)`. -/
 private lemma integral_one_sub_pow (n : ℕ) : ∫ t in (0 : ℝ)..1, (1 - t) ^ n = 1 / (n + 1) := by
   rw [intervalIntegral.integral_comp_sub_left (fun y ↦ y ^ n) 1]
   simp
 
+/-- `∫ |z|² / (1 + |z|²)^N dm`. -/
 private lemma integral_sq_div (m : ℕ) :
     ∫ z : ℂ, ‖z‖ ^ 2 / (1 + ‖z‖ ^ 2) ^ (m + 2) ∂chordalMeasure =
       (1 : ℝ) / ((m + 2) * (m + 3)) := by
@@ -474,6 +449,7 @@ private lemma integral_sq_div (m : ℕ) :
   field_simp
   ring
 
+/-- `∫ |z|⁴ / (1 + |z|²)^N dm`. -/
 private lemma integral_pow_four_div (m : ℕ) :
     ∫ z : ℂ, (‖z‖ ^ 2) ^ 2 / (1 + ‖z‖ ^ 2) ^ (m + 2) ∂chordalMeasure =
       (2 : ℝ) / ((m + 1) * (m + 2) * (m + 3)) := by
@@ -499,6 +475,7 @@ private lemma integral_pow_four_div (m : ℕ) :
   field_simp
   ring
 
+/-- The Wehrl entropy of the constant `1`. -/
 private lemma wehrlEntropy_one {N : ℕ} (hN : N ≠ 0) :
     wehrlEntropy N xlogx 1 = N / (N + 1) := by
   have h (z : ℂ) : xlogx (density N 1 z / polyNorm N 1 ^ 2) =
@@ -512,6 +489,7 @@ private lemma wehrlEntropy_one {N : ℕ} (hN : N ≠ 0) :
   have : (N : ℝ) + 1 ≠ 0 := by positivity
   field_simp
 
+/-- `|1 + ε z|² ≤ 2 (1 + |z|²)`. -/
 private lemma norm_one_add_le {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (z : ℂ) :
     ‖1 + (ε : ℂ) * z‖ ^ 2 ≤ 2 * (1 + ‖z‖ ^ 2) := by
   have h : ‖1 + (ε : ℂ) * z‖ ≤ 1 + ‖z‖ := by
@@ -521,6 +499,7 @@ private lemma norm_one_add_le {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (z : �
   refine (pow_le_pow_left₀ (norm_nonneg _) h 2).trans ?_
   nlinarith [sq_nonneg (1 - ‖z‖)]
 
+/-- `|a log a| ≤ 1 + a²`. -/
 private lemma abs_mul_log_le {a : ℝ} (ha : 0 ≤ a) : |a * Real.log a| ≤ 1 + a ^ 2 := by
   rcases ha.eq_or_lt with rfl | ha'
   · simp
@@ -531,11 +510,13 @@ private lemma abs_mul_log_le {a : ℝ} (ha : 0 ≤ a) : |a * Real.log a| ≤ 1 +
   rw [mul_sub, mul_one, mul_inv_cancel₀ ha'.ne'] at h3
   constructor <;> nlinarith
 
+/-- The first term of the entropy of `linP` is continuous. -/
 private lemma continuous_entropy_term (ε : ℝ) (N : ℕ) :
     Continuous fun z : ℂ ↦ xlogx (‖1 + (ε : ℂ) * z‖ ^ 2) / (1 + ‖z‖ ^ 2) ^ N :=
   Continuous.div (Real.continuous_mul_log.comp (by fun_prop)) (by fun_prop)
     fun z ↦ by positivity
 
+/-- The first term of the entropy of `linP` is bounded. -/
 private lemma norm_entropy_term_le {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (m : ℕ) (z : ℂ) :
     ‖xlogx (‖1 + (ε : ℂ) * z‖ ^ 2) / (1 + ‖z‖ ^ 2) ^ (m + 2)‖ ≤ 5 := by
   have ha := norm_one_add_le h0 h1 z
@@ -620,7 +601,7 @@ private lemma le_integral_entropy_term (m : ℕ) {ε : ℝ} (h0 : 0 ≤ ε) (h1 
     rw [integral_pow_four_div]; positivity
   have i3 : Integrable (mean4 G1) chordalMeasure := by
     have hi (g : ℂ → ℂ) (hg : Continuous g) : Integrable (fun z ↦ G1 (g z)) chordalMeasure :=
-      integrable_of_norm_le (c1.comp hg) fun z ↦ b1 _
+      Integrable.of_bound (c1.comp hg).aestronglyMeasurable 5 (ae_of_all _ fun z ↦ b1 _)
     exact ((((hi _ continuous_id).add (hi _ (continuous_const_mul _))).add
       (hi (fun z ↦ Complex.I * (Complex.I * z)) (by fun_prop))).add
       (hi (fun z ↦ Complex.I * (Complex.I * (Complex.I * z))) (by fun_prop))).div_const 4
@@ -661,7 +642,8 @@ private lemma wehrlEntropy_linP (m : ℕ) {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε �
     field_simp
     ring
   have i1 : Integrable G1 chordalMeasure :=
-    integrable_of_norm_le (continuous_entropy_term ε _) (norm_entropy_term_le h0 h1 m)
+    Integrable.of_bound (continuous_entropy_term ε _).aestronglyMeasurable 5
+      (ae_of_all _ (norm_entropy_term_le h0 h1 m))
   have i2 : Integrable G2 chordalMeasure := Integrable.of_integral_ne_zero <| by
     rw [integral_entropy_log m h0 h1]
     have h3 : (1 : ℝ) / (m + 3) ^ 2 ≤ 1 / (m + 2) ^ 2 :=
@@ -678,6 +660,7 @@ private lemma wehrlEntropy_linP (m : ℕ) {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε �
   · exact (i1.const_mul _).sub (iu.const_mul _)
   · exact i2.const_mul _
 
+/-- The final inequality on the entropy of `linP`, in terms of the two integrals. -/
 private lemma entropy_algebra {N ε J L : ℝ} (hN : 2 ≤ N)
     (hL : L ≤ ε ^ 2 / N)
     (hJ : 2 * ε ^ 2 * (1 / (N * (N + 1))) - ε ^ 4 * (2 / ((N - 1) * N * (N + 1))) ≤ J) :
@@ -725,6 +708,7 @@ private lemma entropy_algebra {N ε J L : ℝ} (hN : 2 ≤ N)
   rw [mul_sub] at h5
   linarith
 
+/-- `S_N(linP) - S_N(1) ≤ 5 ε⁴ / N²`. -/
 private lemma wehrlEntropy_linP_le {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) :
     wehrlEntropy N xlogx (linP N ε) - wehrlEntropy N xlogx 1 ≤ 5 / N ^ 2 * ε ^ 4 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hN
@@ -787,14 +771,17 @@ theorem entropy_exponent_sharp {N : ℕ} (hN : 2 ≤ N) {α : ℝ} (h0 : 0 < α)
 
 /-! ### The example `√(1 - ε²) + ε e₂` -/
 
+/-- The polynomial `√(1 - ε²) e₀ + ε e₂`. -/
 private noncomputable def quadP (N : ℕ) (ε : ℝ) : ℂ[X] :=
   C ((√(1 - ε ^ 2) : ℝ) : ℂ) + C ((ε * √(N.choose 2) : ℝ) : ℂ) * X ^ 2
 
+/-- `quadP` belongs to `𝒫_N`. -/
 private lemma natDegree_quadP_le {N : ℕ} (hN : 2 ≤ N) (ε : ℝ) : (quadP N ε).natDegree ≤ N := by
   refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
   · rw [natDegree_C]; exact Nat.zero_le _
   · exact (natDegree_C_mul_X_pow_le _ _).trans hN
 
+/-- `quadP` has norm `1`. -/
 private lemma polyNorm_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (hε : ε ^ 2 ≤ 1) :
     polyNorm N (quadP N ε) = 1 := by
   have hC : (0 : ℝ) < N.choose 2 := by exact_mod_cast Nat.choose_pos hN
@@ -825,10 +812,12 @@ private lemma polyNorm_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (hε : ε ^ 2 �
   rw [← Real.sqrt_sq (show 0 ≤ polyNorm N (quadP N ε) from Real.sqrt_nonneg _), h,
     Real.sqrt_one]
 
+/-- The values of `quadP`. -/
 private lemma eval_quadP (N : ℕ) (ε : ℝ) (z : ℂ) : (quadP N ε).eval z =
     (√(1 - ε ^ 2) : ℝ) + (ε * √(N.choose 2) : ℝ) * z ^ 2 := by
   rw [quadP, eval_add, eval_mul, eval_C, eval_C, eval_pow, eval_X]
 
+/-- `D_N ≥ ε` for `quadP`. -/
 private lemma le_kernelDist_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (h0 : 0 ≤ ε)
     (h1 : ε ^ 2 ≤ 1 / 3) : ε ≤ kernelDist N (quadP N ε) := by
   have hC : (0 : ℝ) ≤ N.choose 2 := Nat.cast_nonneg _
@@ -883,10 +872,7 @@ private lemma concentration_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (hε : ε 
         ε ^ 2 * concentration N (centredDisc ℓ) (quadP N 1) := by
   have h1 : (1 : ℝ) ^ 2 ≤ 1 := by norm_num
   set Ω := centredDisc ℓ with hΩ
-  have hm : MeasurableSet Ω := by
-    have : Continuous fun z : ℂ ↦ chordalDist z 0 :=
-      continuous_chordalDist.comp (continuous_id.prodMk continuous_const)
-    exact measurableSet_le (this.measurable.pow_const 2) measurable_const
+  have hm : MeasurableSet Ω := measurableSet_centredDisc _
   have hrot (F : ℂ → ℝ) : ∫ z in Ω, F (Complex.I * z) ∂chordalMeasure =
       ∫ z in Ω, F z ∂chordalMeasure := by
     rw [← integral_indicator hm, ← integral_indicator hm, ← integral_comp_I_mul (Ω.indicator F)]
@@ -903,8 +889,9 @@ private lemma concentration_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (hε : ε 
   have hi2 := hi (natDegree_quadP_le hN 1)
   have hiε := hi (natDegree_quadP_le hN ε)
   have hrotε : IntegrableOn (fun z ↦ density N (quadP N ε) (Complex.I * z)) Ω chordalMeasure := by
-    refine (integrable_of_norm_le ((continuous_density _ _).comp (continuous_const_mul _))
-      (B := polyNorm N (quadP N ε) ^ 2) fun z ↦ ?_).integrableOn
+    refine (Integrable.of_bound ((continuous_density _ _).comp
+      (continuous_const_mul _)).aestronglyMeasurable (polyNorm N (quadP N ε) ^ 2)
+      (ae_of_all _ fun z ↦ ?_)).integrableOn
     rw [Function.comp_apply, Real.norm_of_nonneg (density_nonneg _ _ _)]
     exact density_le (natDegree_quadP_le hN ε) _
   have hpt (z : ℂ) : density N (quadP N ε) z + density N (quadP N ε) (Complex.I * z) =
@@ -939,6 +926,7 @@ private lemma concentration_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (hε : ε 
     polyNorm_quadP hN h1, hint]
   ring
 
+/-- The deficit of `quadP` for a centred disc is `ε²` times that of `e₂`. -/
 private lemma deficit_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (hε : ε ^ 2 ≤ 1) {ℓ : ℝ}
     (hℓ : ℓ ∈ Ioo (0 : ℝ) 1) :
     deficit N (quadP N ε) (centredDisc ℓ) =
@@ -953,9 +941,19 @@ private lemma deficit_quadP {N : ℕ} (hN : 2 ≤ N) {ε : ℝ} (hε : ε ^ 2 �
   field_simp
   ring
 
+/-- The concentration is nonnegative. -/
 private lemma concentration_nonneg (N : ℕ) (Ω : Set ℂ) (P : ℂ[X]) :
     0 ≤ concentration N Ω P :=
   div_nonneg (mul_nonneg (by positivity) (integral_nonneg (density_nonneg N P))) (sq_nonneg _)
+
+/-- The deficit for a centred disc is nonnegative. -/
+private lemma deficit_centredDisc_nonneg {N : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ N) {ℓ : ℝ}
+    (hℓ : ℓ ∈ Icc (0 : ℝ) 1) (h0 : 0 < concentration N (centredDisc ℓ) 1) :
+    0 ≤ deficit N P (centredDisc ℓ) := by
+  have h := concentration_le hP (centredDisc ℓ)
+  rw [chordalMeasure_centredDisc hℓ] at h
+  rw [deficit, chordalMeasure_centredDisc hℓ, sub_nonneg]
+  exact (div_le_one h0).2 h
 
 /-- In Theorem 1.1, `δ^(1/2)` cannot be replaced by `δ^α` with `α > 1/2`. -/
 theorem deficit_exponent_sharp {N : ℕ} (hN : 2 ≤ N) {ℓ α : ℝ} (hℓ : ℓ ∈ Ioo (0 : ℝ) 1)
@@ -971,12 +969,8 @@ theorem deficit_exponent_sharp {N : ℕ} (hN : 2 ≤ N) {ℓ α : ℝ} (hℓ : �
     have hdeg := natDegree_quadP_le hN ε
     have hnorm := polyNorm_quadP hN hε1
     obtain ⟨hdef, hc0⟩ := deficit_quadP hN hε1 hℓ
-    set δ := deficit N (quadP N ε) (centredDisc ℓ) with hδ
-    have hδ0 : 0 ≤ δ := by
-      have h := concentration_le hdeg (centredDisc ℓ)
-      rw [chordalMeasure_centredDisc (Ioo_subset_Icc_self hℓ)] at h
-      rw [hδ, deficit, chordalMeasure_centredDisc (Ioo_subset_Icc_self hℓ), sub_nonneg]
-      exact (div_le_one hc0).2 h
+    set δ := deficit N (quadP N ε) (centredDisc ℓ)
+    have hδ0 : 0 ≤ δ := deficit_centredDisc_nonneg hdeg (Ioo_subset_Icc_self hℓ) hc0
     have hδ1 : δ ≤ ε ^ 2 := by
       rw [hdef]
       exact mul_le_of_le_one_right (sq_nonneg _)
@@ -1004,10 +998,7 @@ private lemma one_sub_concentration_le {N : ℕ} (hN : 2 ≤ N) :
   set N := m + 2 with hNm
   set Ω := centredDisc (1 / 2) with hΩ
   have h1 : (1 : ℝ) ^ 2 ≤ 1 := by norm_num
-  have hm : MeasurableSet Ω := by
-    have : Continuous fun z : ℂ ↦ chordalDist z 0 :=
-      continuous_chordalDist.comp (continuous_id.prodMk continuous_const)
-    exact measurableSet_le (this.measurable.pow_const 2) measurable_const
+  have hm : MeasurableSet Ω := measurableSet_centredDisc _
   have hdeg := natDegree_quadP_le hN 1
   have hi := integrable_density hdeg
   have htot : (N + 1) * ∫ z, density N (quadP N 1) z ∂chordalMeasure = 1 := by
@@ -1060,6 +1051,30 @@ private lemma one_sub_concentration_le {N : ℕ} (hN : 2 ≤ N) :
   refine this.trans_eq ?_
   ring
 
+/-- The deficit of `quadP N (1/2)` for the disc of measure `1/2` is exponentially small. -/
+private lemma deficit_quadP_half_le {N : ℕ} (hN : 2 ≤ N) :
+    deficit N (quadP N (1 / 2)) (centredDisc (1 / 2)) ≤
+      (1 / 2) ^ 2 * (8 * (N + 1) ^ 3 * (1 / 2) ^ N) := by
+  have hhalf : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
+  obtain ⟨hdef, hc0⟩ := deficit_quadP hN (ε := 1 / 2) (by norm_num) hhalf
+  have h := one_sub_concentration_le hN
+  set c0 := concentration N (centredDisc (1 / 2)) 1 with hc0def
+  set c2 := concentration N (centredDisc (1 / 2)) (quadP N 1)
+  have hc0half : 1 / 2 ≤ c0 := by
+    rw [hc0def, concentration_centredDisc_one N (Ioo_subset_Icc_self hhalf)]
+    have : (1 - 1 / 2 : ℝ) ^ (N + 1) ≤ (1 - 1 / 2) ^ 1 :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    linarith
+  have hc01 : c0 ≤ 1 := by
+    rw [hc0def, concentration_centredDisc_one N (Ioo_subset_Icc_self hhalf)]
+    exact sub_le_self _ (by positivity)
+  rw [hdef]
+  refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
+  rw [one_sub_div hc0.ne', div_le_iff₀ hc0]
+  have := mul_le_mul_of_nonneg_left hc0half
+    (show (0 : ℝ) ≤ 8 * (N + 1) ^ 3 * (1 / 2) ^ N by positivity)
+  linarith
+
 /-- In Theorem 1.1, `1 - m(Ω)` cannot be replaced by `1 - c m(Ω)` with `c < 1`. -/
 theorem measure_factor_sharp {c : ℝ} (hc : c < 1) :
     ¬ ∃ K : ℝ, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), 2 ≤ N → P.natDegree ≤ N → polyNorm N P = 1 →
@@ -1068,10 +1083,7 @@ theorem measure_factor_sharp {c : ℝ} (hc : c < 1) :
   rintro ⟨K, hK⟩
   have hhalf : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
   set Ω := centredDisc (1 / 2)
-  have hm : MeasurableSet Ω := by
-    have : Continuous fun z : ℂ ↦ chordalDist z 0 :=
-      continuous_chordalDist.comp (continuous_id.prodMk continuous_const)
-    exact measurableSet_le (this.measurable.pow_const 2) measurable_const
+  have hm : MeasurableSet Ω := measurableSet_centredDisc _
   have hreal : chordalMeasure.real Ω = 1 / 2 :=
     chordalMeasure_centredDisc (Ioo_subset_Icc_self hhalf)
   have hpos : 0 < chordalMeasure Ω := by
@@ -1092,39 +1104,16 @@ theorem measure_factor_sharp {c : ℝ} (hc : c < 1) :
     have hε : (1 / 2 : ℝ) ^ 2 ≤ 1 := by norm_num
     have hdeg := natDegree_quadP_le hN (1 / 2)
     have hnorm := polyNorm_quadP hN hε
-    obtain ⟨hdef, hc0⟩ := deficit_quadP hN hε hhalf
-    set c0 := concentration N Ω 1 with hc0def
-    set c2 := concentration N Ω (quadP N 1)
+    have hc0 := (deficit_quadP hN hε hhalf).2
+    have hδ := deficit_quadP_half_le hN
+    have hδ0 : 0 ≤ deficit N (quadP N (1 / 2)) Ω :=
+      deficit_centredDisc_nonneg hdeg (Ioo_subset_Icc_self hhalf) hc0
     set δ := deficit N (quadP N (1 / 2)) Ω
-    have hc0half : 1 / 2 ≤ c0 := by
-      rw [hc0def, concentration_centredDisc_one N (Ioo_subset_Icc_self hhalf)]
-      have : (1 - 1 / 2 : ℝ) ^ (N + 1) ≤ (1 - 1 / 2) ^ 1 :=
-        pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-      linarith
-    have hc01 : c0 ≤ 1 := by
-      rw [hc0def, concentration_centredDisc_one N (Ioo_subset_Icc_self hhalf)]
-      exact sub_le_self _ (by positivity)
-    have hδ : δ ≤ (1 / 2) ^ 2 * (8 * (N + 1) ^ 3 * (1 / 2) ^ N) := by
-      rw [hdef]
-      refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-      rw [one_sub_div hc0.ne', div_le_iff₀ hc0]
-      have h := one_sub_concentration_le hN
-      have := mul_le_mul_of_nonneg_left hc0half
-        (show (0 : ℝ) ≤ 8 * (N + 1) ^ 3 * (1 / 2) ^ N by positivity)
-      change c0 - c2 ≤ _
-      change 1 - c2 ≤ _ at h
-      linarith
     have hD := le_kernelDist_quadP hN (ε := 1 / 2) (by norm_num) (by norm_num)
     have h := (pow_le_pow_left₀ (by norm_num) hD 2).trans
       (hK N _ Ω hN hdeg hnorm hm hpos hlt)
     rw [hreal, show c * (1 / 2) = c / 2 by ring] at h
     have hP : 0 < (1 - c / 2) ^ (N + 1) := pow_pos hb _
-    have hδ0 : 0 ≤ δ := by
-      have h := concentration_le hdeg Ω
-      rw [hreal] at h
-      change 0 ≤ deficit N (quadP N (1 / 2)) Ω
-      rw [deficit, hreal, sub_nonneg]
-      exact (div_le_one hc0).2 h
     have h2 := h.trans (mul_le_mul (mul_le_mul_of_nonneg_right (le_max_left K 0)
       (inv_nonneg.2 hP.le)) hδ hδ0 (mul_nonneg (le_max_right _ _) (inv_nonneg.2 hP.le)))
     have e : 16 * K' * (((N + 1 : ℕ) : ℝ) ^ 3 * q ^ (N + 1)) =
@@ -1143,11 +1132,7 @@ theorem measure_factor_sharp {c : ℝ} (hc : c < 1) :
 
 /-! ### The sets of the last example -/
 
-private lemma measurableSet_centredDisc (s : ℝ) : MeasurableSet (centredDisc s) := by
-  have : Continuous fun z : ℂ ↦ chordalDist z 0 :=
-    continuous_chordalDist.comp (continuous_id.prodMk continuous_const)
-  exact measurableSet_le (this.measurable.pow_const 2) measurable_const
-
+/-- The centred discs increase with the measure. -/
 private lemma centredDisc_mono {s t : ℝ} (h : s ≤ t) : centredDisc s ⊆ centredDisc t :=
   fun _ hz ↦ le_trans (α := ℝ) hz h
 
@@ -1156,10 +1141,12 @@ private lemma centredDisc_mono {s t : ℝ} (h : s ≤ t) : centredDisc s ⊆ cen
 private def ringSet (ℓ η : ℝ) : Set ℂ :=
   centredDisc (ℓ - η) ∪ (centredDisc (ℓ + η) \ centredDisc ℓ)
 
+/-- `ringSet` is measurable. -/
 private lemma measurableSet_ringSet (ℓ η : ℝ) : MeasurableSet (ringSet ℓ η) :=
   (measurableSet_centredDisc _).union
     ((measurableSet_centredDisc _).diff (measurableSet_centredDisc _))
 
+/-- Integrals over `ringSet`. -/
 private lemma setIntegral_ringSet {ℓ η : ℝ} (hη : 0 ≤ η) {F : ℂ → ℝ}
     (hF : Integrable F chordalMeasure) :
     ∫ z in ringSet ℓ η, F z ∂chordalMeasure =
@@ -1173,6 +1160,7 @@ private lemma setIntegral_ringSet {ℓ η : ℝ} (hη : 0 ≤ η) {F : ℂ → �
     hF.integrableOn, setIntegral_sdiff (measurableSet_centredDisc _) hF.integrableOn
     (centredDisc_mono (by linarith))]
 
+/-- `ringSet ℓ η` has measure `ℓ`. -/
 private lemma chordalMeasure_ringSet {ℓ η : ℝ} (hη : 0 ≤ η) (h1 : η ≤ ℓ) (h2 : ℓ + η ≤ 1) :
     chordalMeasure.real (ringSet ℓ η) = ℓ := by
   have h := setIntegral_ringSet (ℓ := ℓ) hη (integrable_const (μ := chordalMeasure) (1 : ℝ))
@@ -1182,6 +1170,7 @@ private lemma chordalMeasure_ringSet {ℓ η : ℝ} (hη : 0 ≤ η) (h1 : η �
     chordalMeasure_centredDisc ⟨by linarith, by linarith⟩]
   ring
 
+/-- `m` is invariant under `z ↦ -z`. -/
 private lemma chordalMeasure_neg {S : Set ℂ} (hS : MeasurableSet S) :
     chordalMeasure.real (Neg.neg ⁻¹' S) = chordalMeasure.real S := by
   have h := (integral_comp_I_mul fun z ↦ S.indicator 1 (Complex.I * z)).trans
@@ -1193,6 +1182,7 @@ private lemma chordalMeasure_neg {S : Set ℂ} (hS : MeasurableSet S) :
   simp only [e] at h
   rwa [integral_indicator_one (hS.preimage measurable_neg), integral_indicator_one hS] at h
 
+/-- The chordal disc without square roots. -/
 private lemma mem_disc_iff {ℓ : ℝ} (hℓ : 0 ≤ ℓ) (a w : ℂ) :
     chordalDist a w ≤ √ℓ ↔ ‖a - w‖ ^ 2 ≤ ℓ * ((1 + ‖a‖ ^ 2) * (1 + ‖w‖ ^ 2)) := by
   rw [Real.le_sqrt (chordalDist_nonneg _ _) hℓ, chordalDist, div_pow, mul_pow,
@@ -1248,6 +1238,7 @@ private lemma le_measureReal_ringSet_diff {ℓ η : ℝ} (hℓ : 0 < ℓ) (hη :
     measureReal_mono (sdiff_subset_sdiff_left subset_union_right)
   linarith
 
+/-- A second difference of `x ↦ xⁿ`. -/
 private lemma add_pow_add_sub_pow_le {b η : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (hη : 0 ≤ η)
     (hη1 : η ≤ 1) (n : ℕ) :
     (η + b) ^ n + (-η + b) ^ n - 2 * b ^ n ∈ Icc 0 (2 ^ (n + 1) * η ^ 2) := by
@@ -1281,6 +1272,7 @@ private lemma add_pow_add_sub_pow_le {b η : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1)
   refine (mul_le_mul_of_nonneg_left hsum (by positivity)).trans_eq ?_
   ring
 
+/-- The deficit of `ringSet` is of order `η²`. -/
 private lemma deficit_ringSet_mem (N : ℕ) {ℓ η : ℝ} (hℓ : ℓ ∈ Ioo (0 : ℝ) (1 / 2))
     (hη : 0 ≤ η) (h1 : η ≤ ℓ) (h2 : ℓ + η ≤ 1 / 2) :
     deficit N 1 (ringSet ℓ η) ∈

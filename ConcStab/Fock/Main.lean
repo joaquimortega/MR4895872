@@ -7,8 +7,6 @@ module
 
 public import ConcStab.Fock.Limits
 public import ConcStab.Main
-import ConcStab.Basic
-import ConcStab.Isoperimetry
 
 /-!
 # Quantitative estimates in the Bargmann-Fock space (Corollaries 4.1 and 4.2, Lemma 4.4)
@@ -27,6 +25,7 @@ namespace ConcStab
 
 /-! ### Approximation by polynomials -/
 
+/-- `‖c f‖ = |c| ‖f‖`. -/
 private lemma fockNorm_const_mul (c : ℂ) (f : ℂ → ℂ) :
     fockNorm (fun z ↦ c * f z) = ‖c‖ * fockNorm f := by
   have h (z : ℂ) : fockDensity (fun z ↦ c * f z) z = ‖c‖ ^ 2 * fockDensity f z := by
@@ -34,17 +33,17 @@ private lemma fockNorm_const_mul (c : ℂ) (f : ℂ → ℂ) :
   simp only [fockNorm, h, integral_const_mul]
   rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
 
+/-- If `‖f‖ = 1`, the density has integral `1`. -/
 private lemma integral_fockDensity {f : ℂ → ℂ} (h1 : fockNorm f = 1) :
     ∫ z, fockDensity f z = 1 := by
   rwa [fockNorm, Real.sqrt_eq_one] at h1
 
-private lemma fockDensity_nonneg' (f : ℂ → ℂ) (z : ℂ) : 0 ≤ fockDensity f z := by
-  unfold fockDensity; positivity
-
+/-- If `‖f‖ = 1`, the density is at most `1`. -/
 private lemma fockDensity_le_one {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm f = 1) (z : ℂ) :
     fockDensity f z ≤ 1 := by
   simpa [h1] using hf.fockDensity_le z
 
+/-- Polynomials of norm `1` are dense in the unit sphere of `ℱ²`. -/
 private lemma exists_seq_polynomial {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm f = 1) :
     ∃ P : ℕ → ℂ[X], (∀ k, fockNorm (fun z ↦ (P k).eval z) = 1) ∧
       Tendsto (fun k ↦ fockNorm fun z ↦ f z - (P k).eval z) atTop (𝓝 0) := by
@@ -96,6 +95,7 @@ private lemma exists_seq_polynomial {f : ℂ → ℂ} (hf : MemFock f) (h1 : foc
   refine h2.congr fun k ↦ ?_
   simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two]
 
+/-- The densities are Lipschitz in `L¹` as functions of `f` in the unit sphere. -/
 private lemma integral_abs_fockDensity_sub_le {f g : ℂ → ℂ} (hf : MemFock f) (hg : MemFock g)
     (h1 : fockNorm f = 1) (h2 : fockNorm g = 1) {η : ℝ} (hη : 0 < η)
     (h : fockNorm (fun z ↦ f z - g z) ≤ η) :
@@ -130,7 +130,7 @@ private lemma integral_abs_fockDensity_sub_le {f g : ℂ → ℂ} (hf : MemFock 
   refine (integral_mono (hf.integrable.sub hg.integrable).abs hi hpt).trans ?_
   have hdη : ∫ z, d z ≤ η ^ 2 := by
     have h3 := pow_le_pow_left₀ (show 0 ≤ fockNorm fun z ↦ f z - g z from Real.sqrt_nonneg _) h 2
-    rwa [fockNorm, Real.sq_sqrt (integral_nonneg (fockDensity_nonneg' _))] at h3
+    rwa [fockNorm, Real.sq_sqrt (integral_nonneg (fockDensity_nonneg _))] at h3
   have hs : ∫ z, fockDensity f z + fockDensity g z = 2 := by
     rw [integral_add hf.integrable hg.integrable, integral_fockDensity h1,
       integral_fockDensity h2, one_add_one_eq_two]
@@ -142,6 +142,7 @@ private lemma integral_abs_fockDensity_sub_le {f g : ℂ → ℂ} (hf : MemFock 
     nlinarith
   linarith
 
+/-- `L¹` convergence of the densities of the approximating polynomials. -/
 private lemma tendsto_integral_abs_sub {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm f = 1)
     {P : ℕ → ℂ[X]} (hP : ∀ k, fockNorm (fun z ↦ (P k).eval z) = 1)
     (hlim : Tendsto (fun k ↦ fockNorm fun z ↦ f z - (P k).eval z) atTop (𝓝 0)) :
@@ -155,6 +156,7 @@ private lemma tendsto_integral_abs_sub {f : ℂ → ℂ} (hf : MemFock f) (h1 : 
     (show 0 < ε / 4 by positivity) hk
   linarith
 
+/-- `D` is continuous. -/
 private lemma tendsto_fockKernelDist {f : ℂ → ℂ} (hf : MemFock f) {P : ℕ → ℂ[X]}
     (hlim : Tendsto (fun k ↦ fockNorm fun z ↦ f z - (P k).eval z) atTop (𝓝 0)) :
     Tendsto (fun k ↦ fockKernelDist fun z ↦ (P k).eval z) atTop (𝓝 (fockKernelDist f)) := by
@@ -163,6 +165,7 @@ private lemma tendsto_fockKernelDist {f : ℂ → ℂ} (hf : MemFock f) {P : ℕ
   rw [Real.norm_eq_abs, abs_sub_comm]
   exact abs_fockKernelDist_sub_le hf (memFock_polynomial (P k))
 
+/-- The concentration is continuous on the unit sphere. -/
 private lemma tendsto_fockConcentration {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm f = 1)
     {P : ℕ → ℂ[X]} (hP : ∀ k, fockNorm (fun z ↦ (P k).eval z) = 1)
     (hlim : Tendsto (fun k ↦ fockNorm fun z ↦ f z - (P k).eval z) atTop (𝓝 0)) (Ω : Set ℂ) :
@@ -178,49 +181,22 @@ private lemma tendsto_fockConcentration {f : ℂ → ℂ} (hf : MemFock f) (h1 :
 
 /-! ### The rescaled sets and polynomials -/
 
-private lemma measurableSet_rescaleSet {N : ℕ} (hN : N ≠ 0) {Ω : Set ℂ} (hΩ : MeasurableSet Ω) :
-    MeasurableSet (rescaleSet N Ω) := by
-  have : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
-  have hc : (((√(Real.pi / N) : ℝ)) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-  exact (MeasurableEquiv.mulLeft₀ _ hc).measurableEmbedding.measurableSet_image.2 hΩ
-
-private lemma eventually_good {Ω : Set ℂ} (h0 : 0 < volume Ω)
+/-- Eventually `0 < m(Ω^N) < 1`. -/
+private lemma eventually_chordalMeasure_rescaleSet {Ω : Set ℂ} (h0 : 0 < volume Ω)
     (hfin : volume Ω ≠ ⊤) : ∀ᶠ N : ℕ in atTop, N ≠ 0 ∧
       0 < chordalMeasure (rescaleSet N Ω) ∧ chordalMeasure (rescaleSet N Ω) < 1 := by
-  have hV : 0 < volume.real Ω := ENNReal.toReal_pos h0.ne' hfin
-  have hm := tendsto_mul_chordalMeasure_rescaleSet hfin
-  have hm0 : Tendsto (fun N : ℕ ↦ chordalMeasure.real (rescaleSet N Ω)) atTop (𝓝 0) := by
-    have := hm.div_atTop tendsto_natCast_atTop_atTop
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with N hN
-    have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
-    rw [mul_div_cancel_left₀ _ this]
-  filter_upwards [eventually_ne_atTop 0, hm.eventually_const_lt hV,
-    hm0.eventually_lt_const one_pos] with N hN h1 h2
-  have h3 : 0 < chordalMeasure.real (rescaleSet N Ω) := pos_of_mul_pos_right h1 (Nat.cast_nonneg N)
-  refine ⟨hN, ?_, ?_⟩
-  · refine pos_iff_ne_zero.2 fun h ↦ h3.ne' ?_
-    rw [measureReal_def, h, ENNReal.toReal_zero]
-  · rw [← ofReal_measureReal (μ := chordalMeasure) (s := rescaleSet N Ω),
-      ENNReal.ofReal_lt_one]
+  filter_upwards [eventually_chordalMeasure_rescaleSet_mem h0 hfin] with N ⟨hN, h1, h2⟩
+  refine ⟨hN, pos_iff_ne_zero.2 fun h ↦ h1.ne' ?_, ?_⟩
+  · rw [measureReal_def, h, ENNReal.toReal_zero]
+  · rw [← ofReal_measureReal (μ := chordalMeasure) (s := rescaleSet N Ω), ENNReal.ofReal_lt_one]
     exact h2
 
-private lemma density_C_mul' (N : ℕ) (c : ℂ) (Q : ℂ[X]) (z : ℂ) :
-    density N (C c * Q) z = ‖c‖ ^ 2 * density N Q z := by
-  rw [density, density, eval_mul, eval_C, norm_mul, mul_pow, mul_div_assoc]
-
+/-- The concentration does not change under normalization. -/
 private lemma concentration_normalized {N : ℕ} {Q : ℂ[X]} (h0 : 0 < polyNorm N Q)
     {Ω : Set ℂ} : concentration N Ω (C ((polyNorm N Q : ℝ) : ℂ)⁻¹ * Q) =
       concentration N Ω Q := by
-  have h1 : polyNorm N (C ((polyNorm N Q : ℝ) : ℂ)⁻¹ * Q) = 1 := by
-    set c := polyNorm N Q with hc
-    have h : polyNorm N (C (c : ℂ)⁻¹ * Q) = ‖(c : ℂ)⁻¹‖ * c := by
-      simp only [hc, polyNorm, density_C_mul', integral_const_mul]
-      rw [mul_left_comm, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-    rw [h, norm_inv, Complex.norm_real, Real.norm_of_nonneg h0.le, inv_mul_cancel₀ h0.ne']
-  rw [concentration, concentration, h1]
-  simp only [density_C_mul', integral_const_mul]
+  rw [concentration, concentration, polyNorm_inv_polyNorm_mul h0]
+  simp only [density_C_mul, integral_const_mul]
   rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg h0.le, one_pow, div_one, inv_pow]
   field_simp
 
@@ -241,7 +217,7 @@ private lemma concentration_polynomial_le {c : ℝ}
   have hR := ((tendsto_const_nhds (x := (1 : ℝ))).sub (((lemma4_2 hfin).const_mul c).mul
     ((lemma4_3_kernelDist h1).pow 2))).mul ((lemma4_2 hfin).const_sub 1)
   refine le_of_tendsto_of_tendsto (lemma4_3 h1 Ω) hR ?_
-  filter_upwards [eventually_normalized h1, eventually_good h0 hfin]
+  filter_upwards [eventually_normalized h1, eventually_chordalMeasure_rescaleSet h0 hfin]
     with N ⟨_, hc0, hdeg, hnorm⟩ ⟨hN, hpos, _⟩
   have h := hc N _ _ hN hdeg hnorm hpos
   have hm1 : chordalMeasure.real (rescaleSet N Ω) ∈ Icc (0 : ℝ) 1 :=
@@ -249,6 +225,7 @@ private lemma concentration_polynomial_le {c : ℝ}
   rw [concentration_normalized hc0, concentration_centredDisc_one N hm1] at h
   exact h
 
+/-- The inequality on the asymmetry of Corollary 4.1 for a polynomial. -/
 private lemma asymmetry_polynomial_le {c : ℝ}
     (hc : ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠ 0 → P.natDegree ≤ N → polyNorm N P = 1 →
       MeasurableSet Ω → 0 < chordalMeasure Ω → chordalMeasure Ω < 1 →
@@ -267,12 +244,7 @@ private lemma asymmetry_polynomial_le {c : ℝ}
   set m : ℕ → ℝ := fun N ↦ chordalMeasure.real (rescaleSet N Ω)
   have hm : Tendsto (fun N : ℕ ↦ N * m N) atTop (𝓝 V) :=
     tendsto_mul_chordalMeasure_rescaleSet hfin
-  have hm0 : Tendsto m atTop (𝓝 0) := by
-    have := hm.div_atTop tendsto_natCast_atTop_atTop
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with N hN
-    have : (N : ℝ) ≠ 0 := by exact_mod_cast hN
-    rw [mul_div_cancel_left₀ _ this]
+  have hm0 : Tendsto m atTop (𝓝 0) := tendsto_chordalMeasure_rescaleSet hfin
   have hm1 : Tendsto (fun N : ℕ ↦ (N + 1) * m N) atTop (𝓝 V) := by
     have := hm.add hm0
     rw [add_zero] at this
@@ -285,7 +257,7 @@ private lemma asymmetry_polynomial_le {c : ℝ}
     ((hm1.inv₀ hV.ne').const_add 1)).mul hδ.sqrt
   rw [← one_div V] at hR
   refine le_of_tendsto_of_tendsto (lemma4_2_asymmetry hΩ h0 hfin) hR ?_
-  filter_upwards [eventually_normalized h1, eventually_good h0 hfin]
+  filter_upwards [eventually_normalized h1, eventually_chordalMeasure_rescaleSet h0 hfin]
     with N ⟨_, hc0, hdeg, hnorm⟩ ⟨hN, hmpos, hlt⟩
   have hms := measurableSet_rescaleSet hN hΩ
   have h := hc N _ _ hN hdeg hnorm hms hmpos hlt
@@ -361,6 +333,7 @@ theorem corollary4_1_asymmetry : ∃ c > 0, ∀ (f : ℂ → ℂ) (Ω : Set ℂ)
 
 /-! ### The entropies -/
 
+/-- The density is measurable. -/
 private lemma measurable_fockDensity {f : ℂ → ℂ} (hf : MemFock f) :
     Measurable (fockDensity f) := by
   have := hf.differentiable.continuous
@@ -449,6 +422,7 @@ private lemma integrable_comp_of_le {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction 
     abs_of_nonpos (Real.log_nonpos htm.1.le htm.2.le)]
   ring
 
+/-- The density of the constant `1`. -/
 private lemma fockDensity_one (z : ℂ) :
     fockDensity (fun _ ↦ 1) z = Real.exp (-Real.pi * ‖z‖ ^ 2) := by
   simp [fockDensity]
@@ -468,14 +442,17 @@ private lemma volume_superlevel_one {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     ENNReal.toReal_ofReal (Real.sqrt_nonneg _), Real.sq_sqrt (div_nonneg hl Real.pi_pos.le),
     ENNReal.coe_toReal, NNReal.coe_real_pi, div_mul_cancel₀ _ Real.pi_ne_zero]
 
+/-- The density of `1` takes values in `[0, 1]`. -/
 private lemma fockDensity_one_mem (z : ℂ) : fockDensity (fun _ ↦ 1) z ∈ Icc (0 : ℝ) 1 := by
-  refine ⟨fockDensity_nonneg' _ _, ?_⟩
+  refine ⟨fockDensity_nonneg _ _, ?_⟩
   rw [fockDensity_one, Real.exp_le_one_iff, neg_mul]
   exact neg_nonpos.2 (by positivity)
 
+/-- `1 ∈ ℱ²`. -/
 private lemma memFock_one : MemFock fun _ : ℂ ↦ (1 : ℂ) := by
   simpa using memFock_polynomial 1
 
+/-- If the entropy of `1` is finite, `Φ'(t) log (1/t)` is integrable. -/
 private lemma intervalIntegrable_rightSlope_mul_log {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ)
     (hfin : Integrable fun z : ℂ ↦ Φ (fockDensity (fun _ ↦ 1) z)) :
     IntervalIntegrable (fun t ↦ rightSlope Φ t * -Real.log t) volume 0 1 := by
@@ -485,6 +462,7 @@ private lemma intervalIntegrable_rightSlope_mul_log {Φ : ℝ → ℝ} (hΦ : Is
   change rightSlope Φ t * _ = _
   rw [volume_superlevel_one ht]
 
+/-- Dominated convergence for the entropy of the rescaled polynomials. -/
 private lemma tendsto_add_one_mul_superlevel_dct {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ)
     (hlog : IntervalIntegrable (fun t ↦ rightSlope Φ t * -Real.log t) volume 0 1)
     {P : ℂ[X]} (h1 : fockNorm (fun z ↦ P.eval z) = 1) :
@@ -522,6 +500,7 @@ private lemma tendsto_add_one_mul_superlevel_dct {Φ : ℝ → ℝ} (hΦ : IsEnt
 
 /-! ### Limits of the model distribution function -/
 
+/-- `0 ≤ N μ₀(t) ≤ log (1/t)`. -/
 private lemma natCast_mul_model_mem {N : ℕ} (hN : N ≠ 0) {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) :
     (N : ℝ) * modelSuperlevel N t ∈ Icc 0 (-Real.log t) := by
   have hN' : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
@@ -534,6 +513,7 @@ private lemma natCast_mul_model_mem {N : ℕ} (hN : N ≠ 0) {t : ℝ} (ht : t �
   rw [modelSuperlevel]
   linarith
 
+/-- `N μ₀(t) → log (1/t)`. -/
 private lemma tendsto_natCast_mul_model {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     Tendsto (fun N : ℕ ↦ (N : ℝ) * modelSuperlevel N t) atTop (𝓝 (-Real.log t)) := by
   have hl : Real.log t ≠ 0 := (Real.log_neg ht.1 ht.2).ne
@@ -552,6 +532,7 @@ private lemma tendsto_natCast_mul_model {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
   field_simp
   ring
 
+/-- `(N + 1) x_N → L` implies `N x_N → L`. -/
 private lemma tendsto_natCast_mul_of_succ {x : ℕ → ℝ} {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (N + 1) * x N) atTop (𝓝 L)) :
     Tendsto (fun N : ℕ ↦ N * x N) atTop (𝓝 L) := by
@@ -573,7 +554,7 @@ theorem lemma4_4 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ)
   obtain ⟨K, hK, hbound⟩ := exists_mul_superlevel_le h1
   set u := fockDensity fun z ↦ P.eval z
   have hu01 (z : ℂ) : u z ∈ Icc (0 : ℝ) 1 :=
-    ⟨fockDensity_nonneg' _ _, fockDensity_le_one hmem h1 z⟩
+    ⟨fockDensity_nonneg _ _, fockDensity_le_one hmem h1 z⟩
   have hμ : ∀ᵐ t, t ∈ Ioo (0 : ℝ) 1 → volume.real {z | t < u z} ≤ K * Real.log (K / t) := by
     filter_upwards [tendsto_mul_superlevel h1] with t ht htm
     exact le_of_tendsto (ht htm.1) (hbound.mono fun N hN ↦ hN t (Ioo_subset_Ioc_self htm))
@@ -593,7 +574,7 @@ theorem lemma4_4 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ)
       hv01).aestronglyMeasurable (ae_of_all _ fun z ↦ hM _ (hv01 z))
   have he (z : ℂ) : density N (rescale N P) z / polyNorm N (rescale N P) ^ 2 =
       density N Q z := by
-    rw [hQ, density_C_mul', norm_inv, Complex.norm_real, Real.norm_of_nonneg hc0.le, inv_pow,
+    rw [hQ, density_C_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hc0.le, inv_pow,
       inv_mul_eq_div]
   rw [wehrlEntropy]
   simp only [he]
@@ -605,14 +586,12 @@ theorem lemma4_4 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ)
 
 /-! ### The distribution functions of the Fock space -/
 
-private lemma tendsto_volume_superlevel {u : ℂ → ℝ} {v : ℕ → ℂ → ℝ} (hu : Measurable u)
-    (hui : Integrable u) (hvi : ∀ k, Integrable (v k))
-    (hlim : Tendsto (fun k ↦ ∫ z, |u z - v k z|) atTop (𝓝 0)) :
-    ∀ᵐ t : ℝ, 0 < t → Tendsto (fun k ↦ volume.real {z | t < v k z}) atTop
-      (𝓝 (volume.real {z | t < u z})) := by
-  filter_upwards [(Measure.countable_meas_level_set_pos (μ := volume) hu).ae_notMem
-    volume] with t ht ht0
-  have hlev : volume {z | u z = t} = 0 := le_antisymm (not_lt.1 ht) zero_le
+/-- If the level set `{u = t}`, `t > 0`, is null, then so are, in the limit, the sets
+`{|u - t| ≤ t / (n + 2)}`. -/
+private lemma tendsto_volume_abs_sub_le {u : ℂ → ℝ} (hu : Measurable u) (hui : Integrable u)
+    {t : ℝ} (ht0 : 0 < t) (hlev : volume {z | u z = t} = 0) :
+    (∀ n : ℕ, volume {z | |u z - t| ≤ t / (n + 2)} ≠ ⊤) ∧
+      Tendsto (fun n : ℕ ↦ volume.real {z | |u z - t| ≤ t / (n + 2)}) atTop (𝓝 0) := by
   set A : ℕ → Set ℂ := fun n ↦ {z | |u z - t| ≤ t / (n + 2)}
   have hAm (n : ℕ) : MeasurableSet (A n) :=
     measurableSet_le ((hu.sub_const t).abs) measurable_const
@@ -625,21 +604,34 @@ private lemma tendsto_volume_superlevel {u : ℂ → ℝ} {v : ℕ → ℂ → �
         (le_add_of_nonneg_left (Nat.cast_nonneg n))
       linarith [(abs_le.1 hz).1]
     exact ((measure_mono hsub).trans_lt (hui.measure_gt_lt_top h4)).ne
-  have hA : Tendsto (fun n ↦ volume.real (A n)) atTop (𝓝 0) := by
-    have hanti : Antitone A := fun m n hmn z (hz : _ ≤ _) ↦
-      hz.trans (div_le_div_of_nonneg_left ht0.le (by positivity)
-        (add_le_add_left (by exact_mod_cast hmn) 2))
-    have h := tendsto_measure_iInter_atTop (μ := volume)
-      (fun n ↦ (hAm n).nullMeasurableSet) hanti ⟨0, hAfin 0⟩
-    have h0 : volume (⋂ n, A n) = 0 := by
-      refine measure_mono_null (fun z hz ↦ ?_) hlev
-      have h2 : Tendsto (fun n : ℕ ↦ t / (n + 2)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop
-          (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop)
-      have h3 : |u z - t| ≤ 0 := ge_of_tendsto' h2 fun n ↦ mem_iInter.1 hz n
-      exact sub_eq_zero.1 (abs_nonpos_iff.1 h3)
-    rw [h0] at h
-    exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
+  refine ⟨hAfin, ?_⟩
+  have hanti : Antitone A := fun m n hmn z (hz : _ ≤ _) ↦
+    hz.trans (div_le_div_of_nonneg_left ht0.le (by positivity)
+      (add_le_add_left (by exact_mod_cast hmn) 2))
+  have h := tendsto_measure_iInter_atTop (μ := volume)
+    (fun n ↦ (hAm n).nullMeasurableSet) hanti ⟨0, hAfin 0⟩
+  have h0 : volume (⋂ n, A n) = 0 := by
+    refine measure_mono_null (fun z hz ↦ ?_) hlev
+    have h2 : Tendsto (fun n : ℕ ↦ t / (n + 2)) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop
+        (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop)
+    have h3 : |u z - t| ≤ 0 := ge_of_tendsto' h2 fun n ↦ mem_iInter.1 hz n
+    exact sub_eq_zero.1 (abs_nonpos_iff.1 h3)
+  rw [h0] at h
+  exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
+
+/-- `L¹` convergence gives convergence of the distribution functions at the levels `t` with
+`|{u = t}| = 0`. -/
+private lemma tendsto_volume_superlevel {u : ℂ → ℝ} {v : ℕ → ℂ → ℝ} (hu : Measurable u)
+    (hui : Integrable u) (hvi : ∀ k, Integrable (v k))
+    (hlim : Tendsto (fun k ↦ ∫ z, |u z - v k z|) atTop (𝓝 0)) :
+    ∀ᵐ t : ℝ, 0 < t → Tendsto (fun k ↦ volume.real {z | t < v k z}) atTop
+      (𝓝 (volume.real {z | t < u z})) := by
+  filter_upwards [(Measure.countable_meas_level_set_pos (μ := volume) hu).ae_notMem
+    volume] with t ht ht0
+  have hlev : volume {z | u z = t} = 0 := le_antisymm (not_lt.1 ht) zero_le
+  obtain ⟨hAfin, hA⟩ := tendsto_volume_abs_sub_le hu hui ht0 hlev
+  set A : ℕ → Set ℂ := fun n ↦ {z | |u z - t| ≤ t / (n + 2)}
   rw [Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨n, hn⟩ := (hA.eventually_lt_const (half_pos hε)).exists
@@ -682,6 +674,7 @@ private lemma tendsto_volume_superlevel {u : ℂ → ℝ} {v : ℕ → ℂ → �
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
 
+/-- Chebyshev: `|{u > t}| ≤ 1/t`. -/
 private lemma volume_superlevel_le {u : ℂ → ℝ} (hu0 : ∀ z, 0 ≤ u z) (hui : Integrable u)
     (h1 : ∫ z, u z = 1) {t : ℝ} (ht : 0 < t) : volume.real {z | t < u z} ≤ 1 / t := by
   rw [le_div_iff₀ ht, mul_comm, ← h1]
@@ -689,6 +682,7 @@ private lemma volume_superlevel_le {u : ℂ → ℝ} (hu0 : ∀ z, 0 ≤ u z) (h
     (hui.measure_ge_lt_top ht).ne) ht.le) ?_
   exact mul_meas_ge_le_integral_of_nonneg (ae_of_all _ hu0) hui t
 
+/-- The distribution function decreases. -/
 private lemma antitone_volume_superlevel {u : ℂ → ℝ} (hui : Integrable u) {s t : ℝ}
     (hs : 0 < s) (hst : s ≤ t) : volume.real {z | t < u z} ≤ volume.real {z | s < u z} :=
   measureReal_mono (fun _ (hz : t < _) ↦ lt_of_le_of_lt hst hz) (hui.measure_gt_lt_top hs).ne
@@ -730,8 +724,7 @@ private lemma le_integral_polynomial {t₀ C₃ c : ℝ} (ht₀ : t₀ ∈ Ioo (
           measureReal_nonneg).trans (h.trans (mul_le_mul_of_nonneg_left ?_ hK.le))
         exact Real.log_le_log (div_pos hK ht0)
           (div_le_div_of_nonneg_left hK.le ht₀.1 ht.1.le)
-      have h3' : 0 ≤ (N : ℝ) * superlevel N (Q N) t :=
-        mul_nonneg hN'.le measureReal_nonneg
+      have h3' : 0 ≤ (N : ℝ) * superlevel N (Q N) t := mul_nonneg hN'.le measureReal_nonneg
       have h4 : -Real.log t ≤ -Real.log t₀ := neg_le_neg (Real.log_le_log ht₀.1 ht.1.le)
       rw [Real.norm_eq_abs, abs_le]
       constructor <;> linarith [hm.1, hm.2]
@@ -758,6 +751,7 @@ private lemma le_integral_polynomial {t₀ C₃ c : ℝ} (ht₀ : t₀ ∈ Ioo (
   rw [← mul_assoc, mul_div_cancel₀ c hN'.ne'] at h'
   exact h'
 
+/-- The limits of the distribution functions of polynomials cross `log (1/t)` at most once. -/
 private lemma not_crossing_polynomial {P : ℂ[X]} (h1 : fockNorm (fun z ↦ P.eval z) = 1)
     {s t : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) (ht : t ∈ Ioo (0 : ℝ) 1) (hst : s < t)
     (hls : Tendsto (fun N : ℕ ↦ (N : ℝ) *
@@ -786,6 +780,7 @@ private lemma not_crossing_polynomial {P : ℂ[X]} (h1 : fockNorm (fun z ↦ P.e
   · exact (hprof.le_of_lt_crossing ⟨hs.1, h⟩).not_gt a'
   · exact (hprof.le_of_crossing_lt ⟨h.trans_lt hst, ht.2.le⟩).not_gt b'
 
+/-- A property that holds a.e. holds somewhere in every interval. -/
 private lemma exists_mem_Ioo_of_ae {p : ℝ → Prop} (hp : ∀ᵐ x : ℝ, p x) {a b : ℝ} (hab : a < b) :
     ∃ x ∈ Ioo a b, p x := by
   by_contra h
@@ -810,6 +805,7 @@ private lemma ae_not_crossing {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm 
     ((ht.1 ht1.1).eventually_const_lt b)).exists
   exact not_crossing_polynomial (hP k) hs1 ht1 hst (hs.2 k hs1.1) (ht.2 k ht1.1) ⟨hk1, hk2⟩
 
+/-- `not_crossing_polynomial` for every `f ∈ ℱ²` of norm `1` and all levels. -/
 private lemma not_crossing {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm f = 1) {s t : ℝ}
     (hs : s ∈ Ioo (0 : ℝ) 1) (ht : t ∈ Ioo (0 : ℝ) 1) (hst : s < t)
     (a : volume.real {z | s < fockDensity f z} < -Real.log s)
@@ -856,7 +852,7 @@ private lemma integral_volume_superlevel {f : ℂ → ℂ} (hf : MemFock f) (h1 
   rw [intervalIntegral.integral_of_le zero_le_one]
   refine Eq.trans ?_ (integral_fockDensity h1)
   rw [Integrable.integral_eq_integral_meas_lt hf.integrable
-      (ae_of_all _ (fockDensity_nonneg' f))]
+      (ae_of_all _ (fockDensity_nonneg f))]
   refine (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self
     fun t ht ↦ ?_).symm
   have ht1 : 1 < t := not_le.1 fun h ↦ ht.2 ⟨ht.1, h⟩
@@ -864,6 +860,7 @@ private lemma integral_volume_superlevel {f : ℂ → ℂ} (hf : MemFock f) (h1 
     (hz.trans_le (fockDensity_le_one hf h1 z)).not_gt ht1
   rw [this, measureReal_empty]
 
+/-- The crossing point of the distribution function of `f` with `log (1/t)`. -/
 private lemma exists_crossing {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm f = 1) :
     ∃ ts ∈ Ioc (0 : ℝ) 1,
       (∀ t ∈ Ioo 0 ts, -Real.log t ≤ volume.real {z | t < fockDensity f z}) ∧
@@ -917,6 +914,7 @@ private lemma exists_crossing {f : ℂ → ℂ} (hf : MemFock f) (h1 : fockNorm 
   simp only [Pi.zero_apply] at h2
   linarith
 
+/-- Integrability of `Φ'(t) log (1/t)` from that of `Φ'(t) μ(t)` and the crossing. -/
 private lemma intervalIntegrable_log_of_crossing {Φ μ : ℝ → ℝ}
     (hs : IntervalIntegrable (rightSlope Φ) volume 0 1)
     (hΦμ : IntervalIntegrable (fun t ↦ rightSlope Φ t * μ t) volume 0 1) {ts : ℝ}
@@ -955,7 +953,7 @@ theorem exists_fock_crossing {t₀ : ℝ} (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1) :
   obtain ⟨P, hP, hlim⟩ := exists_seq_polynomial hf h1
   have hsup {g : ℂ → ℂ} (hg : MemFock g) (hg1 : fockNorm g = 1) :
       ⨆ z, fockDensity g z = (1 - fockKernelDist g ^ 2 / 2) ^ 2 := by
-    have h0 : 0 ≤ ⨆ z, fockDensity g z := Real.iSup_nonneg (fockDensity_nonneg' g)
+    have h0 : 0 ≤ ⨆ z, fockDensity g z := Real.iSup_nonneg (fockDensity_nonneg g)
     rw [hg.fockKernelDist_sq hg1]
     conv_lhs => rw [← Real.sq_sqrt h0]
     ring
@@ -979,7 +977,7 @@ theorem exists_fock_crossing {t₀ : ℝ} (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1) :
       (aemeasurable_restrict_of_antitoneOn measurableSet_Ioc hm)).aestronglyMeasurable
   · rw [uIoc_of_le ht₀.2.le] at ht
     have ht0 : 0 < t := ht₀.1.trans ht.1
-    have h2 := (volume_superlevel_le (fockDensity_nonneg' _)
+    have h2 := (volume_superlevel_le (fockDensity_nonneg _)
       (memFock_polynomial (P k)).integrable (integral_fockDensity (hP k)) ht0).trans
       (one_div_le_one_div_of_le ht₀.1 ht.1.le)
     have h3' : 0 ≤ volume.real {z | t < fockDensity (fun z ↦ (P k).eval z) z} :=
@@ -1007,12 +1005,12 @@ theorem corollary4_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ) :
   have hm : 0 < min ca cb := lt_min hca hcb
   refine ⟨2 / (gap * min ca cb), by positivity, fun f hf h1 hi ↦ ?_⟩
   obtain ⟨hIa, ts, hts, hlow, hup⟩ := hA f hf h1
-  have hIb := (hB f hf h1).1
+  obtain ⟨hIb, -⟩ := hB f hf h1
   have hint := integral_volume_superlevel hf h1
   have hdist := hf.fockKernelDist_sq h1
   set u := fockDensity f with hu
   have hu01 (z : ℂ) : u z ∈ Icc (0 : ℝ) 1 :=
-    ⟨fockDensity_nonneg' _ _, fockDensity_le_one hf h1 z⟩
+    ⟨fockDensity_nonneg _ _, fockDensity_le_one hf h1 z⟩
   set μ : ℝ → ℝ := fun t ↦ volume.real {z | t < u z}
   obtain ⟨hΦμ, hΦf⟩ := hΦ.integral_comp_eq hu01 hf.integrable hi
   obtain ⟨hs, -⟩ := eq_integral_rightSlope hΦ
@@ -1037,8 +1035,7 @@ theorem corollary4_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ) :
   have hS0 : 0 ≤ S := Real.iSup_nonneg fun z ↦ (hu01 z).1
   have hS1 : S ≤ 1 := ciSup_le fun z ↦ (hu01 z).2
   have heq : ∫ t in (0 : ℝ)..1, μ t = ∫ t in (0 : ℝ)..1, -Real.log t := by
-    rw [hint, intervalIntegral.integral_neg, integral_log]
-    norm_num
+    norm_num [hint, intervalIntegral.integral_neg, integral_log]
   have key := hΦ.le_integral_rightSlope_mul (μ := μ) (ν := fun t ↦ -Real.log t) (ts := ts)
     (δ := min ca cb * (1 - S)) ha hab hb hts hμi hli hΦμ hlog heq hlow hup
     ((mul_le_mul_of_nonneg_right (min_le_left _ _) (sub_nonneg.2 hS1)).trans hIa)

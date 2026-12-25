@@ -5,9 +5,8 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import ConcStab.Basic
 public import ConcStab.Isoperimetry.Sphere
-public import ConcStab.Rigidity.Sard
+import TauCeti.Analysis.Calculus.Sard.OutermostStratum
 
 /-!
 # Equality in the Cauchy–Schwarz inequality on the level sets
@@ -64,29 +63,31 @@ theorem tendsto_density_cocompact (hP : P.natDegree < N) :
   exact squeeze_zero (fun z ↦ by unfold density; positivity) hC h
 
 /-- The function `v = (log u) / 2` on the sphere. -/
-noncomputable def halfLogSphere (N : ℕ) (P : ℂ[X]) : S² → ℝ :=
+private noncomputable def halfLogSphere (N : ℕ) (P : ℂ[X]) : S² → ℝ :=
   liftAmbient (halfLogSq ![P]) ((N : ℝ) / 2) ∘ (↑)
 
 /-- The function `v = (log u) / 2` in the plane. -/
-noncomputable def halfLog (N : ℕ) (P : ℂ[X]) (z : ℂ) : ℝ :=
+private noncomputable def halfLog (N : ℕ) (P : ℂ[X]) (z : ℂ) : ℝ :=
   halfLogSq ![P] z - (N : ℝ) / 2 * Real.log (1 + ‖z‖ ^ 2)
 
 /-- The domain of `v` on the sphere: off the pole and the zeros. -/
-def domainSphere (P : ℂ[X]) : Set S² := {x | x.val 2 ≠ 1 ∧ P.eval (stereoSphere x) ≠ 0}
+private def domainSphere (P : ℂ[X]) : Set S² := {x | x.val 2 ≠ 1 ∧ P.eval (stereoSphere x) ≠ 0}
 
 /-- `|∇v|`, as a function on `{v ∈ I}`, if `μ = μ₀`. -/
-noncomputable def modelGrad (N : ℕ) (τ : ℝ) : ℝ :=
+private noncomputable def modelGrad (N : ℕ) (τ : ℝ) : ℝ :=
   (N : ℝ) / 2 * √(Real.exp (-(2 * τ / N)) - 1)
 
+/-- `∑ |P_j|² = |P|²` for one polynomial. -/
 private lemma famSq_single (P : ℂ[X]) (z : ℂ) : famSq ![P] z = ‖P.eval z‖ ^ 2 := by
   simp [famSq]
 
+/-- `|P|² ≠ 0` where `P ≠ 0`. -/
 private lemma famSq_single_ne_zero {z : ℂ} (hz : P.eval z ≠ 0) : famSq ![P] z ≠ 0 := by
   rw [famSq_single]
   exact pow_ne_zero _ (norm_ne_zero_iff.2 hz)
 
 /-- `u = e^(2v)` where `P ≠ 0`. -/
-theorem density_eq_exp_halfLog {z : ℂ} (hz : P.eval z ≠ 0) :
+private theorem density_eq_exp_halfLog {z : ℂ} (hz : P.eval z ≠ 0) :
     density N P z = Real.exp (2 * halfLog N P z) := by
   have h1 : (0 : ℝ) < 1 + ‖z‖ ^ 2 := by positivity
   have h2 : 0 < ‖P.eval z‖ ^ 2 := pow_pos (norm_pos_iff.2 hz) 2
@@ -95,47 +96,23 @@ theorem density_eq_exp_halfLog {z : ℂ} (hz : P.eval z ≠ 0) :
       Real.log (‖eval z P‖ ^ 2) - N * Real.log (1 + ‖z‖ ^ 2) by ring,
     Real.exp_sub, Real.exp_log h2, Real.exp_natCast_mul, Real.exp_log h1, density]
 
+/-- Off the pole, `v` on the sphere is `v` in the plane. -/
 private lemma halfLogSphere_eq {x : S²} (hx : x.val 2 ≠ 1) :
     halfLogSphere N P x = halfLog N P (stereoSphere x) :=
   liftAmbient_coe _ _ _ (sub_ne_zero.2 (Ne.symm hx))
 
 /-- `v` is of class `C^∞` where `P ≠ 0`. -/
-theorem contDiffAt_halfLog {z : ℂ} (hz : P.eval z ≠ 0) {n : ℕ∞} :
+private theorem contDiffAt_halfLog {z : ℂ} (hz : P.eval z ≠ 0) {n : ℕ∞} :
     ContDiffAt ℝ n (halfLog N P) z := by
   refine (contDiffAt_halfLogSq _ (famSq_single_ne_zero hz)).sub (contDiffAt_const.mul ?_)
   exact ((contDiffAt_const.add (contDiff_norm_sq ℝ).contDiffAt).log (by positivity))
 
 /-! ### `v` on the sphere -/
 
+/-- `u` is continuous on the sphere, with the value `0` at the pole. -/
 private lemma continuous_densitySphere (hP : P.natDegree < N) :
-    Continuous fun x : S² ↦ if x.val 2 = 1 then 0 else density N P (stereoSphere x) := by
-  have hc : Continuous fun x : S² ↦ x.val 2 :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous.comp continuous_subtypeVal
-  have hd : Continuous (density N P) := continuous_density N P
-  rw [continuous_iff_continuousAt]
-  intro x
-  by_cases hx : x.val 2 = 1
-  swap
-  · have hne : ∀ᶠ y : S² in 𝓝 x, y.val 2 ≠ 1 := hc.continuousAt.eventually_ne hx
-    refine (hd.continuousAt.comp (continuousAt_stereoSphere hx)).congr
-      (hne.mono fun y hy ↦ ?_)
-    simp only [hy, ite_false, Function.comp_apply]
-  obtain ⟨C, hC⟩ := exists_density_le_div hP
-  have h0 : Tendsto (fun y : S² ↦ C * ((1 - y.val 2) / 2)) (𝓝 x) (𝓝 0) := by
-    have := ((((continuous_const (y := (1 : ℝ))).sub hc).div_const 2).const_mul C).tendsto x
-    simpa [hx] using this
-  rw [ContinuousAt, ite_eq_left hx]
-  refine squeeze_zero (fun y ↦ ?_) (fun y ↦ ?_) h0
-  · split_ifs
-    · exact le_rfl
-    · unfold density
-      positivity
-  · split_ifs with hy
-    · rw [hy]
-      simp
-    · have hy' : 1 - y.val 2 ≠ 0 := sub_ne_zero.2 (Ne.symm hy)
-      refine (hC _).trans_eq ?_
-      rw [one_add_norm_sq_stereoSphere y hy', div_div_eq_mul_div, mul_div_assoc]
+    Continuous fun x : S² ↦ if x.val 2 = 1 then 0 else density N P (stereoSphere x) :=
+  continuous_ite_stereoSphere (continuous_density N P) (tendsto_density_cocompact hP)
 
 /-- The superlevel sets of `v` are those of `u`. -/
 private lemma setOf_le_halfLogSphere (t : ℝ) :
@@ -182,27 +159,9 @@ private lemma contMDiffOn_halfLogSphere :
   have hG : ContDiffAt ℝ ∞ (halfLogSq ![P]) (stereoCoord x) := by
     rw [stereoCoord_eq_stereoSphere]
     exact contDiffAt_halfLogSq _ (famSq_single_ne_zero hx.2)
-  have h1 : ContDiffAt ℝ ∞ (liftAmbient (halfLogSq ![P]) ((N : ℝ) / 2)) x := by
-    have hD : ‖(x : ℝ³)‖ - (x : ℝ³) 2 ≠ 0 := by
-      rw [norm_eq_of_mem_sphere x]
-      exact sub_ne_zero.2 (Ne.symm hx.1)
-    have hx0 : (x : ℝ³) ≠ 0 := ne_zero_of_mem_unit_sphere x
-    have hc : ∀ i : Fin 3, ContDiffAt ℝ ∞ (fun y : ℝ³ ↦ y i) x := fun i ↦
-      (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.contDiffAt
-    have hn : ContDiffAt ℝ ∞ (fun y : ℝ³ ↦ ‖y‖) x := contDiffAt_norm ℝ hx0
-    have hDc : ContDiffAt ℝ ∞ (fun y : ℝ³ ↦ ‖y‖ - y 2) x := hn.sub (hc 2)
-    have hofReal : ∀ g : ℝ³ → ℝ, ContDiffAt ℝ ∞ g x →
-        ContDiffAt ℝ ∞ (fun y ↦ (g y : ℂ)) x :=
-      fun g hg ↦ Complex.ofRealCLM.contDiff.contDiffAt.comp _ hg
-    have hw : ContDiffAt ℝ ∞ stereoCoord x := by
-      unfold stereoCoord
-      simp only [div_eq_mul_inv, ← Complex.ofReal_inv]
-      exact ((hofReal _ (hc 0)).add ((hofReal _ (hc 1)).mul contDiffAt_const)).mul
-        (hofReal _ (hDc.inv hD))
-    unfold liftAmbient
-    exact (hG.comp _ hw).add
-      (contDiffAt_const.mul (((hDc.log hD).sub (hn.log (norm_ne_zero_iff.2 hx0))).sub
-        contDiffAt_const))
+  have h1 : ContDiffAt ℝ ∞ (liftAmbient (halfLogSq ![P]) ((N : ℝ) / 2)) x :=
+    contDiffAt_liftAmbient_of_contDiffAt _ (ne_zero_of_mem_unit_sphere x)
+      (by rw [norm_eq_of_mem_sphere x]; exact sub_ne_zero.2 (Ne.symm hx.1)) hG
   exact (h1.contMDiffAt.comp x (contMDiff_coe_sphere (m := ∞) x)).contMDiffWithinAt
 
 /-- `Δv = -N/2`. -/
@@ -231,10 +190,7 @@ private lemma isSuperlevelAdmissible_halfLogSphere (hP : P.natDegree < N) :
   rw [setOf_le_halfLogSphere]
   exact (isClosed_le continuous_const (continuous_densitySphere hP)).isCompact
 
-private lemma measurable_halfLog (N : ℕ) (P : ℂ[X]) : Measurable (halfLog N P) := by
-  have h : Measurable (famSq ![P]) := (contDiff_famSq ![P] (n := 0)).continuous.measurable
-  exact ((Real.measurable_log.comp h).div_const 2).sub (by fun_prop)
-
+/-- `v` is measurable on the sphere. -/
 private lemma measurable_halfLogSphere (N : ℕ) (P : ℂ[X]) :
     Measurable (halfLogSphere N P) := by
   have h : Measurable (famSq ![P]) := (contDiff_famSq ![P] (n := 0)).continuous.measurable
@@ -260,6 +216,7 @@ private lemma norm_mgradient_halfLogSphere_sq {x : S²} (hx : x ∈ domainSphere
 
 /-! ### The Laplacian in the plane -/
 
+/-- The derivative of `log (∑ |P_j|²) / 2`. -/
 private lemma fderiv_halfLogSq {k : ℕ} (R : Fin k → ℂ[X]) {z : ℂ} (hz : famSq R z ≠ 0)
     (a : ℂ) : fderiv ℝ (halfLogSq R) z a =
       (∑ j, (conj ((R j).eval z) * ((R j).derivative.eval z * a)).re) / famSq R z := by
@@ -273,15 +230,18 @@ private lemma fderiv_halfLogSq {k : ℕ} (R : Fin k → ℂ[X]) {z : ℂ} (hz : 
   simp only [zero_smul, add_zero]
   ring
 
+/-- `|1|² + |z|² = 1 + |z|²`. -/
 private lemma famSq_one_X (z : ℂ) : famSq ![1, X] z = 1 + ‖z‖ ^ 2 := by
   simp [famSq, Fin.sum_univ_two]
 
+/-- `v = log |P| - N log (1 + |z|²) / 2`, both terms of the form `log (∑ |P_j|²) / 2`. -/
 private lemma halfLog_eq_sub :
     halfLog N P = halfLogSq ![P] - (N : ℝ) • halfLogSq ![1, X] := by
   funext z
   simp only [halfLog, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, halfLogSq, famSq_one_X]
   ring
 
+/-- `1 + |z|² ≠ 0`. -/
 private lemma famSq_one_X_ne_zero (z : ℂ) : famSq ![1, X] z ≠ 0 := by
   rw [famSq_one_X]
   positivity
@@ -372,6 +332,7 @@ private noncomputable def logInterval (t₁ t₂ : ℝ) : Set ℝ :=
 
 variable {t₁ t₂ : ℝ}
 
+/-- If `τ` is a value of `v` in the interval, then `e^(2τ) ∈ (t₁, t₂)`. -/
 private lemma exp_mem_Ioo (h0 : 0 < t₁) (h12 : t₁ < t₂) {τ : ℝ} (hτ : τ ∈ logInterval t₁ t₂) :
     Real.exp (2 * τ) ∈ Ioo t₁ t₂ := by
   obtain ⟨h1, h2⟩ := hτ
@@ -384,6 +345,7 @@ variable (h0 : 0 < t₁) (h12 : t₁ < t₂)
 include h0 h12 heq
 
 omit h0 in
+/-- If `μ = μ₀` on `(t₁, t₂)`, then `t₂ ≤ 1`. -/
 private lemma le_one_of_superlevel_eq (hN : N ≠ 0) : t₂ ≤ 1 := by
   by_contra h
   obtain ⟨t, ht1, ht2⟩ := exists_between (max_lt h12 (not_le.1 h))
@@ -397,7 +359,7 @@ private lemma le_one_of_superlevel_eq (hN : N ≠ 0) : t₂ ≤ 1 := by
 
 omit h12 in
 /-- `m{u ≥ t} = μ₀(t)`: the limit of `μ` from the left. -/
-private lemma measureReal_le_density {t : ℝ} (ht : t ∈ Ioo t₁ t₂) :
+private lemma measureReal_setOf_le_density {t : ℝ} (ht : t ∈ Ioo t₁ t₂) :
     chordalMeasure.real {z | t ≤ density N P z} = modelSuperlevel N t := by
   set s : ℕ → ℝ := fun n ↦ t - (t - t₁) / (n + 2) with hs
   have hd : ∀ n : ℕ, 0 < (t - t₁) / (n + 2) := fun n ↦ div_pos (sub_pos.2 ht.1) (by positivity)
@@ -437,50 +399,52 @@ private lemma superlevelVolume_halfLogSphere {τ : ℝ} (hτ : τ ∈ logInterva
   have ht := exp_mem_Ioo h0 h12 hτ
   have hA : MeasurableSet {z | Real.exp (2 * τ) ≤ density N P z} :=
     measurableSet_le measurable_const (continuous_density N P).measurable
-  have hn : NullSingletonClass chordalMeasure := by
-    unfold chordalMeasure
-    exact nullSingletonClass_withDensity _
-  have h00 : volumeMeasure (𝓡 2) S² (stereoSphere ⁻¹' {0}) = 0 := by
-    rw [volumeMeasure_preimage_stereoSphere (measurableSet_singleton _), measure_singleton,
-      mul_zero]
   have e : volumeMeasure (𝓡 2) S² {x ∈ domainSphere P | τ ≤ halfLogSphere N P x} =
       volumeMeasure (𝓡 2) S² (stereoSphere ⁻¹' {z | Real.exp (2 * τ) ≤ density N P z}) := by
     rw [setOf_le_halfLogSphere]
     refine measure_congr ?_
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h00] with x hx
-    have h2 : x.val 2 ≠ 1 := fun h ↦ hx (by simp [stereoSphere, h])
+    filter_upwards [ae_sphere_apply_two_ne_one] with x h2
     change (Real.exp (2 * τ) ≤ if x.val 2 = 1 then 0 else density N P (stereoSphere x)) ↔
       Real.exp (2 * τ) ≤ density N P (stereoSphere x)
     rw [ite_eq_right h2]
   rw [superlevelVolume, e, volumeMeasure_preimage_stereoSphere hA, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (by positivity), ← measureReal_def, measureReal_le_density h0 heq ht,
+    ENNReal.toReal_ofReal (by positivity), ← measureReal_def,
+    measureReal_setOf_le_density h0 heq ht,
     modelSuperlevel, modelVolume, ← Real.exp_mul, mul_one_div]
 
 /-! ### The level sets of `v` -/
 
 omit h0 h12 heq in
+/-- A linear form on `ℂ` is zero if the sum of the squares of its values at `1` and `i` is. -/
+private lemma eq_zero_of_sq_add_sq_eq_zero {L : ℂ →L[ℝ] ℝ} (h : L 1 ^ 2 + L Complex.I ^ 2 = 0) :
+    L = 0 := by
+  obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h
+  rw [sq_eq_zero_iff] at h1 h2
+  refine ContinuousLinearMap.ext fun c ↦ ?_
+  have e : c = c.re • (1 : ℂ) + c.im • Complex.I := by simp [Complex.real_smul]
+  rw [e, map_add, map_smul, map_smul, h1, h2]
+  simp
+
+omit h0 h12 heq in
 /-- The critical values of `v` are a null set. -/
-private lemma volume_criticalValues (hN : N ≠ 0) :
+private lemma volume_criticalValues :
     volume (halfLogSphere N P '' {x ∈ domainSphere P |
       mgradient (𝓡 2) (halfLogSphere N P) x = 0}) = 0 := by
   have hW : IsOpen {z : ℂ | P.eval z ≠ 0} := isOpen_ne_fun P.continuous continuous_const
   have hV : ContDiffOn ℝ 2 (halfLog N P) {z : ℂ | P.eval z ≠ 0} := fun z hz ↦
     (contDiffAt_halfLog hz (n := 2)).contDiffWithinAt
-  refine measure_mono_null ?_ (volume_image_critical_eq_zero hW hV
-    fun z hz _ ↦ laplacian_halfLog_ne_zero hN hz)
+  refine measure_mono_null ?_ (addHaar_image_criticalPoints_eq_zero (ν := volume)
+    (f := halfLog N P) (n := 2) (fun z hz ↦ hV.contDiffAt (hW.mem_nhds hz)) (by simp))
   rintro _ ⟨x, ⟨hx, h⟩, rfl⟩
-  refine ⟨stereoSphere x, ⟨hx.2, ?_⟩, (halfLogSphere_eq hx.1).symm⟩
+  refine ⟨stereoSphere x, ⟨hx.2, fun hs ↦ ?_⟩, (halfLogSphere_eq hx.1).symm⟩
+  obtain ⟨c, hc⟩ := hs 1
   have h1 := norm_mgradient_halfLogSphere_sq (N := N) hx
   have h2 : ‖mgradient (𝓡 2) (halfLogSphere N P) x‖ = 0 := by rw [h, norm_zero]
   rw [h2, zero_pow two_ne_zero, eq_comm, mul_eq_zero] at h1
-  have h3 := h1.resolve_left (by positivity)
-  obtain ⟨h4, h5⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h3
-  rw [sq_eq_zero_iff] at h4 h5
-  refine ContinuousLinearMap.ext fun a ↦ ?_
-  have e : a = a.re • (1 : ℂ) + a.im • Complex.I := by simp [Complex.real_smul]
-  rw [e, map_add, map_smul, map_smul, h4, h5]
-  simp
+  rw [eq_zero_of_sq_add_sq_eq_zero (h1.resolve_left (by positivity))] at hc
+  exact zero_ne_one hc
 
+/-- `0 < e^(2τ/N) < 1` on the interval. -/
 private lemma modelVolume_mem (hN : N ≠ 0) {τ : ℝ} (hτ : τ ∈ logInterval t₁ t₂) :
     0 < Real.exp (2 * τ / N) ∧ Real.exp (2 * τ / N) < 1 := by
   refine ⟨Real.exp_pos _, Real.exp_lt_one_iff.2 (div_neg_of_neg_of_pos ?_
@@ -580,6 +544,58 @@ private lemma sqrt_le_measure_level (hP : P.natDegree < N) {τ : ℝ} (hτ : τ 
   rw [← Real.sq_sqrt h3, ENNReal.ofReal_pow (Real.sqrt_nonneg _)] at h2
   exact (ENNReal.pow_le_pow_left_iff two_ne_zero).1 h2
 
+/-- The area of a slice `{p ≤ v < q}`. -/
+private lemma volumeMeasure_slice (hN : N ≠ 0) {p q : ℝ} (hp : p ∈ logInterval t₁ t₂)
+    (hq : q ∈ logInterval t₁ t₂) (hpq : p ≤ q)
+    (hU : MeasurableSet (domainSphere P)) :
+    volumeMeasure (𝓡 2) S² (domainSphere P ∩ halfLogSphere N P ⁻¹' Ico p q) =
+      ENNReal.ofReal (modelVolume N p - modelVolume N q) := by
+  have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
+  have hfin : IsFiniteMeasure (volumeMeasure (𝓡 2) S²) :=
+    ⟨by rw [volumeMeasure_sphere_univ]; exact ENNReal.ofReal_lt_top⟩
+  set v := halfLogSphere N P with hv
+  set U := domainSphere P
+  have hV : ∀ r ∈ logInterval t₁ t₂, volumeMeasure (𝓡 2) S² {x ∈ U | r ≤ v x} =
+      ENNReal.ofReal (modelVolume N r) := fun r hr ↦ by
+    rw [hv, ← superlevelVolume_halfLogSphere h0 h12 heq hr, superlevelVolume,
+      ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  have e : U ∩ v ⁻¹' Ico p q = {x ∈ U | p ≤ v x} \ {x ∈ U | q ≤ v x} := by
+    ext x
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨⟨h1, h2⟩, fun h ↦ (show v x < q from h3).not_ge h.2⟩
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      exact ⟨h1, h2, show v x < q from not_le.1 fun h ↦ h3 ⟨h1, h⟩⟩
+  have hq0 : 0 ≤ modelVolume N q :=
+    mul_nonneg (by positivity) (by linarith [(modelVolume_mem h0 h12 heq hN hq).2])
+  have hsub : {x ∈ U | q ≤ v x} ⊆ {x ∈ U | p ≤ v x} := fun x hx ↦ ⟨hx.1, hpq.trans hx.2⟩
+  have hm : MeasurableSet {x ∈ U | q ≤ v x} :=
+    hU.inter (measurable_halfLogSphere N P measurableSet_Ici)
+  rw [e, measure_sdiff hsub hm.nullMeasurableSet (measure_ne_top _ _), hV p hp, hV q hq,
+    ENNReal.ofReal_sub _ hq0]
+
+omit h0 h12 heq in
+/-- The density of the law of `v` integrates to the area of the slices. -/
+private lemma lintegral_Ico_lawDensity (N : ℕ) {p q : ℝ} (hpq : p ≤ q) :
+    ∫⁻ τ in Ico p q, ENNReal.ofReal (8 * Real.pi / N * Real.exp (2 * τ / N)) =
+      ENNReal.ofReal (modelVolume N p - modelVolume N q) := by
+  set ρ : ℝ → ℝ := fun τ ↦ 8 * Real.pi / N * Real.exp (2 * τ / N) with hρ
+  have hc : Continuous ρ := by fun_prop
+  rw [← ofReal_integral_eq_lintegral_ofReal
+    (hc.integrableOn_Icc.mono_set Ico_subset_Icc_self)
+    (Eventually.of_forall fun τ ↦ by simp only [hρ, Pi.zero_apply]; positivity),
+    integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le hpq]
+  congr 1
+  have hd : ∀ τ ∈ uIcc p q, HasDerivAt (fun s ↦ -modelVolume N s) (ρ τ) τ := by
+    intro τ _
+    have := ((((hasDerivAt_id τ).const_mul 2).div_const (N : ℝ)).exp.const_sub 1).const_mul
+      (4 * Real.pi) |>.neg
+    refine this.congr_deriv ?_
+    simp only [hρ, id_eq]
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable _ _)]
+  ring
+
 /-- **Step (iii)**: the law of `v` on `{v ∈ [a, b)}`. -/
 private lemma setLIntegral_comp_halfLogSphere (hP : P.natDegree < N) {a b : ℝ}
     (ha : a ∈ logInterval t₁ t₂) (hb : b ∈ logInterval t₁ t₂) {F : ℝ → ℝ≥0∞}
@@ -593,53 +609,12 @@ private lemma setLIntegral_comp_halfLogSphere (hP : P.natDegree < N) {a b : ℝ}
   have hu := isSuperlevelAdmissible_halfLogSphere hP
   set v := halfLogSphere N P
   set U := domainSphere P
-  set ρ : ℝ → ℝ := fun τ ↦ 8 * Real.pi / N * Real.exp (2 * τ / N) with hρ
+  set ρ : ℝ → ℝ := fun τ ↦ 8 * Real.pi / N * Real.exp (2 * τ / N)
   have hvm : Measurable v := measurable_halfLogSphere N P
   have hUm : MeasurableSet U := hu.isOpen.measurableSet
-  have hfin : IsFiniteMeasure (volumeMeasure (𝓡 2) S²) :=
-    ⟨by rw [volumeMeasure_sphere_univ]; exact ENNReal.ofReal_lt_top⟩
-  have hslice : ∀ p q : ℝ, p ∈ Icc a b → q ∈ Icc a b → p ≤ q →
-      volumeMeasure (𝓡 2) S² (U ∩ v ⁻¹' Ico p q) =
-        ENNReal.ofReal (modelVolume N p - modelVolume N q) := by
-    intro p q hp hq hpq
-    have hI : ∀ r ∈ Icc a b, r ∈ logInterval t₁ t₂ := fun r hr ↦
-      ⟨ha.1.trans_le hr.1, hr.2.trans_lt hb.2⟩
-    have hV : ∀ r ∈ Icc a b, volumeMeasure (𝓡 2) S² {x ∈ U | r ≤ v x} =
-        ENNReal.ofReal (modelVolume N r) := fun r hr ↦ by
-      rw [← superlevelVolume_halfLogSphere h0 h12 heq (hI r hr), superlevelVolume,
-        ENNReal.ofReal_toReal (measure_ne_top _ _)]
-    have e : U ∩ v ⁻¹' Ico p q = {x ∈ U | p ≤ v x} \ {x ∈ U | q ≤ v x} := by
-      ext x
-      constructor
-      · rintro ⟨h1, h2, h3⟩
-        exact ⟨⟨h1, h2⟩, fun h ↦ (show v x < q from h3).not_ge h.2⟩
-      · rintro ⟨⟨h1, h2⟩, h3⟩
-        exact ⟨h1, h2, show v x < q from not_le.1 fun h ↦ h3 ⟨h1, h⟩⟩
-    have hq0 : 0 ≤ modelVolume N q := by
-      have := (modelVolume_mem h0 h12 heq (Nat.cast_ne_zero.1 hN) (hI q hq)).2
-      exact mul_nonneg (by positivity) (by linarith)
-    have hsub : {x ∈ U | q ≤ v x} ⊆ {x ∈ U | p ≤ v x} := fun x hx ↦ ⟨hx.1, hpq.trans hx.2⟩
-    rw [e, measure_sdiff hsub (hUm.inter (hvm measurableSet_Ici)).nullMeasurableSet
-      (measure_ne_top _ _), hV p hp, hV q hq, ENNReal.ofReal_sub _ hq0]
+  have hI : ∀ r ∈ Icc a b, r ∈ logInterval t₁ t₂ := fun r hr ↦
+    ⟨ha.1.trans_le hr.1, hr.2.trans_lt hb.2⟩
   have hρm : Measurable fun τ ↦ ENNReal.ofReal (ρ τ) := by fun_prop
-  have hρi : ∀ p q : ℝ, p ≤ q → ∫⁻ τ in Ico p q, ENNReal.ofReal (ρ τ) =
-      ENNReal.ofReal (modelVolume N p - modelVolume N q) := by
-    intro p q hpq
-    have hc : Continuous ρ := by fun_prop
-    rw [← ofReal_integral_eq_lintegral_ofReal
-      (hc.integrableOn_Icc.mono_set Ico_subset_Icc_self)
-      (Eventually.of_forall fun τ ↦ by simp only [hρ, Pi.zero_apply]; positivity),
-      integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le hpq]
-    congr 1
-    have hd : ∀ τ ∈ uIcc p q, HasDerivAt (fun s ↦ -modelVolume N s) (ρ τ) τ := by
-      intro τ _
-      have := ((((hasDerivAt_id τ).const_mul 2).div_const (N : ℝ)).exp.const_sub 1).const_mul
-        (4 * Real.pi) |>.neg
-      refine this.congr_deriv ?_
-      simp only [hρ, id_eq]
-      ring
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable _ _)]
-    ring
   set μ := Measure.map v ((volumeMeasure (𝓡 2) S²).restrict (U ∩ v ⁻¹' Ico a b)) with hμ
   set ν := (volume.restrict (Ico a b)).withDensity fun τ ↦ ENNReal.ofReal (ρ τ) with hν
   have hμν : μ = ν := by
@@ -651,8 +626,10 @@ private lemma setLIntegral_comp_halfLogSphere (hP : P.natDegree < N) {a b : ℝ}
       rw [← Ico_inter_Ico, preimage_inter, inter_left_comm]
     rw [e]
     rcases le_or_gt (max c a) (min d b) with h | h
-    · rw [hslice _ _ ⟨le_max_right _ _, h.trans (min_le_right _ _)⟩
-        ⟨(le_max_right _ _).trans h, min_le_right _ _⟩ h, hρi _ _ h]
+    · rw [volumeMeasure_slice h0 h12 heq (Nat.cast_ne_zero.1 hN)
+        (hI _ ⟨le_max_right _ _, h.trans (min_le_right _ _)⟩)
+        (hI _ ⟨(le_max_right _ _).trans h, min_le_right _ _⟩) h hUm,
+        lintegral_Ico_lawDensity N h]
     · rw [Ico_eq_empty (not_lt.2 h.le), preimage_empty, inter_empty, measure_empty,
         Measure.restrict_empty, lintegral_zero_measure]
   have h1 : ∫⁻ τ, F τ ∂μ = ∫⁻ x in U ∩ v ⁻¹' Ico a b, F (v x) ∂volumeMeasure (𝓡 2) S² :=
@@ -663,6 +640,8 @@ private lemma setLIntegral_comp_halfLogSphere (hP : P.natDegree < N) {a b : ℝ}
 /-! ### Equality in the Cauchy–Schwarz inequality -/
 
 omit h0 h12 heq in
+/-- The two identities for `g`: `g √H(V) = (N/2) V` and `g² ρ = (N/2) V`, where `ρ` is the
+density of the law of `v`. -/
 private lemma modelGrad_mul_sqrt {τ : ℝ} (N : ℕ) (hm : 0 < Real.exp (2 * τ / N))
     (hm' : Real.exp (2 * τ / N) < 1) :
     modelGrad N τ * √(4 * Real.pi * modelVolume N τ - modelVolume N τ ^ 2) =
@@ -692,6 +671,8 @@ private lemma modelGrad_mul_sqrt {τ : ℝ} (N : ℕ) (hm : 0 < Real.exp (2 * τ
     ring
 
 omit h0 h12 heq in
+/-- The equality case of Cauchy-Schwarz: if `∫ f², ∫ g² ≤ K ≤ ∫ f g` and `K < ∞`, then `f = g`
+a.e. -/
 private lemma lintegral_sq_sub_eq_zero {X : Type*} [MeasurableSpace X] {μ : Measure X}
     {f g : X → ℝ} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (hf0 : ∀ x, 0 ≤ f x)
     (hg0 : ∀ x, 0 ≤ g x) {K : ℝ≥0∞} (hK : K ≠ ⊤)
@@ -734,7 +715,7 @@ private lemma le_setLIntegral_mgradient_mul (hP : P.natDegree < N) {a b : ℝ}
   have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
   have hN : N ≠ 0 := (Nat.zero_lt_of_lt hP).ne'
   have hu := isSuperlevelAdmissible_halfLogSphere hP
-  have hcrit := volume_criticalValues (P := P) hN
+  have hcrit := volume_criticalValues (N := N) (P := P)
   have hsqrt := @sqrt_le_measure_level N P _ _ h0 h12 heq hP
   have hvm : Measurable (halfLogSphere N P) := measurable_halfLogSphere N P
   have hsm : ContMDiffOn (𝓡 2) 𝓘(ℝ) 2 (halfLogSphere N P) (domainSphere P) := hu.contMDiffOn
@@ -785,6 +766,70 @@ private lemma le_setLIntegral_mgradient_mul (hP : P.natDegree < N) {a b : ℝ}
     ENNReal.ofReal_mul (hg0 _)]
   exact mul_le_mul_right (hsqrt (hI r h) hreg) _
 
+/-- Green's formula: `∫ |∇v|² ≤ ∫ (N/2) V` over the regular set of `{a ≤ v < b}`. -/
+private lemma setLIntegral_sq_mgradient_le (hP : P.natDegree < N) {a b : ℝ}
+    (ha : a ∈ logInterval t₁ t₂) (hb : b ∈ logInterval t₁ t₂) :
+    ∫⁻ x in regularSet (𝓡 2) (halfLogSphere N P) (domainSphere P) ∩
+          halfLogSphere N P ⁻¹' Ico a b,
+        ENNReal.ofReal (‖mgradient (𝓡 2) (halfLogSphere N P) x‖ ^ 2) ∂volumeMeasure (𝓡 2) S² ≤
+      ∫⁻ τ in Ico a b, ENNReal.ofReal ((N : ℝ) / 2 * modelVolume N τ) := by
+  have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
+  have hu := isSuperlevelAdmissible_halfLogSphere hP
+  have hDle := ae_levelGrad_halfLogSphere h0 h12 heq hP
+  have hvm : Measurable (halfLogSphere N P) := measurable_halfLogSphere N P
+  have hsm : ContMDiffOn (𝓡 2) 𝓘(ℝ) 2 (halfLogSphere N P) (domainSphere P) := hu.contMDiffOn
+  have hRm : MeasurableSet (regularSet (𝓡 2) (halfLogSphere N P) (domainSphere P) ∩
+      halfLogSphere N P ⁻¹' Ico a b) :=
+    (isOpen_regularSet hu.isOpen hsm).measurableSet.inter (hvm measurableSet_Ico)
+  have hsq := fun ψ hψ ↦ lintegral_comp_mul_sq_enorm_mgradient (I := 𝓡 2)
+    (u := halfLogSphere N P) (ψ := ψ) hu.isOpen hsm hψ
+  simp only [← volumeMeasure_eq_riemannianVolume] at hsq
+  have hI : ∀ τ ∈ Ico a b, τ ∈ logInterval t₁ t₂ := fun τ hτ ↦
+    ⟨ha.1.trans_le hτ.1, hτ.2.trans hb.2⟩
+  set v := halfLogSphere N P
+  set U := domainSphere P
+  set R := regularSet (𝓡 2) v U
+  set S := Ico a b
+  have h1 := hsq (S.indicator 1) (measurable_one.indicator measurableSet_Ico)
+  calc ∫⁻ x in R ∩ v ⁻¹' S, ENNReal.ofReal (‖mgradient (𝓡 2) v x‖ ^ 2)
+        ∂volumeMeasure (𝓡 2) S²
+      = ∫⁻ x in R ∩ v ⁻¹' S, ENNReal.ofReal (S.indicator 1 (v x)) *
+          ‖mgradient (𝓡 2) v x‖ₑ ^ 2 ∂volumeMeasure (𝓡 2) S² := by
+        refine setLIntegral_congr_fun hRm fun x hx ↦ ?_
+        rw [indicator_of_mem (show v x ∈ S from hx.2), Pi.one_apply, ENNReal.ofReal_one,
+          one_mul, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+    _ ≤ ∫⁻ x in U, ENNReal.ofReal (S.indicator 1 (v x)) *
+          ‖mgradient (𝓡 2) v x‖ₑ ^ 2 ∂volumeMeasure (𝓡 2) S² :=
+        lintegral_mono_set (inter_subset_left.trans regularSet_subset)
+    _ = _ := h1
+    _ ≤ _ := by
+        rw [← lintegral_indicator measurableSet_Ico]
+        refine lintegral_mono_ae ?_
+        filter_upwards [hDle] with r hr
+        by_cases h : r ∈ S
+        · rw [indicator_of_mem h, indicator_of_mem h, Pi.one_apply, ENNReal.ofReal_one,
+            one_mul]
+          exact hr (hI r h)
+        · simp [h]
+
+/-- By the law of `v`, `∫ g(v)² ≤ ∫ (N/2) V` over the regular set of `{a ≤ v < b}`. -/
+private lemma setLIntegral_sq_modelGrad_le (hP : P.natDegree < N) {a b : ℝ}
+    (ha : a ∈ logInterval t₁ t₂) (hb : b ∈ logInterval t₁ t₂) :
+    ∫⁻ x in regularSet (𝓡 2) (halfLogSphere N P) (domainSphere P) ∩
+          halfLogSphere N P ⁻¹' Ico a b,
+        ENNReal.ofReal (modelGrad N (halfLogSphere N P x) ^ 2) ∂volumeMeasure (𝓡 2) S² ≤
+      ∫⁻ τ in Ico a b, ENNReal.ofReal ((N : ℝ) / 2 * modelVolume N τ) := by
+  have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
+  have hN : N ≠ 0 := (Nat.zero_lt_of_lt hP).ne'
+  have hgm : Measurable (modelGrad N) := by unfold modelGrad; fun_prop
+  refine (lintegral_mono_set (inter_subset_inter_left _ regularSet_subset)).trans_eq ?_
+  refine (setLIntegral_comp_halfLogSphere h0 h12 heq hP ha hb
+    (hgm.pow_const 2).ennreal_ofReal).trans ?_
+  refine setLIntegral_congr_fun measurableSet_Ico fun τ hτ ↦ ?_
+  have hm := modelVolume_mem h0 h12 heq hN
+    (show τ ∈ logInterval t₁ t₂ from ⟨ha.1.trans_le hτ.1, hτ.2.trans hb.2⟩)
+  rw [← ENNReal.ofReal_mul (sq_nonneg _), (modelGrad_mul_sqrt N hm.1 hm.2).2]
+
 /-- `|∇v| = g(v)` a.e. on the regular set of `{a ≤ v < b}`. -/
 private lemma ae_norm_mgradient_eq (hP : P.natDegree < N) {a b : ℝ}
     (ha : a ∈ logInterval t₁ t₂) (hb : b ∈ logInterval t₁ t₂) :
@@ -792,89 +837,62 @@ private lemma ae_norm_mgradient_eq (hP : P.natDegree < N) {a b : ℝ}
         (regularSet (𝓡 2) (halfLogSphere N P) (domainSphere P) ∩ halfLogSphere N P ⁻¹' Ico a b),
       ‖mgradient (𝓡 2) (halfLogSphere N P) x‖ = modelGrad N (halfLogSphere N P x) := by
   have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  have hN : N ≠ 0 := (Nat.zero_lt_of_lt hP).ne'
   have hu := isSuperlevelAdmissible_halfLogSphere hP
-  have hDle := ae_levelGrad_halfLogSphere h0 h12 heq hP
-  have hlaw := @setLIntegral_comp_halfLogSphere N P _ _ h0 h12 heq hP _ _ ha hb
   have hvm : Measurable (halfLogSphere N P) := measurable_halfLogSphere N P
   have hsm : ContMDiffOn (𝓡 2) 𝓘(ℝ) 2 (halfLogSphere N P) (domainSphere P) := hu.contMDiffOn
-  have hRo : IsOpen (regularSet (𝓡 2) (halfLogSphere N P) (domainSphere P)) :=
-    isOpen_regularSet hu.isOpen hsm
-  have hsq := fun ψ hψ ↦ lintegral_comp_mul_sq_enorm_mgradient (I := 𝓡 2)
-    (u := halfLogSphere N P) (ψ := ψ) hu.isOpen hsm hψ
-  simp only [← volumeMeasure_eq_riemannianVolume] at hsq
+  have hRm : MeasurableSet (regularSet (𝓡 2) (halfLogSphere N P) (domainSphere P) ∩
+      halfLogSphere N P ⁻¹' Ico a b) :=
+    (isOpen_regularSet hu.isOpen hsm).measurableSet.inter (hvm measurableSet_Ico)
   have hgm : Measurable (modelGrad N) := by unfold modelGrad; fun_prop
   have hg0 : ∀ τ, 0 ≤ modelGrad N τ := fun τ ↦ by unfold modelGrad; positivity
-  have hI : ∀ τ ∈ Ico a b, τ ∈ logInterval t₁ t₂ := fun τ hτ ↦
-    ⟨ha.1.trans_le hτ.1, hτ.2.trans hb.2⟩
-  set v := halfLogSphere N P
-  set U := domainSphere P
-  set R := regularSet (𝓡 2) v U
-  set S := Ico a b
-  have hRm : MeasurableSet (R ∩ v ⁻¹' S) := hRo.measurableSet.inter (hvm measurableSet_Ico)
-  set K := ∫⁻ τ in S, ENNReal.ofReal ((N : ℝ) / 2 * modelVolume N τ) with hK
+  set K := ∫⁻ τ in Ico a b, ENNReal.ofReal ((N : ℝ) / 2 * modelVolume N τ)
   have hKtop : K ≠ ⊤ := by
     have hc : Continuous fun τ ↦ (N : ℝ) / 2 * modelVolume N τ := by unfold modelVolume; fun_prop
     exact ((hc.integrableOn_Icc (a := a) (b := b)).mono_set
       Ico_subset_Icc_self).lintegral_lt_top.ne
   refine lintegral_sq_sub_eq_zero (K := K) ?_ (hgm.comp hvm).aemeasurable
-    (fun _ ↦ norm_nonneg _) (fun _ ↦ hg0 _) hKtop ?_ ?_ ?_
-  · exact ((continuousOn_norm_mgradient hu.isOpen hsm).mono
-      (inter_subset_left.trans regularSet_subset)).aemeasurable hRm
-  · -- Green
-    have h1 := hsq (S.indicator 1) (measurable_one.indicator measurableSet_Ico)
-    calc ∫⁻ x in R ∩ v ⁻¹' S, ENNReal.ofReal (‖mgradient (𝓡 2) v x‖ ^ 2)
-          ∂volumeMeasure (𝓡 2) S²
-        = ∫⁻ x in R ∩ v ⁻¹' S, ENNReal.ofReal (S.indicator 1 (v x)) *
-            ‖mgradient (𝓡 2) v x‖ₑ ^ 2 ∂volumeMeasure (𝓡 2) S² := by
-          refine setLIntegral_congr_fun hRm fun x hx ↦ ?_
-          rw [indicator_of_mem (show v x ∈ S from hx.2), Pi.one_apply, ENNReal.ofReal_one,
-            one_mul, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
-      _ ≤ ∫⁻ x in U, ENNReal.ofReal (S.indicator 1 (v x)) *
-            ‖mgradient (𝓡 2) v x‖ₑ ^ 2 ∂volumeMeasure (𝓡 2) S² :=
-          lintegral_mono_set (inter_subset_left.trans regularSet_subset)
-      _ = _ := h1
-      _ ≤ K := by
-          rw [hK, ← lintegral_indicator measurableSet_Ico]
-          refine lintegral_mono_ae ?_
-          filter_upwards [hDle] with r hr
-          by_cases h : r ∈ S
-          · rw [indicator_of_mem h, indicator_of_mem h, Pi.one_apply, ENNReal.ofReal_one,
-              one_mul]
-            exact hr (hI r h)
-          · simp [h]
-  · -- the law of `v`
-    calc ∫⁻ x in R ∩ v ⁻¹' S, ENNReal.ofReal (modelGrad N (v x) ^ 2) ∂volumeMeasure (𝓡 2) S²
-        ≤ ∫⁻ x in U ∩ v ⁻¹' S, ENNReal.ofReal (modelGrad N (v x) ^ 2)
-            ∂volumeMeasure (𝓡 2) S² :=
-          lintegral_mono_set (inter_subset_inter_left _ regularSet_subset)
-      _ = ∫⁻ τ in S, ENNReal.ofReal (modelGrad N τ ^ 2) *
-            ENNReal.ofReal (8 * Real.pi / N * Real.exp (2 * τ / N)) :=
-          hlaw (hgm.pow_const 2).ennreal_ofReal
-      _ = K := by
-          refine setLIntegral_congr_fun measurableSet_Ico fun τ hτ ↦ ?_
-          have hm := modelVolume_mem h0 h12 heq hN (hI τ hτ)
-          rw [← ENNReal.ofReal_mul (sq_nonneg _), (modelGrad_mul_sqrt N hm.1 hm.2).2]
-  · exact le_setLIntegral_mgradient_mul h0 h12 heq hP ha hb
+    (fun _ ↦ norm_nonneg _) (fun _ ↦ hg0 _) hKtop
+    (setLIntegral_sq_mgradient_le h0 h12 heq hP ha hb)
+    (setLIntegral_sq_modelGrad_le h0 h12 heq hP ha hb)
+    (le_setLIntegral_mgradient_mul h0 h12 heq hP ha hb)
+  exact ((continuousOn_norm_mgradient hu.isOpen hsm).mono
+    (inter_subset_left.trans regularSet_subset)).aemeasurable hRm
 
 omit h0 h12 heq in
 /-- A set of the plane whose preimage on the sphere is null is null. -/
 private lemma chordalMeasure_eq_zero_of_ae {B : Set ℂ} (hB : MeasurableSet B)
     (h : ∀ᵐ x ∂volumeMeasure (𝓡 2) S², x.val 2 ≠ 1 → stereoSphere x ∉ B) :
     chordalMeasure B = 0 := by
-  have : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  have hn : NullSingletonClass chordalMeasure := by
-    unfold chordalMeasure
-    exact nullSingletonClass_withDensity _
-  have h00 : volumeMeasure (𝓡 2) S² (stereoSphere ⁻¹' {0}) = 0 := by
-    rw [volumeMeasure_preimage_stereoSphere (measurableSet_singleton _), measure_singleton,
-      mul_zero]
   have h1 : volumeMeasure (𝓡 2) S² (stereoSphere ⁻¹' B) = 0 := by
     refine measure_eq_zero_iff_ae_notMem.2 ?_
-    filter_upwards [h, measure_eq_zero_iff_ae_notMem.1 h00] with x hx hx0 hxB
-    exact hx (fun h2 ↦ hx0 (by simp [stereoSphere, h2])) hxB
+    filter_upwards [h, ae_sphere_apply_two_ne_one] with x hx hx1 hxB
+    exact hx hx1 hxB
   rw [volumeMeasure_preimage_stereoSphere hB, mul_eq_zero] at h1
   exact h1.resolve_left (ENNReal.ofReal_pos.2 (by positivity)).ne'
+
+omit h0 h12 heq in
+/-- A function continuous on a neighbourhood `O` of `z` that vanishes where `dV ≠ 0` vanishes at
+`z`, if `ΔV(z) ≠ 0`: the regular points of `V` are dense near `z`. -/
+private lemma eq_zero_of_forall_fderiv_ne_zero {V Φ : ℂ → ℝ} {O : Set ℂ} (hO : IsOpen O) {z : ℂ}
+    (hz : z ∈ O) (hΦ : ContinuousOn Φ O)
+    (hΔ : fderiv ℝ (fderiv ℝ V) z 1 1 + fderiv ℝ (fderiv ℝ V) z Complex.I Complex.I ≠ 0)
+    (h : ∀ w ∈ O, fderiv ℝ V w ≠ 0 → Φ w = 0) : Φ z = 0 := by
+  have hcl : z ∈ closure (O ∩ {w | fderiv ℝ V w ≠ 0}) := by
+    by_contra hz'
+    have h1 : ∀ᶠ w in 𝓝 z, fderiv ℝ V w = 0 := by
+      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hz', hO.mem_nhds hz] with w h2 h3
+      by_contra h4
+      exact h2 (subset_closure ⟨h3, h4⟩)
+    have h2 : fderiv ℝ (fderiv ℝ V) z = 0 := by
+      have h3 : fderiv ℝ V =ᶠ[𝓝 z] fun _ ↦ (0 : ℂ →L[ℝ] ℝ) := h1
+      rw [h3.fderiv_eq, fderiv_const_apply]
+    exact hΔ (by rw [h2]; simp)
+  have := mem_closure_iff_nhdsWithin_neBot.1 hcl
+  have h1 : Tendsto Φ (𝓝[O ∩ {w | fderiv ℝ V w ≠ 0}] z) (𝓝 (Φ z)) :=
+    (hΦ z hz).mono inter_subset_left
+  refine tendsto_nhds_unique h1 (tendsto_const_nhds.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with w hw
+  exact (h w hw.1 hw.2).symm
 
 /-- `|∇V| = g(V)` in the set `{a < V < b}` of the plane. -/
 private lemma sq_fderiv_eq_of_mem (hP : P.natDegree < N) {a b : ℝ}
@@ -900,17 +918,11 @@ private lemma sq_fderiv_eq_of_mem (hP : P.natDegree < N) {a b : ℝ}
     refine ContinuousOn.sub ?_ ((h2.comp_continuousOn
       (hVc.continuousOn.mono inter_subset_left)).pow 2)
     exact (Continuous.continuousOn (by fun_prop)).mul (((h1 1).pow 2).add ((h1 _).pow 2))
-  set B : Set ℂ := O ∩ {w | fderiv ℝ V w ≠ 0 ∧ Φ w ≠ 0} with hB
-  have hBo : IsOpen B := by
-    have h1 : IsOpen (O ∩ fderiv ℝ V ⁻¹' {0}ᶜ) :=
-      (hd.mono inter_subset_left).isOpen_inter_preimage hOo isOpen_compl_singleton
-    have h2 := (hΦc.mono inter_subset_left).isOpen_inter_preimage h1
-      (isOpen_compl_singleton (x := (0 : ℝ)))
-    have e : B = O ∩ fderiv ℝ V ⁻¹' {0}ᶜ ∩ Φ ⁻¹' {0}ᶜ := by
-      ext w
-      simp only [hB, mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_compl_iff,
-        mem_singleton_iff, and_assoc]
-    rwa [e]
+  -- the set where `dV ≠ 0` and `Φ ≠ 0` is open and null, hence empty
+  set B : Set ℂ := O ∩ fderiv ℝ V ⁻¹' {0}ᶜ ∩ Φ ⁻¹' {0}ᶜ
+  have hBo : IsOpen B := (hΦc.mono inter_subset_left).isOpen_inter_preimage
+    ((hd.mono inter_subset_left).isOpen_inter_preimage hOo isOpen_compl_singleton)
+    isOpen_compl_singleton
   have hBm : chordalMeasure B = 0 := by
     have hae := (ae_restrict_iff' ((isOpen_regularSet
       (isSuperlevelAdmissible_halfLogSphere hP).isOpen
@@ -918,7 +930,7 @@ private lemma sq_fderiv_eq_of_mem (hP : P.natDegree < N) {a b : ℝ}
         (measurable_halfLogSphere N P measurableSet_Ico))).1
       (ae_norm_mgradient_eq h0 h12 heq hP ha hb)
     refine chordalMeasure_eq_zero_of_ae hBo.measurableSet (hae.mono fun x hx h2 hxB ↦ ?_)
-    obtain ⟨⟨hxW, hxI⟩, hxd, hxΦ⟩ := hxB
+    obtain ⟨⟨⟨hxW, hxI⟩, hxd⟩, hxΦ⟩ := hxB
     have hxU : x ∈ domainSphere P := ⟨h2, hxW⟩
     have hvx : halfLogSphere N P x = V (stereoSphere x) := halfLogSphere_eq h2
     have hn2 := norm_mgradient_halfLogSphere_sq (N := N) hxU
@@ -926,51 +938,23 @@ private lemma sq_fderiv_eq_of_mem (hP : P.natDegree < N) {a b : ℝ}
     have hreg : mgradient (𝓡 2) (halfLogSphere N P) x ≠ 0 := by
       intro h
       rw [h, norm_zero, zero_pow two_ne_zero, eq_comm, mul_eq_zero] at hn2
-      obtain ⟨h4, h5⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1
-        (hn2.resolve_left (by positivity))
-      rw [sq_eq_zero_iff] at h4 h5
-      refine hxd (ContinuousLinearMap.ext fun c ↦ ?_)
-      have e : c = c.re • (1 : ℂ) + c.im • Complex.I := by simp [Complex.real_smul]
-      rw [e, map_add, map_smul, map_smul, h4, h5]
-      simp
+      exact hxd (eq_zero_of_sq_add_sq_eq_zero (hn2.resolve_left (by positivity)))
     have h3 := hx ⟨⟨hxU, hreg⟩, show halfLogSphere N P x ∈ Ico a b by
       rw [hvx]; exact Ioo_subset_Ico_self hxI⟩
     rw [h3, hvx] at hn2
     exact hxΦ (sub_eq_zero.2 hn2.symm)
-  have hBe : B = ∅ := by
-    have hopen : chordalMeasure.IsOpenPosMeasure :=
-      Measure.AbsolutelyContinuous.isOpenPosMeasure (μ := volume)
-        (withDensity_absolutelyContinuous' (by fun_prop) (Eventually.of_forall fun w ↦ by
-          rw [Ne, ENNReal.ofReal_eq_zero, not_le]
-          positivity))
-    exact (hBo.measure_eq_zero_iff chordalMeasure).1 hBm
+  have hBe : B = ∅ := (hBo.measure_eq_zero_iff chordalMeasure).1 hBm
   -- the regular points are dense
-  have hzO : z ∈ O := ⟨hz, hz'⟩
-  have hcl : z ∈ closure (O ∩ {w | fderiv ℝ V w ≠ 0}) := by
-    by_contra h
-    have h1 : ∀ᶠ w in 𝓝 z, fderiv ℝ V w = 0 := by
-      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds h, hOo.mem_nhds hzO] with w h2 h3
-      by_contra h4
-      exact h2 (subset_closure ⟨h3, h4⟩)
-    have h2 : fderiv ℝ (fderiv ℝ V) z = 0 := by
-      have h3 : fderiv ℝ V =ᶠ[𝓝 z] fun _ ↦ (0 : ℂ →L[ℝ] ℝ) := h1
-      rw [h3.fderiv_eq, fderiv_const_apply]
-    exact laplacian_halfLog_ne_zero hN hz (by rw [← hV, h2]; simp)
-  have h0' : Φ z = 0 := by
-    have := mem_closure_iff_nhdsWithin_neBot.1 hcl
-    have h1 : Tendsto Φ (𝓝[O ∩ {w | fderiv ℝ V w ≠ 0}] z) (𝓝 (Φ z)) :=
-      (hΦc z hzO).mono inter_subset_left
-    refine tendsto_nhds_unique h1 (tendsto_const_nhds.congr' ?_)
-    filter_upwards [self_mem_nhdsWithin] with w hw
-    by_contra h
-    have : w ∈ B := ⟨hw.1, hw.2, Ne.symm h⟩
-    rw [hBe] at this
-    exact this
-  exact sub_eq_zero.1 h0'
+  refine sub_eq_zero.1 (eq_zero_of_forall_fderiv_ne_zero (V := V) hOo ⟨hz, hz'⟩ hΦc
+    (laplacian_halfLog_ne_zero hN hz) fun w hw hwd ↦ ?_)
+  by_contra h
+  have : w ∈ B := ⟨⟨hw, hwd⟩, h⟩
+  rw [hBe] at this
+  exact this
 
 /-- **The equality case**: if `μ = μ₀` on `(t₁, t₂)` and `deg P < N`, then in `{t₁ < u < t₂}`
 `|(1 + |z|²) P'/P - N z̄|² = N² (u^(-1/N) - 1)`. -/
-theorem norm_sq_eq_of_superlevel_eq_aux (hP : P.natDegree < N) {z : ℂ}
+theorem norm_sq_eq_of_superlevel_eqOn (hP : P.natDegree < N) {z : ℂ}
     (hz : density N P z ∈ Ioo t₁ t₂) :
     ‖(1 + ‖z‖ ^ 2 : ℝ) * (P.derivative.eval z / P.eval z) - N * conj z‖ ^ 2 =
       N ^ 2 * (density N P z ^ (-(1 / (N : ℝ))) - 1) := by

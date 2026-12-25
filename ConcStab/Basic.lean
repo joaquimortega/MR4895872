@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import ConcStab.Defs
+public import ConcStab.ChordalDiscs
 
 /-!
 # The space `𝒫_N`: basis, kernel, distribution functions, normal form
@@ -229,17 +229,20 @@ theorem polyNorm_normKernel (N : ℕ) (a : ℂ) : polyNorm N (normKernel N a) = 
     field_simp
   exact polyNorm_eq_one_of_polyInner_self h
 
+/-- `u_{cQ} = |c|² u_Q`. -/
+theorem density_C_mul (N : ℕ) (c : ℂ) (Q : ℂ[X]) (z : ℂ) :
+    density N (C c * Q) z = ‖c‖ ^ 2 * density N Q z := by
+  rw [density, density, eval_mul, eval_C, norm_mul, mul_pow, mul_div_assoc]
+
 /-- `‖c Q‖_N = |c| ‖Q‖_N`. -/
 theorem polyNorm_C_mul (N : ℕ) (c : ℂ) (Q : ℂ[X]) :
     polyNorm N (C c * Q) = ‖c‖ * polyNorm N Q := by
-  have e : density N (C c * Q) = fun z ↦ ‖c‖ ^ 2 * density N Q z := by
-    funext z
-    simp only [density, eval_mul, eval_C, norm_mul, mul_pow, mul_div_assoc]
-  rw [polyNorm, polyNorm, e, integral_const_mul, mul_left_comm,
+  simp only [polyNorm, density_C_mul, integral_const_mul]
+  rw [mul_left_comm,
     Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
 
 /-- The constant polynomial `1` has norm `1`. -/
-theorem polyNorm_one_eq_one (N : ℕ) : polyNorm N 1 = 1 := by
+theorem polyNorm_one (N : ℕ) : polyNorm N 1 = 1 := by
   have h : normKernel N 0 = 1 := by simp [normKernel, reprKernel]
   rw [← h, polyNorm_normKernel]
 
@@ -298,6 +301,16 @@ theorem famDensity_single (N : ℕ) (P : ℂ[X]) : famDensity N ![P] = density N
 
 variable {R : Fin k → ℂ[X]}
 
+/-- The supremum for the family of one polynomial. -/
+theorem famSup_single (N : ℕ) (P : ℂ[X]) : famSup N ![P] = supDensity N P := by
+  rw [famSup, supDensity, famDensity_single]
+
+/-- The distribution function for the family of one polynomial. -/
+theorem famSuperlevel_single (N : ℕ) (P : ℂ[X]) :
+    famSuperlevel N ![P] = superlevel N P := by
+  funext t
+  rw [famSuperlevel, superlevel, famDensity_single]
+
 /-- The density of a family is continuous. -/
 theorem continuous_famDensity (N : ℕ) (R : Fin k → ℂ[X]) : Continuous (famDensity N R) := by
   unfold famDensity
@@ -308,7 +321,7 @@ theorem famDensity_nonneg (N : ℕ) (R : Fin k → ℂ[X]) (z : ℂ) : 0 ≤ fam
   exact Finset.sum_nonneg fun j _ ↦ density_nonneg N (R j) z
 
 /-- The density of a family of elements of `𝒫_N` is integrable. -/
-theorem integrable_famDensity_of_natDegree_le (hR : ∀ j, (R j).natDegree ≤ N) :
+theorem integrable_famDensity (hR : ∀ j, (R j).natDegree ≤ N) :
     Integrable (famDensity N R) chordalMeasure :=
   integrable_finsetSum _ fun j _ ↦ integrable_density (hR j)
 
@@ -366,7 +379,7 @@ theorem IsNormalizedFamily.setIntegral_density (hR : IsNormalizedFamily N R) (Ω
       ∫ t in (0 : ℝ)..1, chordalMeasure.real ({z | t < famDensity N R z} ∩ Ω) := by
   have hm : ∀ t : ℝ, MeasurableSet {z | t < famDensity N R z} := fun t ↦
     (isOpen_lt continuous_const (continuous_famDensity N R)).measurableSet
-  rw [(integrable_famDensity_of_natDegree_le hR.natDegree_le).restrict.integral_eq_integral_meas_lt
+  rw [(integrable_famDensity hR.natDegree_le).restrict.integral_eq_integral_meas_lt
       (ae_of_all _ (famDensity_nonneg N R)),
     intervalIntegral.integral_of_le zero_le_one]
   simp only [measureReal_restrict_apply (hm _)]
@@ -430,7 +443,7 @@ theorem concentration_centredDisc_one (N : ℕ) {ℓ : ℝ} (hℓ : ℓ ∈ Icc 
   have h4 : ∫ y in (0 : ℝ)..ℓ, (1 - y) ^ N = (1 - (1 - ℓ) ^ (N + 1)) / (N + 1) := by
     rw [intervalIntegral.integral_comp_sub_left (fun y : ℝ ↦ y ^ N) 1]
     simp
-  rw [concentration, polyNorm_one_eq_one, one_pow, div_one, h2, map_chordalDist_sq,
+  rw [concentration, polyNorm_one, one_pow, div_one, h2, map_chordalDist_sq,
     Measure.restrict_restrict measurableSet_Iic, setIntegral_congr_set h3,
     ← intervalIntegral.integral_of_le hℓ.1, h4,
     mul_div_cancel₀ _ (Nat.cast_add_one_ne_zero N)]
@@ -476,18 +489,11 @@ theorem famDensity_rotate {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1)
   filter_upwards [ae_ne_pole_chordalRotation h] with z hz
   exact Finset.sum_congr rfl fun j _ ↦ norm_eval_rotatePolynomial_sq_div h (hR j) hz
 
-/-- The Lebesgue measure is absolutely continuous with respect to `chordalMeasure`. -/
-theorem volume_absolutelyContinuous_chordalMeasure :
-    (volume : Measure ℂ) ≪ chordalMeasure :=
-  withDensity_absolutelyContinuous' (by fun_prop)
-    (ae_of_all _ fun z : ℂ ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne')
-
 /-- A bound that holds almost everywhere for a continuous function holds everywhere. -/
 private lemma le_of_ae_le_chordalMeasure {f : ℂ → ℝ} {c : ℝ} (hf : Continuous f)
     (h : ∀ᵐ z ∂chordalMeasure, f z ≤ c) (z : ℂ) : f z ≤ c := by
-  have h' : ∀ᵐ z ∂volume, f z ≤ c := volume_absolutelyContinuous_chordalMeasure.ae_le h
-  have h1 : (fun z ↦ min (f z) c) =ᵐ[volume] f := h'.mono fun z hz ↦ min_eq_left hz
-  rw [Continuous.ae_eq_iff_eq volume (hf.min continuous_const) hf] at h1
+  have h1 : (fun z ↦ min (f z) c) =ᵐ[chordalMeasure] f := h.mono fun z hz ↦ min_eq_left hz
+  rw [Continuous.ae_eq_iff_eq chordalMeasure (hf.min continuous_const) hf] at h1
   exact min_eq_left_iff.1 (congrFun h1 z)
 
 /-- The supremum of `u` does not change under rotations. -/

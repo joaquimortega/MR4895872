@@ -516,7 +516,7 @@ private lemma IsEntropyFunction.integral_rightSlope_mul_sub (hΦ : IsEntropyFunc
   have hu01 : ∀ z, famDensity N R z ∈ Icc (0 : ℝ) 1 := fun z ↦
     ⟨famDensity_nonneg N R z, hR.density_le_one z⟩
   have hv01 : ∀ z, density N 1 z ∈ Icc (0 : ℝ) 1 := fun z ↦
-    ⟨density_nonneg N 1 z, (density_le h1deg z).trans_eq (by rw [polyNorm_one_eq_one, one_pow])⟩
+    ⟨density_nonneg N 1 z, (density_le h1deg z).trans_eq (by rw [polyNorm_one, one_pow])⟩
   obtain ⟨hui, hΦui⟩ := hcomp _ (continuous_famDensity N R) hu01
   obtain ⟨hvi, hΦvi⟩ := hcomp _ (continuous_density N 1) hv01
   obtain ⟨hμs, hμe⟩ := hΦ.integral_comp_eq hu01 hui hΦui
@@ -571,7 +571,7 @@ theorem IsEntropyFunction.exists_one_sub_famSup_le (hΦ : IsEntropyFunction Φ) 
     ((hcN cb (min_le_right _ _)).trans (Hb N μ T hP hR'))
   rw [hdiff] at key
   have hent : wehrlEntropy N Φ 1 = -((N + 1) * ∫ z, Φ (density N 1 z) ∂chordalMeasure) := by
-    simp only [wehrlEntropy, polyNorm_one_eq_one, one_pow, div_one]
+    simp only [wehrlEntropy, polyNorm_one, one_pow, div_one]
   rw [hent, inv_mul_eq_div, le_div_iff₀ (mul_pos hS hc0)]
   have hX : 0 ≤ (rightSlope Φ b - rightSlope Φ a) * (c / N * (1 - T)) :=
     mul_nonneg hS.le (mul_nonneg (div_nonneg hc0.le hNpos.le) hT)

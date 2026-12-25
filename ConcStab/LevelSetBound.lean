@@ -7,7 +7,7 @@ module
 
 public import ConcStab.HarmonicEstimates
 public import ConcStab.RadialTaylor
-import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import ConcStab.RadialTaylor.Implicit
 
 /-!
 # Lemma 2.1: the measure of the superlevel sets near the maximum
@@ -143,6 +143,30 @@ private theorem sum_conj_coeff_mul_coeff_one_eq_zero
   simpa using h
 
 
+/-- Cauchy-Schwarz in `j`: the coefficients `d_n = ∑_j conj(c_{j,0}) c_{j,n}`, `n ≥ 2`. -/
+private theorem sum_norm_sq_mixed_div_choose_le (hR : IsNormalizedFamily N R)
+    (h0 : famDensity N R 0 = famSup N R) :
+    ∑ n ∈ Finset.Icc 2 N, ‖∑ j, conj ((R j).coeff 0) * (R j).coeff n‖ ^ 2 / (N.choose n : ℝ) ≤
+      famSup N R * (1 - famSup N R) := by
+  have hT := hR.famSup_mem.1.le
+  have h1 (n : ℕ) : ‖∑ j, conj ((R j).coeff 0) * (R j).coeff n‖ ^ 2 ≤
+      famSup N R * ∑ j, ‖(R j).coeff n‖ ^ 2 := by
+    have h2 : ‖∑ j, conj ((R j).coeff 0) * (R j).coeff n‖ ≤
+        ∑ j, ‖(R j).coeff 0‖ * ‖(R j).coeff n‖ :=
+      (norm_sum_le _ _).trans_eq (by simp only [norm_mul, Complex.norm_conj])
+    rw [← IsNormalizedFamily.sum_norm_sq_coeff_zero h0]
+    exact (pow_le_pow_left₀ (norm_nonneg _) h2 2).trans (Finset.sum_mul_sq_le_sq_mul_sq _ _ _)
+  calc _ ≤ ∑ n ∈ Finset.Icc 2 N,
+        famSup N R * ∑ j, ‖(R j).coeff n‖ ^ 2 / (N.choose n : ℝ) := by
+        refine Finset.sum_le_sum fun n _ ↦ ?_
+        rw [← Finset.sum_div, ← mul_div_assoc]
+        exact div_le_div_of_nonneg_right (h1 n) (Nat.cast_nonneg _)
+    _ ≤ ∑ n ∈ Finset.Icc 1 N,
+          famSup N R * ∑ j, ‖(R j).coeff n‖ ^ 2 / (N.choose n : ℝ) :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.Icc_subset_Icc_left one_le_two)
+          fun n _ _ ↦ mul_nonneg hT (by positivity)
+    _ = _ := by rw [← Finset.mul_sum, Finset.sum_comm, hR.sum_tail_coeff h0]
+
 /-- Step 1: if the supremum `T` is attained at `0`, then
 `u ≤ (T - ε² + 2√T ε h) / (1 + |z|²)^N + ε²`, with `ε² = 1 - T` and `h` as in Step 2. -/
 theorem IsNormalizedFamily.exists_density_le (hR : IsNormalizedFamily N R)
@@ -153,28 +177,13 @@ theorem IsNormalizedFamily.exists_density_le (hR : IsNormalizedFamily N R)
   set T := famSup N R
   have hTm : T ∈ Ioc (0 : ℝ) 1 := hR.famSup_mem
   set c : Fin k → ℕ → ℂ := fun j n ↦ (R j).coeff n with hc
-  have h00 : ∑ j, ‖c j 0‖ ^ 2 = T := IsNormalizedFamily.sum_norm_sq_coeff_zero h0
-  have haT : ∑ j, ∑ n ∈ Finset.Icc 1 N, ‖c j n‖ ^ 2 / (N.choose n : ℝ) = 1 - T :=
-    hR.sum_tail_coeff h0
   set d : ℕ → ℂ := fun n ↦ ∑ j, conj (c j 0) * c j n with hd
   set e : ℝ := √T * √(1 - T) with he
   set q : ℕ → ℂ := fun n ↦ d n / ((√(N.choose n) : ℝ) * (e : ℂ)) with hq
   have he2 : e ^ 2 = T * (1 - T) := by
     rw [he, mul_pow, Real.sq_sqrt hTm.1.le, Real.sq_sqrt (sub_nonneg.2 hTm.2)]
-  have hdle : ∑ n ∈ Finset.Icc 2 N, ‖d n‖ ^ 2 / (N.choose n : ℝ) ≤ e ^ 2 := by
-    have h1 (n : ℕ) : ‖d n‖ ^ 2 ≤ T * ∑ j, ‖c j n‖ ^ 2 := by
-      have h2 : ‖d n‖ ≤ ∑ j, ‖c j 0‖ * ‖c j n‖ :=
-        (norm_sum_le _ _).trans_eq (by simp only [norm_mul, Complex.norm_conj])
-      rw [← h00]
-      exact (pow_le_pow_left₀ (norm_nonneg _) h2 2).trans (Finset.sum_mul_sq_le_sq_mul_sq _ _ _)
-    calc _ ≤ ∑ n ∈ Finset.Icc 2 N, T * ∑ j, ‖c j n‖ ^ 2 / (N.choose n : ℝ) := by
-          refine Finset.sum_le_sum fun n _ ↦ ?_
-          rw [← Finset.sum_div, ← mul_div_assoc]
-          exact div_le_div_of_nonneg_right (h1 n) (Nat.cast_nonneg _)
-      _ ≤ ∑ n ∈ Finset.Icc 1 N, T * ∑ j, ‖c j n‖ ^ 2 / (N.choose n : ℝ) :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.Icc_subset_Icc_left one_le_two)
-            fun n _ _ ↦ mul_nonneg hTm.1.le (by positivity)
-      _ = e ^ 2 := by rw [← Finset.mul_sum, Finset.sum_comm, haT, he2]
+  have hdle : ∑ n ∈ Finset.Icc 2 N, ‖d n‖ ^ 2 / (N.choose n : ℝ) ≤ e ^ 2 :=
+    (sum_norm_sq_mixed_div_choose_le hR h0).trans_eq he2.symm
   have hqd : ∀ n ∈ Finset.Icc 2 N, q n * (√(N.choose n) : ℝ) * (e : ℂ) = d n := by
     intro n hn
     have hC : (√(N.choose n : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
@@ -212,15 +221,13 @@ theorem IsNormalizedFamily.exists_density_le (hR : IsNormalizedFamily N R)
     refine congrArg _ (Finset.sum_congr rfl fun n hn ↦ ?_)
     rw [← hqd n hn]
     ring
-  have hsq : ∑ j, ‖S j‖ ^ 2 ≤ (1 - T) * ((1 + ‖z‖ ^ 2) ^ N - 1) :=
-    hR.sum_norm_sq_tailEval_le h0 z
+  have hsq := hR.sum_norm_sq_tailEval_le h0 z
   have hu : famDensity N R z =
       (T + 2 * (e * harmPart N q z) + ∑ j, ‖S j‖ ^ 2) / (1 + ‖z‖ ^ 2) ^ N := by
     rw [← hlin]
     exact hR.famDensity_eq_tail h0 z
-  have hx : 0 < (1 + ‖z‖ ^ 2) ^ N := by positivity
-  rw [hu, div_add' _ _ _ hx.ne', he]
-  refine div_le_div_of_nonneg_right ?_ hx.le
+  rw [hu, div_add' _ _ _ (by positivity), he]
+  refine div_le_div_of_nonneg_right ?_ (by positivity)
   nlinarith [hsq]
 
 /-- `∫_{ζ(r) ≤ Z} r dr / (π (1 + r²)²) ≤ Z / (2π)`, where `ζ(r) = r² / (1 + r²)`. -/
@@ -253,10 +260,9 @@ private theorem lintegral_radial_le {Z : ℝ} (hZ : 0 ≤ Z) :
     refine (lintegral_mono_set inter_subset_right).trans ?_
     rw [← ofReal_integral_eq_lintegral_ofReal hint
       ((ae_restrict_mem measurableSet_Ioi).mono hg0), hval]
-    refine ENNReal.ofReal_le_ofReal ?_
     have h3 : (0 : ℝ) - G 0 = (2 * Real.pi)⁻¹ := by simp [hG]
     rw [h3]
-    exact le_mul_of_one_le_right (by positivity) h1
+    exact ENNReal.ofReal_le_ofReal (le_mul_of_one_le_right (by positivity) h1)
   · set ρ := √(Z / (1 - Z))
     have hZ1 : 0 < 1 - Z := by linarith
     have hρ : ρ ^ 2 = Z / (1 - Z) := Real.sq_sqrt (div_nonneg hZ hZ1.le)
@@ -345,26 +351,48 @@ theorem chordalMeasure_le_of_radial {E : Set ℂ} {Z : ℝ → ℝ} (hZ : Contin
   calc chordalMeasure.real E ≤ chordalMeasure.real F := measureReal_mono hEF
     _ ≤ _ := ENNReal.toReal_le_of_le_ofReal (mul_nonneg (by positivity) hint) key
 
-/-- Gronwall's inequality: if `G' ≤ c G` on `[0, x]`, then `G x ≤ e^(c x) G 0`. -/
-private theorem le_exp_mul_of_deriv_le {G : ℝ → ℝ} {c x : ℝ} (hx : 0 ≤ x)
-    (hG : ∀ y ∈ Icc 0 x, ∃ G', HasDerivAt G G' y ∧ G' ≤ c * G y) :
-    G x ≤ Real.exp (c * x) * G 0 := by
-  have hd : ∀ y ∈ Icc 0 x, ∃ d ≤ 0, HasDerivAt (fun y ↦ G y * Real.exp (-(c * y))) d y := by
-    intro y hy
-    obtain ⟨G', h1, h2⟩ := hG y hy
-    refine ⟨(G' - c * G y) * Real.exp (-(c * y)), ?_, ?_⟩
-    · exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (Real.exp_pos _).le
-    · exact (h1.mul ((hasDerivAt_id y).const_mul c).neg.exp).congr_deriv
-        (by simp only [id_eq, Pi.neg_apply]; ring)
-  choose! d hd0 hd1 using hd
-  have hanti : AntitoneOn (fun y ↦ G y * Real.exp (-(c * y))) (Icc 0 x) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 x)
-      (fun y hy ↦ (hd1 y hy).continuousAt.continuousWithinAt)
-      (fun y hy ↦ (hd1 y (interior_subset hy)).hasDerivWithinAt)
-      fun y hy ↦ hd0 y (interior_subset hy)
-  have := hanti (left_mem_Icc.2 hx) (right_mem_Icc.2 hx) hx
-  simp only [mul_zero, neg_zero, Real.exp_zero, mul_one] at this
-  rwa [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _), mul_comm (G 0)] at this
+/-- The derivative of `G(y) = 1 - ((t - y) / (T - y))^(1/N)` is at most `2 G / t` for
+`y ≤ t / 2`. -/
+private theorem exists_hasDerivAt_one_sub_rpow {N : ℕ} (hN : N ≠ 0) {t T y : ℝ} (ht : 0 < t)
+    (htT : t < T) (hy : y ≤ t / 2) :
+    ∃ G', HasDerivAt (fun y ↦ 1 - ((t - y) / (T - y)) ^ (1 / (N : ℝ))) G' y ∧
+      G' ≤ 2 / t * (1 - ((t - y) / (T - y)) ^ (1 / (N : ℝ))) := by
+  have hty : 0 < t - y := by linarith
+  have hTy : 0 < T - y := by linarith
+  set q := (t - y) / (T - y) with hq
+  have hq0 : 0 < q := div_pos hty hTy
+  have hq1 : q ≤ 1 := (div_le_one hTy).2 (by linarith)
+  set w := q ^ (1 / (N : ℝ)) with hw
+  have hw0 : 0 ≤ w := Real.rpow_nonneg hq0.le _
+  have hw1 : w ≤ 1 := Real.rpow_le_one hq0.le hq1 (by positivity)
+  have hwN : w ^ N = q := by
+    rw [hw, one_div]
+    exact Real.rpow_inv_natCast_pow hq0.le hN
+  have hqd : HasDerivAt (fun y ↦ (t - y) / (T - y)) (-(T - t) / (T - y) ^ 2) y :=
+    (((hasDerivAt_id y).const_sub t).div ((hasDerivAt_id y).const_sub T) hTy.ne').congr_deriv
+      (by simp only [id_eq]; ring)
+  refine ⟨_, (hqd.rpow_const (Or.inl hq0.ne')).const_sub 1, ?_⟩
+  have h1 : -(-(T - t) / (T - y) ^ 2 * (1 / (N : ℝ)) * q ^ (1 / (N : ℝ) - 1)) =
+      w * (1 - q) / N / (t - y) := by
+    rw [Real.rpow_sub_one hq0.ne', ← hw, hq]
+    have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+    field_simp
+    ring
+  have h2 : w * (1 - q) / N ≤ 1 - w := by
+    have hsum : w * ∑ i ∈ Finset.range N, w ^ i ≤ N := by
+      have h3 : ∑ i ∈ Finset.range N, w ^ i ≤ N := by
+        refine (Finset.sum_le_sum fun i _ ↦ pow_le_one₀ hw0 hw1).trans_eq ?_
+        simp
+      exact (mul_le_of_le_one_left (Finset.sum_nonneg fun i _ ↦ pow_nonneg hw0 i) hw1).trans h3
+    rw [div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)), ← hwN, ← mul_neg_geom_sum]
+    nlinarith [mul_le_mul_of_nonneg_left hsum (sub_nonneg.2 hw1)]
+  rw [h1]
+  have h4 : 1 / (t - y) ≤ 2 / t := by
+    rw [div_le_div_iff₀ hty ht]
+    linarith
+  calc w * (1 - q) / N / (t - y) ≤ (1 - w) / (t - y) := by gcongr
+    _ = 1 / (t - y) * (1 - w) := by ring
+    _ ≤ 2 / t * (1 - w) := mul_le_mul_of_nonneg_right h4 (sub_nonneg.2 hw1)
 
 /-- The end of Step 5: `1 - ((t - x) / (T - x))^(1/N) ≤ (1 + (4 / t) x) (1 - (t / T)^(1/N))`. -/
 theorem one_sub_div_rpow_le (N : ℕ) {t T x : ℝ} (ht : 0 < t) (htT : t ≤ T) (hx : 0 ≤ x)
@@ -381,44 +409,8 @@ theorem one_sub_div_rpow_le (N : ℕ) {t T x : ℝ} (ht : 0 < t) (htT : t ≤ T)
   have hG0 : 0 ≤ G 0 := by
     simp only [hG, sub_zero, sub_nonneg]
     exact Real.rpow_le_one (by positivity) ((div_le_one hT).2 htT) (by positivity)
-  have hder : ∀ y ∈ Icc 0 x, ∃ G', HasDerivAt G G' y ∧ G' ≤ 2 / t * G y := by
-    intro y hy
-    have hty : 0 < t - y := by linarith [hy.2]
-    have hTy : 0 < T - y := by linarith
-    set q := (t - y) / (T - y) with hq
-    have hq0 : 0 < q := div_pos hty hTy
-    have hq1 : q ≤ 1 := (div_le_one hTy).2 (by linarith)
-    set w := q ^ (1 / (N : ℝ)) with hw
-    have hw0 : 0 ≤ w := Real.rpow_nonneg hq0.le _
-    have hw1 : w ≤ 1 := Real.rpow_le_one hq0.le hq1 (by positivity)
-    have hwN : w ^ N = q := by
-      rw [hw, one_div]
-      exact Real.rpow_inv_natCast_pow hq0.le hN
-    have hqd : HasDerivAt (fun y ↦ (t - y) / (T - y)) (-(T - t) / (T - y) ^ 2) y :=
-      (((hasDerivAt_id y).const_sub t).div ((hasDerivAt_id y).const_sub T) hTy.ne').congr_deriv
-        (by simp only [id_eq]; ring)
-    refine ⟨_, (hqd.rpow_const (Or.inl hq0.ne')).const_sub 1, ?_⟩
-    have h1 : -(-(T - t) / (T - y) ^ 2 * (1 / (N : ℝ)) * q ^ (1 / (N : ℝ) - 1)) =
-        w * (1 - q) / N / (t - y) := by
-      rw [Real.rpow_sub_one hq0.ne', ← hw, hq]
-      have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
-      field_simp
-      ring
-    have h2 : w * (1 - q) / N ≤ 1 - w := by
-      have hsum : w * ∑ i ∈ Finset.range N, w ^ i ≤ N := by
-        have h3 : ∑ i ∈ Finset.range N, w ^ i ≤ N := by
-          refine (Finset.sum_le_sum fun i _ ↦ pow_le_one₀ hw0 hw1).trans_eq ?_
-          simp
-        exact (mul_le_of_le_one_left (Finset.sum_nonneg fun i _ ↦ pow_nonneg hw0 i) hw1).trans h3
-      rw [div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)), ← hwN, ← mul_neg_geom_sum]
-      nlinarith [mul_le_mul_of_nonneg_left hsum (sub_nonneg.2 hw1)]
-    rw [h1]
-    have h4 : 1 / (t - y) ≤ 2 / t := by
-      rw [div_le_div_iff₀ hty ht]
-      linarith [hy.2]
-    calc w * (1 - q) / N / (t - y) ≤ (1 - w) / (t - y) := by gcongr
-      _ = 1 / (t - y) * (1 - w) := by ring
-      _ ≤ 2 / t * (1 - w) := mul_le_mul_of_nonneg_right h4 (sub_nonneg.2 hw1)
+  have hder : ∀ y ∈ Icc 0 x, ∃ G', HasDerivAt G G' y ∧ G' ≤ 2 / t * G y := fun y hy ↦
+    exists_hasDerivAt_one_sub_rpow hN ht htT' (hy.2.trans hxt)
   have hgr := le_exp_mul_of_deriv_le hx hder
   have ha0 : 0 ≤ 2 / t * x := by positivity
   have ha1 : 2 / t * x ≤ 1 := by
@@ -435,12 +427,9 @@ theorem one_sub_div_rpow_le (N : ℕ) {t T x : ℝ} (ht : 0 < t) (htT : t ≤ T)
   refine hgr.trans ((mul_le_mul_of_nonneg_right hexp hG0).trans_eq ?_)
   simp only [hG, sub_zero]
 
-/-- The measure of the set `{A (1 + |z|²)^N - B h < 1}`, from Taylor's formula on each ray and the
-mean value property of `h`. -/
-private theorem chordalMeasure_real_le_of_level {q : ℕ → ℂ} {A B K τ : ℝ} {E : Set ℂ}
-    (hN : N ≠ 0) (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1) (hB : 0 ≤ B) (hA0 : 0 < A)
-    (hA1 : A < 1) (hK : 0 < K)
-    (htaylor : ∀ (N : ℕ) (A B r₀ : ℝ) (h h' h'' : ℝ → ℝ), 2 ≤ N → 0 ≤ B →
+/-- The conclusion of `exists_radial_taylor`, for the constants `τ` and `K`. -/
+private def RadialTaylorBound (τ K : ℝ) : Prop :=
+  ∀ (N : ℕ) (A B r₀ : ℝ) (h h' h'' : ℝ → ℝ), 2 ≤ N → 0 ≤ B →
       τ ≤ A - B / √2 → 0 < r₀ → A * (1 + r₀ ^ 2) ^ N = 1 →
       (∀ r, HasDerivAt h (h' r) r) → (∀ r, HasDerivAt h' (h'' r) r) →
       (∀ r, 0 ≤ r → |h r| ≤ N / √2 * r ^ 2 * √(1 + r ^ 2) ^ N) →
@@ -448,7 +437,68 @@ private theorem chordalMeasure_real_le_of_level {q : ℕ → ℂ} {A B K τ : �
       (∀ r, 0 ≤ r → |h'' r| ≤ 2 * N * (1 + N * r ^ 2) * √(1 + r ^ 2) ^ (N - 2)) →
       ∀ r, 0 < r → A * (1 + r ^ 2) ^ N - B * h r < 1 →
         r ^ 2 / (1 + r ^ 2) ≤ r₀ ^ 2 / (1 + r₀ ^ 2) +
-          B * h r₀ / (N * A * (1 + r₀ ^ 2) ^ (N + 1)) + K * B ^ 2 * (r₀ ^ 2 / (1 + r₀ ^ 2)))
+          B * h r₀ / (N * A * (1 + r₀ ^ 2) ^ (N + 1)) + K * B ^ 2 * (r₀ ^ 2 / (1 + r₀ ^ 2))
+
+/-- For `N < 2`, `h = 0`: the set `{A (1 + r²)^N < 1}` of a ray is bounded by `r₀`. -/
+private theorem sq_div_le_of_mul_pow_lt {N : ℕ} {A r r₀ : ℝ} (hA0 : 0 < A) (hr : 0 < r)
+    (hr₀ : 0 < r₀) (hA : A * (1 + r₀ ^ 2) ^ N = 1) (hlt : A * (1 + r ^ 2) ^ N < 1) :
+    r ^ 2 / (1 + r ^ 2) ≤ r₀ ^ 2 / (1 + r₀ ^ 2) := by
+  rw [← hA] at hlt
+  have h3 := lt_of_mul_lt_mul_left hlt hA0.le
+  have h4 := lt_of_pow_lt_pow_left₀ N (by positivity) h3
+  have hrr : r < r₀ := lt_of_pow_lt_pow_left₀ 2 hr₀.le (by linarith)
+  have : r ^ 2 ≤ r₀ ^ 2 := pow_le_pow_left₀ hr.le hrr.le 2
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  linarith
+
+/-- The mean of `a + c h` on the circle of radius `r` is `a`. -/
+private theorem integral_add_mul_harmPart (N : ℕ) (q : ℕ → ℂ) (a c r : ℝ) :
+    ∫ θ in (-Real.pi)..Real.pi, (a + c * harmPart N q (r * Complex.exp (θ * Complex.I))) =
+      2 * Real.pi * a := by
+  have hc : Continuous fun θ : ℝ ↦ harmPart N q (r * Complex.exp (θ * Complex.I)) := by
+    simp only [harmPart]
+    fun_prop
+  rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable _ _)
+    ((hc.const_mul c).intervalIntegrable _ _), intervalIntegral.integral_const,
+    intervalIntegral.integral_const_mul, integral_harmPart_circle, mul_zero, add_zero,
+    smul_eq_mul]
+  ring
+
+/-- The bound of `ζ(r) = r² / (1 + r²)` on the ray of angle `θ`, where `ζ(r₀) = 1 - w`. -/
+private theorem sq_div_le_of_level {N : ℕ} {q : ℕ → ℂ} {A B K τ w r₀ : ℝ}
+    (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1) (hB : 0 ≤ B) (hA0 : 0 < A) (hK : 0 < K)
+    (hw1 : w < 1) (htaylor : RadialTaylorBound τ K) (hAB : τ ≤ A - B / √2) (hr₀ : 0 < r₀)
+    (hA : A * (1 + r₀ ^ 2) ^ N = 1) (hζ₀ : r₀ ^ 2 / (1 + r₀ ^ 2) = 1 - w) (r θ : ℝ) (hr : 0 < r)
+    (hlt : A * (1 + r ^ 2) ^ N - B * harmPart N q (r * Complex.exp (θ * Complex.I)) < 1) :
+    r ^ 2 / (1 + r ^ 2) ≤ (1 + K * B ^ 2) * (1 - w) +
+      B / (N * A * (1 + r₀ ^ 2) ^ (N + 1)) *
+        harmPart N q (r₀ * Complex.exp (θ * Complex.I)) := by
+  rcases lt_or_ge N 2 with h2 | h2
+  · have h0 (z : ℂ) : harmPart N q z = 0 := by
+      rw [harmPart, Finset.Icc_eq_empty (by omega), Finset.sum_empty, Complex.zero_re]
+    rw [h0, mul_zero, sub_zero] at hlt
+    simp only [h0, mul_zero, add_zero]
+    refine ((sq_div_le_of_mul_pow_lt hA0 hr hr₀ hA hlt).trans_eq hζ₀).trans
+      (le_mul_of_one_le_left (by linarith) ?_)
+    exact le_add_of_nonneg_right (by positivity)
+  have := htaylor N A B r₀ (fun r ↦ harmPart N q (r * Complex.exp (θ * Complex.I)))
+    (harmPartDeriv N q θ) (harmPartDeriv2 N q θ) h2 hB hAB hr₀ hA
+    (hasDerivAt_harmPart N q θ) (hasDerivAt_harmPartDeriv N q θ)
+    (fun s hs ↦ (abs_harmPart_le hq _).trans_eq (by
+      rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
+        Real.norm_of_nonneg hs]))
+    (fun s hs ↦ abs_harmPartDeriv_le hq θ hs)
+    (fun s hs ↦ abs_harmPartDeriv2_le hq θ hs) r hr hlt
+  rw [hζ₀] at this
+  refine this.trans_eq ?_
+  ring
+
+/-- The measure of the set `{A (1 + |z|²)^N - B h < 1}`, from Taylor's formula on each ray and the
+mean value property of `h`. -/
+private theorem chordalMeasure_real_le_of_level {q : ℕ → ℂ} {A B K τ : ℝ} {E : Set ℂ}
+    (hN : N ≠ 0) (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1) (hB : 0 ≤ B) (hA0 : 0 < A)
+    (hA1 : A < 1) (hK : 0 < K)
+    (htaylor : RadialTaylorBound τ K)
     (hAB : τ ≤ A - B / √2)
     (hE : ∀ z ∈ E, A * (1 + ‖z‖ ^ 2) ^ N - B * harmPart N q z < 1) :
     chordalMeasure.real E ≤ (1 + K * B ^ 2) * (1 - A ^ (1 / (N : ℝ))) := by
@@ -470,42 +520,15 @@ private theorem chordalMeasure_real_le_of_level {q : ℕ → ℂ} {A B K τ : �
     field_simp
   set c := B / (N * A * (1 + r₀ ^ 2) ^ (N + 1))
   set H : ℝ → ℝ := fun θ ↦ harmPart N q (r₀ * Complex.exp (θ * Complex.I)) with hH
-  set Z : ℝ → ℝ := fun θ ↦ (1 + K * B ^ 2) * (1 - w) + c * H θ with hZ
+  set Z : ℝ → ℝ := fun θ ↦ (1 + K * B ^ 2) * (1 - w) + c * H θ
   have hHc : Continuous H := by
     simp only [hH, harmPart]
     fun_prop
   have hZc : Continuous Z := by fun_prop
   have hray : ∀ (r θ : ℝ), 0 < r →
       A * (1 + r ^ 2) ^ N - B * harmPart N q (r * Complex.exp (θ * Complex.I)) < 1 →
-        r ^ 2 / (1 + r ^ 2) ≤ Z θ := by
-    intro r θ hr hlt
-    rcases lt_or_ge N 2 with h2 | h2
-    · have h0 (z : ℂ) : harmPart N q z = 0 := by
-        rw [harmPart, Finset.Icc_eq_empty (by omega), Finset.sum_empty, Complex.zero_re]
-      rw [h0, mul_zero, sub_zero, ← hA] at hlt
-      have hrr : r < r₀ := by
-        have h3 := lt_of_mul_lt_mul_left hlt hA0.le
-        have h4 := lt_of_pow_lt_pow_left₀ N (by positivity) h3
-        exact lt_of_pow_lt_pow_left₀ 2 hr₀.le (by linarith)
-      have h5 : r ^ 2 / (1 + r ^ 2) ≤ r₀ ^ 2 / (1 + r₀ ^ 2) := by
-        have : r ^ 2 ≤ r₀ ^ 2 := pow_le_pow_left₀ hr.le hrr.le 2
-        rw [div_le_div_iff₀ (by positivity) (by positivity)]
-        linarith
-      simp only [hZ, hH, h0, mul_zero, add_zero]
-      refine (h5.trans_eq hζ₀).trans (le_mul_of_one_le_left (by linarith) ?_)
-      exact le_add_of_nonneg_right (by positivity)
-    have := htaylor N A B r₀ (fun r ↦ harmPart N q (r * Complex.exp (θ * Complex.I)))
-      (harmPartDeriv N q θ) (harmPartDeriv2 N q θ) h2 hB hAB hr₀ hA
-      (hasDerivAt_harmPart N q θ) (hasDerivAt_harmPartDeriv N q θ)
-      (fun s hs ↦ (abs_harmPart_le hq _).trans_eq (by
-        rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
-          Real.norm_of_nonneg hs]))
-      (fun s hs ↦ abs_harmPartDeriv_le hq θ hs)
-      (fun s hs ↦ abs_harmPartDeriv2_le hq θ hs) r hr hlt
-    rw [hζ₀] at this
-    refine this.trans_eq ?_
-    simp only [hZ, hH, c]
-    ring
+        r ^ 2 / (1 + r ^ 2) ≤ Z θ :=
+    sq_div_le_of_level hq hB hA0 hK hw1 htaylor hAB hr₀ hA hζ₀
   have hZ0 : ∀ θ, 0 ≤ Z θ := by
     intro θ
     have hcont : Continuous fun r : ℝ ↦
@@ -523,12 +546,7 @@ private theorem chordalMeasure_real_le_of_level {q : ℕ → ℂ} {A B K τ : �
     obtain ⟨r, hr, hr0⟩ := (hev.and self_mem_nhdsWithin).exists
     exact (by positivity : (0 : ℝ) ≤ r ^ 2 / (1 + r ^ 2)).trans (hray r θ hr0 hr)
   have hmean : ∫ θ in (-Real.pi)..Real.pi, Z θ =
-      2 * Real.pi * ((1 + K * B ^ 2) * (1 - w)) := by
-    rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable _ _)
-      ((hHc.const_mul c).intervalIntegrable _ _), intervalIntegral.integral_const,
-      intervalIntegral.integral_const_mul, integral_harmPart_circle, mul_zero, add_zero,
-      smul_eq_mul]
-    ring
+      2 * Real.pi * ((1 + K * B ^ 2) * (1 - w)) := integral_add_mul_harmPart N q _ c r₀
   refine (chordalMeasure_le_of_radial hZc hZ0 fun r θ hr hz ↦ hray r θ hr ?_).trans_eq ?_
   · have := hE _ hz
     rwa [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
@@ -536,18 +554,64 @@ private theorem chordalMeasure_real_le_of_level {q : ℕ → ℂ} {A B K τ : �
   · rw [hmean]
     field_simp
 
+/-- The constants `A = (t - x) / (T - x)` and `B = 2 √T √x / (T - x)` of Step 5, `x = 1 - T`,
+satisfy the assumptions of Steps 3 and 4. -/
+private theorem level_constants {t₀ t T x : ℝ} (ht0 : 0 < t₀) (ht1 : t₀ < 1) (ht : t₀ ≤ t)
+    (htT : t < T) (hT1 : T ≤ 1) (hx0 : 0 ≤ x) (hx1 : x ≤ t₀ ^ 2 / 128) (hxT : x = 1 - T) :
+    0 < (t - x) / (T - x) ∧ (t - x) / (T - x) < 1 ∧ 0 ≤ 2 * √T * √x / (T - x) ∧
+      (2 * √T * √x / (T - x)) ^ 2 ≤ 16 * x ∧
+      t₀ / 4 ≤ (t - x) / (T - x) - 2 * √T * √x / (T - x) / √2 := by
+  have ht2 : t₀ ^ 2 ≤ t₀ := by nlinarith
+  have : x ≤ t / 2 := by linarith
+  have : x ≤ 1 / 4 := by nlinarith
+  set A := (t - x) / (T - x) with hA
+  set B := 2 * √T * √x / (T - x) with hB
+  have hTx : 1 / 2 ≤ T - x := by linarith
+  have hTx0 : 0 < T - x := by linarith
+  have hA0 : 0 < A := div_pos (by linarith) hTx0
+  have hA1 : A < 1 := (div_lt_one hTx0).2 (by linarith)
+  have hB0 : 0 ≤ B := by positivity
+  have hsT : √T ≤ 1 := Real.sqrt_le_one.2 hT1
+  have hB4 : B ≤ 4 * √x := by
+    rw [hB, div_le_iff₀ hTx0]
+    nlinarith [mul_nonneg (Real.sqrt_nonneg x) (sub_nonneg.2 hsT),
+      mul_nonneg (Real.sqrt_nonneg x) (sub_nonneg.2 hTx)]
+  have h16 : B ^ 2 ≤ 16 * x := by
+    refine (pow_le_pow_left₀ hB0 hB4 2).trans_eq ?_
+    rw [mul_pow, Real.sq_sqrt hx0]
+    norm_num
+  have h1 : t₀ / 2 ≤ A := by
+    rw [hA, le_div_iff₀ hTx0]
+    nlinarith
+  have h2 : B / √2 ≤ t₀ / 4 := by
+    have h3 : √x ≤ t₀ / (8 * √2) := by
+      rw [Real.sqrt_le_left (by positivity), div_pow, mul_pow, Real.sq_sqrt zero_le_two]
+      linarith
+    rw [div_le_iff₀ (by positivity)]
+    refine hB4.trans ((mul_le_mul_of_nonneg_left h3 (by norm_num)).trans ?_)
+    have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+    refine le_of_eq ?_
+    linear_combination -2 * t₀ * hs2
+  exact ⟨hA0, hA1, hB0, h16, by linarith⟩
+
+/-- The last inequality of Step 5. -/
+private theorem one_add_mul_one_add_le {t₀ t K x : ℝ} (ht0 : 0 < t₀) (ht : t₀ ≤ t) (hK : 0 ≤ K)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ t₀ ^ 2 / 128) (ht1 : t₀ < 1) :
+    (1 + K * (16 * x)) * (1 + 4 / t * x) ≤ 1 + (48 * K + 4 / t₀) * x := by
+  have h6 : 4 / t * x ≤ 4 / t₀ * x := by gcongr
+  have h7 : 4 / t₀ * x ≤ 2 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ ht0]
+    nlinarith
+  have : 0 ≤ 4 / t₀ * x := by positivity
+  have hKx : 0 ≤ K * x := mul_nonneg hK hx0
+  refine (mul_le_mul_of_nonneg_left (add_le_add le_rfl h6) (by positivity)).trans ?_
+  nlinarith [mul_le_mul_of_nonneg_left h7 hKx]
+
 /-- Step 5 for one family with `u(0) = T`, with `K` the constant of `exists_radial_taylor`. -/
 private theorem famSuperlevel_le_of_normalForm {t₀ t K : ℝ} (hN : N ≠ 0)
     (hR : IsNormalizedFamily N R) (ht0 : 0 < t₀) (ht1 : t₀ < 1) (hK : 0 < K)
-    (htaylor : ∀ (N : ℕ) (A B r₀ : ℝ) (h h' h'' : ℝ → ℝ), 2 ≤ N → 0 ≤ B →
-      t₀ / 4 ≤ A - B / √2 → 0 < r₀ → A * (1 + r₀ ^ 2) ^ N = 1 →
-      (∀ r, HasDerivAt h (h' r) r) → (∀ r, HasDerivAt h' (h'' r) r) →
-      (∀ r, 0 ≤ r → |h r| ≤ N / √2 * r ^ 2 * √(1 + r ^ 2) ^ N) →
-      (∀ r, 0 ≤ r → |h' r| ≤ √2 * N * r * √(1 + r ^ 2) ^ N) →
-      (∀ r, 0 ≤ r → |h'' r| ≤ 2 * N * (1 + N * r ^ 2) * √(1 + r ^ 2) ^ (N - 2)) →
-      ∀ r, 0 < r → A * (1 + r ^ 2) ^ N - B * h r < 1 →
-        r ^ 2 / (1 + r ^ 2) ≤ r₀ ^ 2 / (1 + r₀ ^ 2) +
-          B * h r₀ / (N * A * (1 + r₀ ^ 2) ^ (N + 1)) + K * B ^ 2 * (r₀ ^ 2 / (1 + r₀ ^ 2)))
+    (htaylor : RadialTaylorBound (t₀ / 4) K)
     (h0 : famDensity N R 0 = famSup N R)
     (hT : max (1 - t₀ ^ 2 / 128) ((1 + t₀) / 2) ≤ famSup N R) (ht : t ∈ Icc t₀ (famSup N R)) :
     famSuperlevel N R t ≤ (1 + (48 * K + 4 / t₀) * (1 - famSup N R)) *
@@ -565,39 +629,14 @@ private theorem famSuperlevel_le_of_normalForm {t₀ t K : ℝ} (hN : N ≠ 0)
           (htT ▸ hR.density_le_famSup z)).false
     rw [famSuperlevel, he, measureReal_empty, htT, div_self hT0.ne', Real.one_rpow, sub_self,
       mul_zero]
-  have ht2 : t₀ ^ 2 ≤ t₀ := by nlinarith
-  set x := 1 - T
+  set x := 1 - T with hxT
   have hx0 : 0 ≤ x := sub_nonneg.2 hTm.2
   have hx1 : x ≤ t₀ ^ 2 / 128 := by linarith [(le_max_left _ _).trans hT]
-  have hxt : x ≤ t / 2 := by linarith [ht.1]
-  have : x ≤ 1 / 4 := by nlinarith
+  have hxt : x ≤ t / 2 := by nlinarith [ht.1]
+  obtain ⟨hA0, hA1, hB0, h16, hAB⟩ := level_constants ht0 ht1 ht.1 htT hTm.2 hx0 hx1 hxT
+  have hTx0 : 0 < T - x := by nlinarith [ht.1]
   set A := (t - x) / (T - x) with hA
   set B := 2 * √T * √x / (T - x) with hB
-  have hTx : 1 / 2 ≤ T - x := by linarith
-  have hTx0 : 0 < T - x := by linarith
-  have hA0 : 0 < A := div_pos (by linarith) hTx0
-  have hA1 : A < 1 := (div_lt_one hTx0).2 (by linarith)
-  have hB0 : 0 ≤ B := by positivity
-  have hsT : √T ≤ 1 := Real.sqrt_le_one.2 hTm.2
-  have hB4 : B ≤ 4 * √x := by
-    rw [hB, div_le_iff₀ hTx0]
-    nlinarith [mul_nonneg (Real.sqrt_nonneg x) (sub_nonneg.2 hsT),
-      mul_nonneg (Real.sqrt_nonneg x) (sub_nonneg.2 hTx)]
-  have hAB : t₀ / 4 ≤ A - B / √2 := by
-    have h1 : t₀ / 2 ≤ A := by
-      rw [hA, le_div_iff₀ hTx0]
-      nlinarith [ht.1, hTm.2]
-    have h2 : B / √2 ≤ t₀ / 4 := by
-      have h3 : √x ≤ t₀ / (8 * √2) := by
-        rw [Real.sqrt_le_left (by positivity), div_pow, mul_pow, Real.sq_sqrt zero_le_two]
-        linarith
-      rw [div_le_iff₀ (by positivity)]
-      refine hB4.trans ((mul_le_mul_of_nonneg_left h3 (by norm_num)).trans ?_)
-      have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-      refine le_of_eq ?_
-      linear_combination -2 * t₀ * hs2
-    linarith
   set E := {z | t < famDensity N R z}
   have hEh : ∀ z ∈ E, A * (1 + ‖z‖ ^ 2) ^ N - B * harmPart N q z < 1 := by
     intro z hz
@@ -611,10 +650,6 @@ private theorem famSuperlevel_le_of_normalForm {t₀ t K : ℝ} (hN : N ≠ 0)
     rw [h2, div_lt_one hTx0]
     linarith
   have hbound := chordalMeasure_real_le_of_level hN hq hB0 hA0 hA1 hK htaylor hAB hEh
-  have h16 : B ^ 2 ≤ 16 * x := by
-    refine (pow_le_pow_left₀ hB0 hB4 2).trans_eq ?_
-    rw [mul_pow, Real.sq_sqrt hx0]
-    norm_num
   have h5 := one_sub_div_rpow_le N htpos htT.le hx0 hxt
   have hζ : 0 ≤ 1 - A ^ (1 / (N : ℝ)) :=
     sub_nonneg.2 (Real.rpow_le_one hA0.le hA1.le (by positivity))
@@ -623,17 +658,7 @@ private theorem famSuperlevel_le_of_normalForm {t₀ t K : ℝ} (hN : N ≠ 0)
   refine hbound.trans ((mul_le_mul (by gcongr : 1 + K * B ^ 2 ≤ 1 + K * (16 * x)) h5 hζ
     (by positivity)).trans ?_)
   rw [← mul_assoc]
-  refine mul_le_mul_of_nonneg_right ?_ hζ'
-  have h6 : 4 / t * x ≤ 4 / t₀ * x := by
-    gcongr
-    exact ht.1
-  have h7 : 4 / t₀ * x ≤ 2 := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ ht0]
-    nlinarith
-  have : 0 ≤ 4 / t₀ * x := by positivity
-  have hKx : 0 ≤ K * x := by positivity
-  refine (mul_le_mul_of_nonneg_left (add_le_add le_rfl h6) (by positivity)).trans ?_
-  nlinarith [mul_le_mul_of_nonneg_left h7 hKx]
+  exact mul_le_mul_of_nonneg_right (one_add_mul_one_add_le ht0 ht.1 hK.le hx0 hx1 ht1) hζ'
 
 /-- **Lemma 2.1**, for normalized families. The constants do not depend on `N`. -/
 theorem exists_famSuperlevel_le {t₀ : ℝ} (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1) :

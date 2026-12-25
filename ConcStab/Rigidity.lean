@@ -5,7 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import ConcStab.Isoperimetry
 public import ConcStab.Asymmetry
 import ConcStab.Rigidity.LevelSets
 
@@ -31,13 +30,6 @@ namespace ConcStab
 
 variable {N : ℕ} {P : ℂ[X]}
 
-private lemma famSup_single (N : ℕ) (P : ℂ[X]) : famSup N ![P] = supDensity N P := by
-  rw [famSup, supDensity, famDensity_single]
-
-private lemma famSuperlevel_single (N : ℕ) (P : ℂ[X]) : famSuperlevel N ![P] = superlevel N P := by
-  funext t
-  rw [famSuperlevel, superlevel, famDensity_single]
-
 /-- For one polynomial, `N ≥ 1`, the function `u` is not constant: `T > 1 / (N + 1)`. -/
 theorem inv_lt_supDensity (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) :
     1 / (N + 1 : ℝ) < supDensity N P := by
@@ -50,11 +42,6 @@ theorem inv_lt_supDensity (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm
     exact this.trans hle
   have hint := hR.integral_density
   rw [famDensity_single] at hint
-  have hopen : chordalMeasure.IsOpenPosMeasure :=
-    Measure.AbsolutelyContinuous.isOpenPosMeasure (μ := volume)
-      (withDensity_absolutelyContinuous' (by fun_prop) (Eventually.of_forall fun w ↦ by
-        rw [Ne, ENNReal.ofReal_eq_zero, not_le]
-        positivity))
   have hc : Continuous fun z ↦ 1 / (N + 1 : ℝ) - density N P z :=
     continuous_const.sub (continuous_density N P)
   have hi : Integrable (fun z ↦ 1 / (N + 1 : ℝ) - density N P z) chordalMeasure :=
@@ -310,7 +297,7 @@ theorem norm_sq_eq_of_superlevel_eq (hP : P.natDegree < N) {t₁ t₂ : ℝ} (h0
     ∀ z, density N P z ∈ Ioo t₁ t₂ →
       ‖(1 + ‖z‖ ^ 2 : ℝ) * (P.derivative.eval z / P.eval z) - N * conj z‖ ^ 2 =
         N ^ 2 * (density N P z ^ (-(1 / (N : ℝ))) - 1) :=
-  fun _ hz ↦ norm_sq_eq_of_superlevel_eq_aux h0 (hz.1.trans hz.2) heq hP hz
+  fun _ hz ↦ norm_sq_eq_of_superlevel_eqOn h0 (hz.1.trans hz.2) heq hP hz
 
 /-- The coefficient of `z^N` of a rotated polynomial. -/
 private lemma coeff_rotatePolynomial_top {a b w : ℂ} (ha : a = w * -conj b) (hP : P.natDegree ≤ N) :

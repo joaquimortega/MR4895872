@@ -206,11 +206,6 @@ private theorem sum_sq_mul_sq_choose_le (hN : 2 ≤ N) {y : ℝ} (hy : 0 ≤ y) 
 private theorem sqrt_pow_sq {x : ℝ} (hx : 0 ≤ x) (m : ℕ) : (√x ^ m) ^ 2 = x ^ m := by
   rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt hx]
 
-/-- For `N < 2` there are no terms. -/
-private theorem Icc_two_eq_empty (hN : ¬ 2 ≤ N) : Finset.Icc 2 N = ∅ :=
-  Finset.Icc_eq_empty (by omega)
-
-
 /-- The first radial derivative. -/
 theorem hasDerivAt_harmPart (N : ℕ) (q : ℕ → ℂ) (θ r : ℝ) :
     HasDerivAt (fun r : ℝ ↦ harmPart N q (r * Complex.exp (θ * Complex.I)))
@@ -252,7 +247,7 @@ theorem abs_harmPart_le (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1) (z 
     |harmPart N q z| ≤ N / √2 * ‖z‖ ^ 2 * √(1 + ‖z‖ ^ 2) ^ N := by
   by_cases hN : 2 ≤ N
   swap
-  · rw [harmPart, Icc_two_eq_empty hN, Finset.sum_empty, Complex.zero_re, abs_zero]
+  · rw [harmPart, Finset.Icc_eq_empty hN, Finset.sum_empty, Complex.zero_re, abs_zero]
     positivity
   refine abs_re_sum_le hq _ (fun n ↦ √(N.choose n) * ‖z‖ ^ n) (fun n _ ↦ ?_) (by positivity) ?_
   · rw [norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
@@ -267,7 +262,7 @@ theorem abs_harmPartDeriv_le (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 1
     (hr : 0 ≤ r) : |harmPartDeriv N q θ r| ≤ √2 * N * r * √(1 + r ^ 2) ^ N := by
   by_cases hN : 2 ≤ N
   swap
-  · rw [harmPartDeriv, Icc_two_eq_empty hN, Finset.sum_empty, Complex.zero_re, abs_zero]
+  · rw [harmPartDeriv, Finset.Icc_eq_empty hN, Finset.sum_empty, Complex.zero_re, abs_zero]
     positivity
   refine abs_re_sum_le hq _ (fun n ↦ √(N.choose n) * n * r ^ (n - 1)) (fun n _ ↦ ?_)
     (by positivity) ?_
@@ -289,7 +284,7 @@ theorem abs_harmPartDeriv2_le (hq : ∑ n ∈ Finset.Icc 2 N, ‖q n‖ ^ 2 ≤ 
     |harmPartDeriv2 N q θ r| ≤ 2 * N * (1 + N * r ^ 2) * √(1 + r ^ 2) ^ (N - 2) := by
   by_cases hN : 2 ≤ N
   swap
-  · rw [harmPartDeriv2, Icc_two_eq_empty hN, Finset.sum_empty, Complex.zero_re, abs_zero]
+  · rw [harmPartDeriv2, Finset.Icc_eq_empty hN, Finset.sum_empty, Complex.zero_re, abs_zero]
     positivity
   refine abs_re_sum_le hq _ (fun n ↦ √(N.choose n) * (n * (n - 1)) * r ^ (n - 2)) (fun n hn ↦ ?_)
     (by positivity) ?_

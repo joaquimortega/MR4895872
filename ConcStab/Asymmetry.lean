@@ -147,53 +147,13 @@ theorem IsNormalizedFamily.abs_density_sub_le (hR : IsNormalizedFamily N R)
   rwa [abs_of_nonneg (div_nonneg hV0 hx0.le)]
 
 /-- The closed disc `{chordalDist z w ≤ √σ}`, of measure `σ`. -/
-private def discAt (σ : ℝ) (z : ℂ) : Set ℂ := {w | chordalDist z w ≤ √σ}
-
-/-- The discs `discAt σ z` are measurable. -/
-private theorem measurableSet_discAt (σ : ℝ) (z : ℂ) : MeasurableSet (discAt σ z) :=
-  measurableSet_le (continuous_chordalDist.comp
-    (continuous_const.prodMk continuous_id)).measurable measurable_const
-
-/-- The disc `discAt σ z` has measure `σ`. -/
-private theorem chordalMeasure_discAt {σ : ℝ} (h0 : 0 ≤ σ) (h1 : σ ≤ 1) (z : ℂ) :
-    chordalMeasure (discAt σ z) = ENNReal.ofReal σ := by
-  have h : discAt σ z = {w | chordalDist w z ≤ √σ} := by
-    simp only [discAt, chordalDist_comm z]
-  rw [h, chordalMeasure_setOf_chordalDist_le z (Real.sqrt_nonneg _) (Real.sqrt_le_one.2 h1),
-    Real.sq_sqrt h0]
+private abbrev discAt (σ : ℝ) (z : ℂ) : Set ℂ := {w | chordalDist z w ≤ √σ}
 
 /-- The disc `Ω*` is `discAt σ 0`. -/
 private theorem centredDisc_eq_discAt {σ : ℝ} (h0 : 0 ≤ σ) : centredDisc σ = discAt σ 0 := by
   ext w
   rw [centredDisc, discAt, mem_ofPred_eq, mem_ofPred_eq, chordalDist_comm,
     Real.le_sqrt (chordalDist_nonneg _ _) h0]
-
-/-- The asymmetry is at most the distance to each disc of the same measure. -/
-private theorem asymmetry_le_discAt (Ω : Set ℂ) (z : ℂ) :
-    asymmetry Ω ≤ setDist chordalMeasure Ω (discAt (chordalMeasure.real Ω) z) := by
-  set σ := chordalMeasure.real Ω with hσ
-  have h0 : 0 ≤ σ := measureReal_nonneg
-  have h1 : σ ≤ 1 := measureReal_le_one
-  have hdisc : chordalDisc z (√σ / √Real.pi) = discAt σ z := by
-    ext w
-    simp only [chordalDisc, discAt, mem_ofPred_eq]
-    exact div_le_div_iff_of_pos_right (Real.sqrt_pos.2 Real.pi_pos)
-  refine csInf_le ⟨0, ?_⟩ ⟨z, √σ / √Real.pi, ?_, by rw [hdisc]⟩
-  · rintro x ⟨w, r, -, rfl⟩
-    exact div_nonneg (add_nonneg measureReal_nonneg measureReal_nonneg) measureReal_nonneg
-  · rw [hdisc, chordalMeasure_discAt h0 h1, hσ, ofReal_measureReal]
-
-/-- `𝒜_m(Ω) ≤ 2`. -/
-private theorem asymmetry_le_two (Ω : Set ℂ) : asymmetry Ω ≤ 2 := by
-  refine (asymmetry_le_discAt Ω 0).trans ?_
-  set σ := chordalMeasure.real Ω with hσ
-  have h1 : chordalMeasure.real (Ω \ discAt σ 0) ≤ σ := measureReal_mono sdiff_subset
-  have h2 : chordalMeasure.real (discAt σ 0 \ Ω) ≤ σ := by
-    refine (measureReal_mono sdiff_subset).trans_eq ?_
-    rw [measureReal_def, chordalMeasure_discAt (σ := σ) measureReal_nonneg measureReal_le_one,
-      ENNReal.toReal_ofReal (show 0 ≤ σ from measureReal_nonneg)]
-  rw [setDist, ← hσ]
-  exact div_le_of_le_mul₀ (show 0 ≤ σ from measureReal_nonneg) zero_le_two (by linarith)
 
 /-- The circle `{(1 + |w|²)^(-1/2) = c}` is a null set. -/
 private theorem ae_inv_sqrt_one_add_ne (c : ℝ) :
@@ -238,7 +198,6 @@ private theorem tendsto_chordalDist_natCast (w : ℂ) :
 
 /-- The asymmetry is at most the distance to the disc of centre `∞`. -/
 private theorem asymmetry_le_disc_infty {Ω E : Set ℂ} (hΩ : MeasurableSet Ω)
-    (hσ : 0 < chordalMeasure.real Ω)
     (hE : E = {w | (√(1 + ‖w‖ ^ 2))⁻¹ ≤ √(chordalMeasure.real Ω)}) :
     asymmetry Ω ≤ setDist chordalMeasure Ω E := by
   set σ := chordalMeasure.real Ω
@@ -249,10 +208,10 @@ private theorem asymmetry_le_disc_infty {Ω E : Set ℂ} (hΩ : MeasurableSet Ω
     filter_upwards [ae_inv_sqrt_one_add_ne (√σ)] with w hw
     rcases hw.lt_or_gt with h | h
     · filter_upwards [(tendsto_chordalDist_natCast w).eventually_lt_const h] with n hn
-      simp only [discAt, hE, mem_ofPred_eq, h.le, iff_true]
+      simp only [hE, mem_ofPred_eq, h.le, iff_true]
       exact hn.le
     · filter_upwards [(tendsto_chordalDist_natCast w).eventually_const_lt h] with n hn
-      simp only [discAt, hE, mem_ofPred_eq, h.not_ge, iff_false, not_le]
+      simp only [hE, mem_ofPred_eq, h.not_ge, iff_false, not_le]
       exact hn
   have hlim (A : ℕ → Set ℂ) (B : Set ℂ) (hA : ∀ n, MeasurableSet (A n)) (hB : MeasurableSet B)
       (h : ∀ᵐ w ∂chordalMeasure, ∀ᶠ n in atTop, w ∈ A n ↔ w ∈ B) :
@@ -260,13 +219,13 @@ private theorem asymmetry_le_disc_infty {Ω E : Set ℂ} (hΩ : MeasurableSet Ω
     (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
       (tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop hB hA h)
   have h1 := hlim (fun n ↦ Ω \ discAt σ n) (Ω \ E)
-    (fun n ↦ hΩ.diff (measurableSet_discAt _ _)) (hΩ.diff hEm)
+    (fun n ↦ hΩ.diff (measurableSet_setOf_chordalDist_le _ _)) (hΩ.diff hEm)
     (hmem.mono fun w hw ↦ hw.mono fun n hn ↦ by simp only [Set.mem_sdiff, hn])
   have h2 := hlim (fun n ↦ discAt σ n \ Ω) (E \ Ω)
-    (fun n ↦ (measurableSet_discAt _ _).diff hΩ) (hEm.diff hΩ)
+    (fun n ↦ (measurableSet_setOf_chordalDist_le _ _).diff hΩ) (hEm.diff hΩ)
     (hmem.mono fun w hw ↦ hw.mono fun n hn ↦ by simp only [Set.mem_sdiff, hn])
   have h3 := (h1.add h2).div_const σ
-  exact ge_of_tendsto' h3 fun n ↦ asymmetry_le_discAt Ω n
+  exact ge_of_tendsto' h3 fun n ↦ asymmetry_le_setDist Ω n
 
 /-- Two rotated sets have the same distance. -/
 private theorem setDist_preimage {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) {Ω D E : Set ℂ}
@@ -291,17 +250,11 @@ theorem asymmetry_le_of_rotation {Ω : Set ℂ} (hΩ : MeasurableSet Ω)
     {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
     asymmetry Ω ≤ setDist chordalMeasure (chordalRotation a b ⁻¹' Ω)
       (centredDisc (chordalMeasure.real Ω)) := by
-  set σ := chordalMeasure.real Ω with hσ
+  set σ := chordalMeasure.real Ω
   have h0 : 0 ≤ σ := measureReal_nonneg
   have hmp := measurePreserving_chordalRotation h
   have hpre : chordalMeasure.real (chordalRotation a b ⁻¹' Ω) = σ :=
     congrArg ENNReal.toReal (hmp.measure_preimage hΩ.nullMeasurableSet)
-  rcases h0.eq_or_lt with hz | hpos
-  · have : asymmetry Ω ≤ 0 := by
-      refine (asymmetry_le_discAt Ω 0).trans_eq ?_
-      rw [setDist, ← hσ, ← hz, div_zero]
-    refine this.trans (div_nonneg (add_nonneg measureReal_nonneg measureReal_nonneg)
-      measureReal_nonneg)
   rw [centredDisc_eq_discAt h0]
   rcases eq_or_ne a 0 with rfl | ha
   · set E : Set ℂ := {w | (√(1 + ‖w‖ ^ 2))⁻¹ ≤ √σ} with hE
@@ -326,22 +279,22 @@ theorem asymmetry_le_of_rotation {Ω : Set ℂ} (hΩ : MeasurableSet Ω)
         norm_num
       simp only [discAt, hE, mem_preimage, mem_ofPred_eq, he]
     rw [setDist_preimage h hΩ hEm hD]
-    exact asymmetry_le_disc_infty hΩ hpos hE
+    exact asymmetry_le_disc_infty hΩ hE
   · set c := chordalRotation a b 0
     have hD : discAt σ 0 =ᵐ[chordalMeasure] chordalRotation a b ⁻¹' discAt σ c := by
       refine Filter.eventuallyEqSet_iff.2 ((ae_ne_pole_chordalRotation h).mono fun z hz ↦ ?_)
       have h0' : -conj b * 0 + conj a ≠ 0 := by simpa using ha
       simp only [discAt, mem_preimage, mem_ofPred_eq, c,
         chordalDist_chordalRotation h h0' hz]
-    rw [setDist_preimage h hΩ (measurableSet_discAt _ _) hD]
-    exact asymmetry_le_discAt Ω c
+    rw [setDist_preimage h hΩ (measurableSet_setOf_chordalDist_le _ _) hD]
+    exact asymmetry_le_setDist Ω c
 
 /-- `𝒜_m(Ω) ≤ 1 / m(Ω)`. -/
 theorem asymmetry_le_inv (Ω : Set ℂ) :
     asymmetry Ω ≤ (chordalMeasure.real Ω)⁻¹ := by
-  refine (asymmetry_le_discAt Ω 0).trans ?_
+  refine (asymmetry_le_setDist Ω 0).trans ?_
   set D := discAt (chordalMeasure.real Ω) 0
-  have hDm : MeasurableSet D := measurableSet_discAt _ _
+  have hDm : MeasurableSet D := measurableSet_setOf_chordalDist_le _ _
   have h1 : chordalMeasure.real (Ω \ D) + chordalMeasure.real (D \ Ω) ≤ 1 := by
     calc _ ≤ chordalMeasure.real Dᶜ + chordalMeasure.real D :=
           add_le_add (measureReal_mono (sdiff_subset_compl _ _)) (measureReal_mono sdiff_subset)
@@ -383,6 +336,44 @@ private theorem measureReal_lt_density_one (hN : N ≠ 0) {κ : ℝ} (hκ : κ �
     chordalMeasure.real {z | κ < density N 1 z} = 1 - κ ^ (1 / (N : ℝ)) :=
   superlevel_one hN hκ
 
+/-- The width of the ring in the variable `chordalDist z 0 ^ 2`. -/
+private theorem one_sub_mul_rpow_sub_le {σ y p : ℝ} (hσ : σ ∈ Ioo (0 : ℝ) 1) (hy0 : 0 ≤ y)
+    (hy : y ≤ 3 / 4) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    (1 - σ) * ((1 + y) ^ p - (1 - y) ^ p) ∈ Icc 0 (5 * (p * y)) := by
+  have h1y : 0 < 1 - y := by linarith
+  have h1 : (1 + y) ^ p ≤ 1 + p * y :=
+    rpow_one_add_le_one_add_mul_self (by linarith) hp0 hp1
+  have h2 : 1 - 4 * (p * y) ≤ (1 - y) ^ p := by
+    have h3 : ((1 - y)⁻¹) ^ p ≤ 1 + 4 * (p * y) := by
+      have h4 : (1 - y)⁻¹ ≤ 1 + 4 * y := by
+        rw [inv_le_iff_one_le_mul₀ h1y]
+        nlinarith
+      refine (Real.rpow_le_rpow (by positivity) h4 hp0).trans ?_
+      refine (rpow_one_add_le_one_add_mul_self (by linarith) hp0 hp1).trans_eq (by ring)
+    rw [Real.inv_rpow h1y.le, inv_le_iff_one_le_mul₀ (Real.rpow_pos_of_pos h1y _)] at h3
+    have : 0 ≤ p * y := mul_nonneg hp0 hy0
+    have h5 : (1 - y) ^ p ≤ 1 := Real.rpow_le_one h1y.le (by linarith) hp0
+    nlinarith [mul_le_mul_of_nonneg_left h5 (by positivity : 0 ≤ 4 * (p * y))]
+  have h7 : 0 ≤ (1 + y) ^ p - (1 - y) ^ p :=
+    sub_nonneg.2 (Real.rpow_le_rpow h1y.le (by linarith) hp0)
+  refine ⟨mul_nonneg (by linarith [hσ.2]) h7, ?_⟩
+  exact (mul_le_of_le_one_left h7 (by linarith [hσ.1])).trans (by linarith)
+
+/-- `chordalDist z 0 ^ 2` is uniformly distributed: the measure of a ring is at most its width. -/
+private theorem chordalMeasure_sq_chordalDist_mem_Icc_le (lo hi : ℝ) :
+    chordalMeasure {z : ℂ | chordalDist z 0 ^ 2 ∈ Icc lo hi} ≤ ENNReal.ofReal (hi - lo) := by
+  have h := lintegral_comp_chordalDist_sq (φ := (Icc lo hi).indicator 1)
+    (measurable_one.indicator measurableSet_Icc) 0
+  have hmeas : MeasurableSet {z : ℂ | chordalDist z 0 ^ 2 ∈ Icc lo hi} :=
+    (((continuous_chordalDist.comp (continuous_id.prodMk continuous_const)).pow 2).measurable)
+      measurableSet_Icc
+  have h2 (z : ℂ) : (Icc lo hi).indicator (1 : ℝ → ℝ≥0∞) (chordalDist z 0 ^ 2) =
+      {z : ℂ | chordalDist z 0 ^ 2 ∈ Icc lo hi}.indicator 1 z := rfl
+  simp only [h2] at h
+  rw [lintegral_indicator_one hmeas] at h
+  rw [h, lintegral_indicator_one measurableSet_Icc, ← Real.volume_Icc]
+  exact Measure.restrict_apply_le _ _
+
 /-- The measure of the ring `{b (1 - y) ≤ u₀ ≤ b (1 + y)}`, `b = (1 - σ)^N`. -/
 private theorem measureReal_ring_le (hN : N ≠ 0) {σ y : ℝ} (hσ : σ ∈ Ioo (0 : ℝ) 1)
     (hy0 : 0 ≤ y) (hy : y ≤ 3 / 4) :
@@ -412,47 +403,14 @@ private theorem measureReal_ring_le (hN : N ≠ 0) {σ y : ℝ} (hσ : σ ∈ Io
     rw [hroot _ (by linarith), hr] at h1
     rw [hroot _ (by linarith), hr] at h2
     exact ⟨by simp only [lo]; linarith, by simp only [hi]; linarith⟩
-  have hdiff : hi - lo ≤ 5 * y / N := by
-    have h1 : (1 + y) ^ p ≤ 1 + p * y :=
-      rpow_one_add_le_one_add_mul_self (by linarith) hp0 hp1
-    have h2 : 1 - 4 * (p * y) ≤ (1 - y) ^ p := by
-      have h1y : 0 < 1 - y := by linarith
-      have h3 : ((1 - y)⁻¹) ^ p ≤ 1 + 4 * (p * y) := by
-        have h4 : (1 - y)⁻¹ ≤ 1 + 4 * y := by
-          rw [inv_le_iff_one_le_mul₀ h1y]
-          nlinarith
-        refine (Real.rpow_le_rpow (by positivity) h4 hp0).trans ?_
-        refine (rpow_one_add_le_one_add_mul_self (by linarith) hp0 hp1).trans_eq (by ring)
-      rw [Real.inv_rpow h1y.le, inv_le_iff_one_le_mul₀ (Real.rpow_pos_of_pos h1y _)] at h3
-      have : 0 ≤ p * y := mul_nonneg hp0 hy0
-      have h5 : (1 - y) ^ p ≤ 1 := Real.rpow_le_one h1y.le (by linarith) hp0
-      nlinarith [mul_le_mul_of_nonneg_left h5 (by positivity : 0 ≤ 4 * (p * y))]
-    have h6 : 5 * y / N = 5 * (p * y) := by rw [hp]; ring
-    have h7 : 0 ≤ (1 + y) ^ p - (1 - y) ^ p :=
-      sub_nonneg.2 (Real.rpow_le_rpow (by linarith) (by linarith) hp0)
-    have h8 : hi - lo = (1 - σ) * ((1 + y) ^ p - (1 - y) ^ p) := by simp only [hi, lo]; ring
-    rw [h6, h8]
-    exact (mul_le_of_le_one_left h7 (by linarith [hσ.1])).trans (by linarith)
-  have hm : chordalMeasure {z : ℂ | chordalDist z 0 ^ 2 ∈ Icc lo hi} ≤
-      ENNReal.ofReal (hi - lo) := by
-    have h := lintegral_comp_chordalDist_sq (φ := (Icc lo hi).indicator 1)
-      (measurable_one.indicator measurableSet_Icc) 0
-    have hmeas : MeasurableSet {z : ℂ | chordalDist z 0 ^ 2 ∈ Icc lo hi} :=
-      (((continuous_chordalDist.comp (continuous_id.prodMk continuous_const)).pow 2).measurable)
-        measurableSet_Icc
-    have h2 (z : ℂ) : (Icc lo hi).indicator (1 : ℝ → ℝ≥0∞) (chordalDist z 0 ^ 2) =
-        {z : ℂ | chordalDist z 0 ^ 2 ∈ Icc lo hi}.indicator 1 z := rfl
-    simp only [h2] at h
-    rw [lintegral_indicator_one hmeas] at h
-    rw [h, lintegral_indicator_one measurableSet_Icc, ← Real.volume_Icc]
-    exact Measure.restrict_apply_le _ _
-  refine (measureReal_mono hsub).trans (le_trans ?_ hdiff)
-  have h0 : 0 ≤ hi - lo := by
-    have h8 : hi - lo = (1 - σ) * ((1 + y) ^ p - (1 - y) ^ p) := by simp only [hi, lo]; ring
-    rw [h8]
-    exact mul_nonneg hb.le
-      (sub_nonneg.2 (Real.rpow_le_rpow (by linarith) (by linarith) hp0))
-  exact ENNReal.toReal_le_of_le_ofReal h0 hm
+  have h := one_sub_mul_rpow_sub_le hσ hy0 hy hp0 hp1
+  have h8 : (1 - σ) * ((1 + y) ^ p - (1 - y) ^ p) = hi - lo := by simp only [hi, lo]; ring
+  rw [h8] at h
+  refine (measureReal_mono hsub).trans (le_trans
+    (ENNReal.toReal_le_of_le_ofReal h.1 (chordalMeasure_sq_chordalDist_mem_Icc_le _ _))
+    (h.2.trans_eq ?_))
+  rw [hp]
+  ring
 
 /-- The distribution function of `u` takes every value `σ ∈ (0, 1)`. -/
 private theorem exists_measureReal_eq (hR : IsNormalizedFamily N R)
@@ -531,7 +489,77 @@ private theorem sq_le_of_sublevel {s sb ε η T t : ℝ} (hsb : 0 < sb) (hs0 : 0
   refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
   nlinarith [mul_le_mul_of_nonneg_left hη hη0]
 
-/-- Step 1, (36'): the superlevel set of measure `σ` is close to the disc `{u₀ ≥ (1 - σ)^N}`. -/
+/-- The level `t` of the superlevel set of measure `σ` is at least `f₋(√b)`. -/
+private theorem sub_le_level (hN : N ≠ 0) {σ ε T t : ℝ} (hσ : σ ∈ Ioo (0 : ℝ) 1)
+    (hT2 : 1 / 2 ≤ T) (hεsb : 1000 * ε ≤ √((1 - σ) ^ N))
+    (hu : ∀ z, T * √(density N 1 z) ^ 2 - 2 * ε * √(density N 1 z) - ε ^ 2 ≤ famDensity N R z)
+    (ht : chordalMeasure.real {z | t < famDensity N R z} = σ) :
+    T * √((1 - σ) ^ N) ^ 2 - 2 * ε * √((1 - σ) ^ N) - ε ^ 2 ≤ t := by
+  have h1σ : 0 < 1 - σ := by linarith [hσ.2]
+  set sb := √((1 - σ) ^ N)
+  have hsb : 0 < sb := Real.sqrt_pos.2 (pow_pos h1σ N)
+  have hsb2 : sb ^ 2 = (1 - σ) ^ N := Real.sq_sqrt (pow_pos h1σ N).le
+  have hsb1 : sb ^ 2 < 1 := hsb2.trans_lt (pow_lt_one₀ h1σ.le (by linarith [hσ.1]) hN)
+  by_contra hlt
+  have hev : ∀ᶠ s in 𝓝[<] sb, t < T * s ^ 2 - 2 * ε * s - ε ^ 2 :=
+    ((by fun_prop : Continuous fun s : ℝ ↦ T * s ^ 2 - 2 * ε * s - ε ^ 2).continuousAt
+      |>.eventually_const_lt (not_le.1 hlt)).filter_mono nhdsWithin_le_nhds
+  obtain ⟨s, hs, hs1, hs2⟩ := (hev.and (Ioo_mem_nhdsLT (half_lt_self hsb))).exists
+  have hs0 : 0 ≤ s := by linarith
+  have hsub : {z | s ^ 2 < density N 1 z} ⊆ {z | t < famDensity N R z} := by
+    intro z (hz : s ^ 2 < density N 1 z)
+    have h1 : s < √(density N 1 z) := Real.lt_sqrt_of_sq_lt hz
+    have h2 : 0 ≤ T * (√(density N 1 z) + s) - 2 * ε := by
+      nlinarith [mul_le_mul hT2 (show sb / 2 ≤ √(density N 1 z) + s by linarith)
+        (by positivity) (by linarith : (0 : ℝ) ≤ T)]
+    exact hs.trans_le (le_trans (by nlinarith [mul_nonneg (sub_nonneg.2 h1.le) h2]) (hu z))
+  have hm := (measureReal_mono (μ := chordalMeasure) hsub).trans_eq ht
+  have hs3 : s ^ 2 < sb ^ 2 := pow_lt_pow_left₀ hs2 hs0 two_ne_zero
+  rw [measureReal_lt_density_one hN ⟨sq_nonneg s, (hs3.trans hsb1).le⟩] at hm
+  have hroot : (sb ^ 2) ^ (1 / (N : ℝ)) = 1 - σ := by
+    rw [hsb2, one_div, Real.pow_rpow_inv_natCast h1σ.le hN]
+  have := Real.rpow_lt_rpow (sq_nonneg s) hs3
+    (show (0 : ℝ) < 1 / N from one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)))
+  linarith
+
+/-- The level `t` of the superlevel set of measure `σ` is at most `f₊(√b)`. -/
+private theorem level_le_add (hN : N ≠ 0) {σ ε T t : ℝ} (hσ : σ ∈ Ioo (0 : ℝ) 1)
+    (hε0 : 0 ≤ ε) (hT0 : 0 ≤ T)
+    (hu : ∀ z, famDensity N R z ≤ T * √(density N 1 z) ^ 2 + 2 * ε * √(density N 1 z) + ε ^ 2)
+    (ht : chordalMeasure.real {z | t < famDensity N R z} = σ) :
+    t ≤ T * √((1 - σ) ^ N) ^ 2 + 2 * ε * √((1 - σ) ^ N) + ε ^ 2 := by
+  have h1σ : 0 < 1 - σ := by linarith [hσ.2]
+  set sb := √((1 - σ) ^ N)
+  have hsb : 0 < sb := Real.sqrt_pos.2 (pow_pos h1σ N)
+  have hsb2 : sb ^ 2 = (1 - σ) ^ N := Real.sq_sqrt (pow_pos h1σ N).le
+  have hsb1 : sb < 1 := by
+    nlinarith [pow_lt_one₀ (n := N) h1σ.le (by linarith [hσ.1]) hN]
+  by_contra hlt
+  have hev : ∀ᶠ s in 𝓝[>] sb, T * s ^ 2 + 2 * ε * s + ε ^ 2 < t :=
+    ((by fun_prop : Continuous fun s : ℝ ↦ T * s ^ 2 + 2 * ε * s + ε ^ 2).continuousAt
+      |>.eventually_lt_const (not_le.1 hlt)).filter_mono nhdsWithin_le_nhds
+  obtain ⟨s, hs, hs1, hs2⟩ := (hev.and (Ioo_mem_nhdsGT hsb1)).exists
+  have hs0 : 0 ≤ s := by linarith
+  have hsub : {z | t < famDensity N R z} ⊆ {z | s ^ 2 < density N 1 z} := by
+    intro z (hz : t < famDensity N R z)
+    have h1 : s < √(density N 1 z) := by
+      by_contra h2
+      have h3 := not_lt.1 h2
+      have h4 : famDensity N R z ≤ T * s ^ 2 + 2 * ε * s + ε ^ 2 := by
+        refine (hu z).trans ?_
+        gcongr
+      exact (hz.trans_le (h4.trans hs.le)).false
+    exact (Real.lt_sqrt hs0).1 h1
+  have hm := ht.symm.trans_le (measureReal_mono (μ := chordalMeasure) hsub)
+  have hs3 : sb ^ 2 < s ^ 2 := pow_lt_pow_left₀ hs1 hsb.le two_ne_zero
+  rw [measureReal_lt_density_one hN ⟨sq_nonneg s, pow_le_one₀ hs0 hs2.le⟩] at hm
+  have hroot : (sb ^ 2) ^ (1 / (N : ℝ)) = 1 - σ := by
+    rw [hsb2, one_div, Real.pow_rpow_inv_natCast h1σ.le hN]
+  have := Real.rpow_lt_rpow (sq_nonneg sb) hs3
+    (show (0 : ℝ) < 1 / N from one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)))
+  linarith
+
+/-- Step 1, (34): the superlevel set of measure `σ` is close to the disc `{u₀ ≥ (1 - σ)^N}`. -/
 private theorem exists_superlevel_near_disc (hN : N ≠ 0) (hR : IsNormalizedFamily N R)
     (h0 : famDensity N R 0 = famSup N R) (hT : 1 / (N + 1 : ℝ) < famSup N R)
     {σ η : ℝ} (hσ : σ ∈ Ioo (0 : ℝ) 1) (hη : η ≤ 1 / 1000)
@@ -542,7 +570,7 @@ private theorem exists_superlevel_near_disc (hN : N ≠ 0) (hR : IsNormalizedFam
   obtain ⟨t, ht⟩ := exists_measureReal_eq hR hT hσ
   have hTm := hR.famSup_mem
   have h1σ : 0 < 1 - σ := by linarith [hσ.2]
-  set b := (1 - σ) ^ N with hb
+  set b := (1 - σ) ^ N
   set sb := √b
   set T := famSup N R
   set ε := √(1 - T)
@@ -550,7 +578,6 @@ private theorem exists_superlevel_near_disc (hN : N ≠ 0) (hR : IsNormalizedFam
   have hb1 : b < 1 := pow_lt_one₀ h1σ.le (by linarith [hσ.1]) hN
   have hsb : 0 < sb := Real.sqrt_pos.2 hb0
   have hsb2 : sb ^ 2 = b := Real.sq_sqrt hb0.le
-  have hsb1 : sb < 1 := by nlinarith
   have hε0 : 0 ≤ ε := Real.sqrt_nonneg _
   have hη0 : 0 ≤ η := nonneg_of_mul_nonneg_left (hε0.trans hε) hsb
   have hεsb : 1000 * ε ≤ sb := by nlinarith [mul_le_mul_of_nonneg_right hη hsb.le]
@@ -563,52 +590,10 @@ private theorem exists_superlevel_near_disc (hN : N ≠ 0) (hR : IsNormalizedFam
     rw [← Real.sq_sqrt (density_nonneg N 1 z), Real.sqrt_sq (Real.sqrt_nonneg _),
       show famSup N R = T from rfl, ← hε2, Real.sqrt_sq hε0] at h
     exact ⟨by linarith [h.1], by linarith [h.2]⟩
-  have hroot : (sb ^ 2) ^ (1 / (N : ℝ)) = 1 - σ := by
-    rw [hsb2, hb, one_div, Real.pow_rpow_inv_natCast h1σ.le hN]
-  have hlow : T * sb ^ 2 - 2 * ε * sb - ε ^ 2 ≤ t := by
-    by_contra hlt
-    have hev : ∀ᶠ s in 𝓝[<] sb, t < T * s ^ 2 - 2 * ε * s - ε ^ 2 :=
-      ((by fun_prop : Continuous fun s : ℝ ↦ T * s ^ 2 - 2 * ε * s - ε ^ 2).continuousAt
-        |>.eventually_const_lt (not_le.1 hlt)).filter_mono nhdsWithin_le_nhds
-    obtain ⟨s, hs, hs1, hs2⟩ := (hev.and (Ioo_mem_nhdsLT (half_lt_self hsb))).exists
-    have hs0 : 0 ≤ s := by linarith
-    have hsub : {z | s ^ 2 < density N 1 z} ⊆ {z | t < famDensity N R z} := by
-      intro z (hz : s ^ 2 < density N 1 z)
-      have h1 : s < √(density N 1 z) := Real.lt_sqrt_of_sq_lt hz
-      have h2 : 0 ≤ T * (√(density N 1 z) + s) - 2 * ε := by
-        nlinarith [mul_le_mul hT2 (show sb / 2 ≤ √(density N 1 z) + s by linarith)
-          (by positivity) (by linarith : (0 : ℝ) ≤ T)]
-      exact hs.trans_le (le_trans (by
-        nlinarith [mul_nonneg (sub_nonneg.2 h1.le) h2]) (hu z).1)
-    have hm := (measureReal_mono (μ := chordalMeasure) hsub).trans_eq ht
-    have hs3 : s ^ 2 < sb ^ 2 := pow_lt_pow_left₀ hs2 hs0 two_ne_zero
-    rw [measureReal_lt_density_one hN ⟨sq_nonneg s, by linarith⟩] at hm
-    have := Real.rpow_lt_rpow (sq_nonneg s) hs3
-      (show (0 : ℝ) < 1 / N from one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)))
-    linarith
-  have hup : t ≤ T * sb ^ 2 + 2 * ε * sb + ε ^ 2 := by
-    by_contra hlt
-    have hev : ∀ᶠ s in 𝓝[>] sb, T * s ^ 2 + 2 * ε * s + ε ^ 2 < t :=
-      ((by fun_prop : Continuous fun s : ℝ ↦ T * s ^ 2 + 2 * ε * s + ε ^ 2).continuousAt
-        |>.eventually_lt_const (not_le.1 hlt)).filter_mono nhdsWithin_le_nhds
-    obtain ⟨s, hs, hs1, hs2⟩ := (hev.and (Ioo_mem_nhdsGT hsb1)).exists
-    have hs0 : 0 ≤ s := by linarith
-    have hsub : {z | t < famDensity N R z} ⊆ {z | s ^ 2 < density N 1 z} := by
-      intro z (hz : t < famDensity N R z)
-      have h1 : s < √(density N 1 z) := by
-        by_contra h2
-        have h3 := not_lt.1 h2
-        have h4 : famDensity N R z ≤ T * s ^ 2 + 2 * ε * s + ε ^ 2 := by
-          refine (hu z).2.trans ?_
-          gcongr
-        exact (hz.trans_le (h4.trans hs.le)).false
-      exact (Real.lt_sqrt hs0).1 h1
-    have hm := ht.symm.trans_le (measureReal_mono (μ := chordalMeasure) hsub)
-    have hs3 : sb ^ 2 < s ^ 2 := pow_lt_pow_left₀ hs1 hsb.le two_ne_zero
-    rw [measureReal_lt_density_one hN ⟨sq_nonneg s, pow_le_one₀ hs0 hs2.le⟩] at hm
-    have := Real.rpow_lt_rpow (sq_nonneg sb) hs3
-      (show (0 : ℝ) < 1 / N from one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)))
-    linarith
+  have hlow : T * sb ^ 2 - 2 * ε * sb - ε ^ 2 ≤ t :=
+    sub_le_level hN hσ hT2 hεsb (fun z ↦ (hu z).1) ht
+  have hup : t ≤ T * sb ^ 2 + 2 * ε * sb + ε ^ 2 :=
+    level_le_add hN hσ hε0 hTm.1.le (fun z ↦ (hu z).2) ht
   refine ⟨t, ht, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
   all_goals
     have hs2 : √(density N 1 z) ^ 2 = density N 1 z := Real.sq_sqrt (density_nonneg N 1 z)
@@ -676,6 +661,95 @@ private theorem le_density_sub (hR : IsNormalizedFamily N R)
   have h10 : 0 ≤ η * s ^ 2 := mul_nonneg hη0 (sq_nonneg _)
   linarith
 
+/-- Two sets of the same measure have differences of the same measure. -/
+private theorem measureReal_sdiff_comm {A Ω : Set ℂ} (hA : MeasurableSet A) (hΩ : MeasurableSet Ω)
+    (h : chordalMeasure.real A = chordalMeasure.real Ω) :
+    chordalMeasure.real (Ω \ A) = chordalMeasure.real (A \ Ω) := by
+  have h1 := measureReal_inter_add_sdiff (μ := chordalMeasure) (s := A) hΩ
+  have h2 := measureReal_inter_add_sdiff (μ := chordalMeasure) (s := Ω) hA
+  rw [inter_comm] at h2
+  linarith
+
+/-- The mean of `u z - u w` over `(A \ Ω) × (Ω \ A)`, for sets of the same measure. -/
+private theorem integral_prod_sdiff_sub {A Ω : Set ℂ} (hA : MeasurableSet A)
+    (hΩ : MeasurableSet Ω) (h : chordalMeasure.real A = chordalMeasure.real Ω) {u : ℂ → ℝ}
+    (hu : Integrable u chordalMeasure) :
+    ∫ p, u p.1 - u p.2 ∂(chordalMeasure.restrict (A \ Ω)).prod (chordalMeasure.restrict (Ω \ A)) =
+      chordalMeasure.real (A \ Ω) *
+        ((∫ z in A, u z ∂chordalMeasure) - ∫ z in Ω, u z ∂chordalMeasure) := by
+  have h1 := integral_inter_add_sdiff (μ := chordalMeasure) (s := A) hΩ hu.integrableOn
+  have h2 := integral_inter_add_sdiff (μ := chordalMeasure) (s := Ω) hA hu.integrableOn
+  rw [inter_comm] at h2
+  rw [integral_sub (hu.restrict.comp_fst _) (hu.restrict.comp_snd _), integral_fun_fst,
+    integral_fun_snd, measureReal_restrict_apply_univ, measureReal_restrict_apply_univ,
+    measureReal_sdiff_comm hA hΩ h, smul_eq_mul, smul_eq_mul, ← mul_sub]
+  congr 1
+  linarith
+
+/-- Pairs `(z, w)` with `u₀ z ≥ b (1 - 13 η)`, `u₀ w ≤ b (1 + 13 η)` and `u₀ w ≥ (1 - λ) u₀ z`
+have `w` in a ring around the circle `u₀ = b = (1 - σ)^N`. -/
+private theorem measureReal_prod_compl_le (hN : N ≠ 0) {σ η lam : ℝ} {X Y : Set ℂ}
+    (hσ : σ ∈ Ioo (0 : ℝ) 1) (hX : MeasurableSet X) (hY : MeasurableSet Y) (hη0 : 0 ≤ η)
+    (hlam : 64 * η ≤ lam) (hlam0 : 0 < lam) (hlam1 : lam < 1 / 4)
+    (hXu : ∀ z ∈ X, (1 - σ) ^ N * (1 - 13 * η) ≤ density N 1 z)
+    (hYu : ∀ z ∈ Y, density N 1 z ≤ (1 - σ) ^ N * (1 + 13 * η)) :
+    ((chordalMeasure.restrict X).prod (chordalMeasure.restrict Y)).real
+        {p | density N 1 p.2 < (1 - lam) * density N 1 p.1}ᶜ ≤
+      chordalMeasure.real X * (5 * (lam + 13 * η) / N) := by
+  set b := (1 - σ) ^ N
+  have hb0 : 0 < b := pow_pos (by linarith [hσ.2]) N
+  set ν := (chordalMeasure.restrict X).prod (chordalMeasure.restrict Y)
+  set y := lam + 13 * η
+  set ring := {z | b * (1 - y) ≤ density N 1 z ∧ density N 1 z ≤ b * (1 + y)}
+  have hmem : ∀ᵐ p ∂ν, p.1 ∈ X ∧ p.2 ∈ Y := by
+    rw [show ν = (chordalMeasure.prod chordalMeasure).restrict (X ×ˢ Y) from
+      Measure.prod_restrict _ _]
+    exact ae_restrict_mem (hX.prod hY)
+  have h1 : ν.real {p | density N 1 p.2 < (1 - lam) * density N 1 p.1}ᶜ ≤
+      ν.real (univ ×ˢ ring) := by
+    refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+    refine hmem.mono fun p hp
+      (hpB : p ∈ {p : ℂ × ℂ | density N 1 p.2 < (1 - lam) * density N 1 p.1}ᶜ) ↦ ?_
+    refine ⟨mem_univ _, ?_, (hYu _ hp.2).trans
+      (mul_le_mul_of_nonneg_left (by linarith) hb0.le)⟩
+    have h2 : (1 - lam) * density N 1 p.1 ≤ density N 1 p.2 := not_lt.1 hpB
+    refine le_trans ?_ h2
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left (hXu _ hp.1) (by linarith))
+    nlinarith [mul_nonneg hb0.le (mul_nonneg hη0 hlam0.le)]
+  refine h1.trans ?_
+  rw [measureReal_prod_prod, measureReal_restrict_apply_univ]
+  refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
+  refine le_trans (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.restrict_apply_le _ _)) ?_
+  exact measureReal_ring_le hN hσ (by positivity) (by linarith)
+
+/-- Markov's inequality: the pairs `(z, w)` with `u₀ w < (1 - λ) u₀ z` are few if the mean of
+`u z - u w` is small. -/
+private theorem measureReal_prod_far_le (hR : IsNormalizedFamily N R)
+    (h0 : famDensity N R 0 = famSup N R) {b η lam : ℝ} {X Y : Set ℂ} (hX : MeasurableSet X)
+    (hY : MeasurableSet Y) (hb0 : 0 < b) (hε : √(1 - famSup N R) ≤ η * √b) (hlam : 64 * η ≤ lam)
+    (hlam0 : 0 < lam) (hlam1 : lam < 1 / 4) (hXu : ∀ z ∈ X, b * (1 - 13 * η) ≤ density N 1 z)
+    (hle : ∀ z ∈ X, ∀ w ∈ Y, famDensity N R w ≤ famDensity N R z)
+    (hint : Integrable (famDensity N R) chordalMeasure) :
+    ((chordalMeasure.restrict X).prod (chordalMeasure.restrict Y)).real
+        {p | density N 1 p.2 < (1 - lam) * density N 1 p.1} ≤
+      (∫ p, famDensity N R p.1 - famDensity N R p.2
+          ∂(chordalMeasure.restrict X).prod (chordalMeasure.restrict Y)) / (lam * b / 8) := by
+  set ν := (chordalMeasure.restrict X).prod (chordalMeasure.restrict Y)
+  have hmem : ∀ᵐ p ∂ν, p.1 ∈ X ∧ p.2 ∈ Y := by
+    rw [show ν = (chordalMeasure.prod chordalMeasure).restrict (X ×ˢ Y) from
+      Measure.prod_restrict _ _]
+    exact ae_restrict_mem (hX.prod hY)
+  have hF0 : 0 ≤ᵐ[ν] fun p ↦ famDensity N R p.1 - famDensity N R p.2 :=
+    hmem.mono fun p hp ↦ sub_nonneg.2 (hle _ hp.1 _ hp.2)
+  have hFint : Integrable (fun p : ℂ × ℂ ↦ famDensity N R p.1 - famDensity N R p.2) ν :=
+    (hint.restrict.comp_fst _).sub (hint.restrict.comp_snd _)
+  have h1 := mul_meas_ge_le_integral_of_nonneg hF0 hFint (lam * b / 8)
+  rw [le_div_iff₀ (by positivity), mul_comm]
+  refine le_trans (mul_le_mul_of_nonneg_left ?_ (by positivity)) h1
+  refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+  refine hmem.mono fun p hp (hpB : density N 1 p.2 < (1 - lam) * density N 1 p.1) ↦ ?_
+  exact le_density_sub hR h0 hb0 hε hlam hlam0 hlam1 (hXu _ hp.1) hpB
+
 /-- Steps 2 and 3: the measure of `A \ Ω`, by the product coupling of `A \ Ω` and `Ω \ A`. -/
 private theorem measureReal_sdiff_le (hN : N ≠ 0) (hR : IsNormalizedFamily N R)
     (h0 : famDensity N R 0 = famSup N R) {σ η lam d t : ℝ} {Ω : Set ℂ} (hΩ : MeasurableSet Ω)
@@ -699,64 +773,27 @@ private theorem measureReal_sdiff_le (hN : N ≠ 0) (hR : IsNormalizedFamily N R
   have hη0 : 0 ≤ η := nonneg_of_mul_nonneg_left (hε0.trans hε) (Real.sqrt_pos.2 hb0)
   have hAm : MeasurableSet A :=
     measurableSet_lt measurable_const (continuous_famDensity N R).measurable
-  have hint : Integrable u chordalMeasure := by
-    refine Integrable.of_bound (continuous_famDensity N R).aestronglyMeasurable 1
-      (ae_of_all _ fun z ↦ ?_)
-    rw [Real.norm_of_nonneg (famDensity_nonneg N R z)]
-    exact hR.density_le_one z
+  have hint : Integrable u chordalMeasure := integrable_famDensity hR.natDegree_le
   set M := chordalMeasure.real (A \ Ω)
-  have hMY : chordalMeasure.real (Ω \ A) = M := by
-    have h1 := measureReal_inter_add_sdiff (μ := chordalMeasure) (s := A) hΩ
-    have h2 := measureReal_inter_add_sdiff (μ := chordalMeasure) (s := Ω) hAm
-    rw [inter_comm] at h2
-    linarith
+  have hAΩ : chordalMeasure.real A = chordalMeasure.real Ω := ht.trans hΩσ.symm
+  have hMY : chordalMeasure.real (Ω \ A) = M := measureReal_sdiff_comm hAm hΩ hAΩ
   have hM0 : 0 ≤ M := measureReal_nonneg
   set ν := (chordalMeasure.restrict (A \ Ω)).prod (chordalMeasure.restrict (Ω \ A))
   have hνX : (chordalMeasure.restrict (A \ Ω)).real univ = M := by
     rw [measureReal_restrict_apply_univ]
   have hνY : (chordalMeasure.restrict (Ω \ A)).real univ = M := by
     rw [measureReal_restrict_apply_univ, hMY]
-  have hmem : ∀ᵐ p ∂ν, p.1 ∈ A \ Ω ∧ p.2 ∈ Ω \ A := by
-    rw [show ν = (chordalMeasure.prod chordalMeasure).restrict ((A \ Ω) ×ˢ (Ω \ A)) from
-      Measure.prod_restrict _ _]
-    exact ae_restrict_mem ((hAm.diff hΩ).prod (hΩ.diff hAm))
-  have hF0 : 0 ≤ᵐ[ν] fun p ↦ u p.1 - u p.2 :=
-    hmem.mono fun p hp ↦ sub_nonneg.2 ((not_lt.1 hp.2.2).trans (le_of_lt hp.1.1))
-  have hFint : Integrable (fun p : ℂ × ℂ ↦ u p.1 - u p.2) ν :=
-    (hint.restrict.comp_fst _).sub (hint.restrict.comp_snd _)
-  have hF : ∫ p, u p.1 - u p.2 ∂ν ≤ M * d := by
-    have h1 := integral_inter_add_sdiff (μ := chordalMeasure) (s := A) hΩ hint.integrableOn
-    have h2 := integral_inter_add_sdiff (μ := chordalMeasure) (s := Ω) hAm hint.integrableOn
-    rw [inter_comm] at h2
-    rw [integral_sub (hint.restrict.comp_fst _) (hint.restrict.comp_snd _), integral_fun_fst,
-      integral_fun_snd, hνX, hνY, smul_eq_mul, smul_eq_mul, ← mul_sub]
-    exact mul_le_mul_of_nonneg_left (by linarith) hM0
+  have hF : ∫ p, u p.1 - u p.2 ∂ν ≤ M * d :=
+    (integral_prod_sdiff_sub hAm hΩ hAΩ hint).trans_le (mul_le_mul_of_nonneg_left hd hM0)
   set B := {p : ℂ × ℂ | density N 1 p.2 < (1 - lam) * density N 1 p.1}
-  have hB : ν.real B ≤ M * d / (lam * b / 8) := by
-    have h1 := mul_meas_ge_le_integral_of_nonneg hF0 hFint (lam * b / 8)
-    rw [le_div_iff₀ (by positivity), mul_comm]
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ (by positivity)) (h1.trans hF)
-    refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
-    refine hmem.mono fun p hp (hpB : density N 1 p.2 < (1 - lam) * density N 1 p.1) ↦ ?_
-    change lam * b / 8 ≤ u p.1 - u p.2
-    exact le_density_sub hR h0 hb0 hε hlam hlam0 hlam1 (hA _ hp.1.1) hpB
+  have hB : ν.real B ≤ M * d / (lam * b / 8) :=
+    (measureReal_prod_far_le hR h0 (hAm.diff hΩ) (hΩ.diff hAm) hb0 hε hlam hlam0 hlam1
+      (fun z hz ↦ hA z hz.1) (fun z hz w hw ↦ (not_lt.1 hw.2).trans (le_of_lt hz.1)) hint).trans
+      (div_le_div_of_nonneg_right hF (by positivity))
   set y := lam + 13 * η
-  have hBc : ν.real Bᶜ ≤ M * (5 * y / N) := by
-    set ring := {z | b * (1 - y) ≤ density N 1 z ∧ density N 1 z ≤ b * (1 + y)}
-    have h1 : ν.real Bᶜ ≤ ν.real (univ ×ˢ ring) := by
-      refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
-      refine hmem.mono fun p hp (hpB : p ∈ Bᶜ) ↦ ?_
-      refine ⟨mem_univ _, ?_, (hAc _ (not_lt.1 hp.2.2)).trans
-        (mul_le_mul_of_nonneg_left (by linarith) hb0.le)⟩
-      have h2 : (1 - lam) * density N 1 p.1 ≤ density N 1 p.2 := not_lt.1 hpB
-      refine le_trans ?_ h2
-      refine le_trans ?_ (mul_le_mul_of_nonneg_left (hA _ hp.1.1) (by linarith))
-      nlinarith [mul_nonneg hb0.le (mul_nonneg hη0 hlam0.le)]
-    refine h1.trans ?_
-    rw [measureReal_prod_prod, hνX]
-    refine mul_le_mul_of_nonneg_left ?_ hM0
-    refine le_trans (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.restrict_apply_le _ _)) ?_
-    exact measureReal_ring_le hN hσ (by positivity) (by linarith)
+  have hBc : ν.real Bᶜ ≤ M * (5 * y / N) :=
+    measureReal_prod_compl_le hN hσ (hAm.diff hΩ) (hΩ.diff hAm) hη0 hlam hlam0 hlam1
+      (fun z hz ↦ hA z hz.1) fun z hz ↦ hAc z (not_lt.1 hz.2)
   have hMM : M * M ≤ M * (8 * d / (lam * b) + 10 * lam / N) := by
     have h1 : ν.real univ = M * M := by
       rw [← univ_prod_univ, measureReal_prod_prod, hνX, hνY]
@@ -793,7 +830,7 @@ private theorem measureReal_symmDiff_disc_le (hN : N ≠ 0) (hR : IsNormalizedFa
     measurableSet_lt measurable_const (continuous_famDensity N R).measurable
   have hDm : MeasurableSet D := by
     simp only [D, centredDisc_eq_discAt hσ.1.le]
-    exact measurableSet_discAt _ _
+    exact measurableSet_setOf_chordalDist_le _ _
   have h1σ : 0 < 1 - σ := by linarith [hσ.2]
   have hη0 : 0 ≤ η := nonneg_of_mul_nonneg_left ((Real.sqrt_nonneg _).trans hε)
     (Real.sqrt_pos.2 (pow_pos h1σ N))
@@ -816,11 +853,8 @@ private theorem measureReal_symmDiff_disc_le (hN : N ≠ 0) (hR : IsNormalizedFa
       linarith
     · refine ⟨le_trans (mul_le_of_le_one_right (pow_nonneg h1σ.le _) (by linarith))
         ((hD z).1 hzD), hAc z (not_lt.1 hz)⟩
-  have hAΩ : chordalMeasure.real (Ω \ A) = chordalMeasure.real (A \ Ω) := by
-    have h1 := measureReal_inter_add_sdiff (μ := chordalMeasure) (s := A) hΩ
-    have h2 := measureReal_inter_add_sdiff (μ := chordalMeasure) (s := Ω) hAm
-    rw [inter_comm] at h2
-    linarith
+  have hAΩ : chordalMeasure.real (Ω \ A) = chordalMeasure.real (A \ Ω) :=
+    measureReal_sdiff_comm hAm hΩ (ht.trans hΩσ.symm)
   have htri (X Y Z : Set ℂ) :
       chordalMeasure.real (X \ Z) ≤ chordalMeasure.real (X \ Y) + chordalMeasure.real (Y \ Z) :=
     (measureReal_mono (sdiff_triangle X Y Z)).trans (measureReal_union_le _ _)
@@ -860,6 +894,77 @@ private theorem le_zero_of_forall_le_div {X c M : ℝ}
   refine ge_of_tendsto hlim ?_
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 4 by norm_num)] with lam hl
   exact h lam hl
+
+/-- Step 4 with `ε² = 1 - T = η² (1 - σ)^N` and a deficit `δ`. -/
+private theorem measureReal_symmDiff_disc_le_of_deficit (hN : N ≠ 0) (hR : IsNormalizedFamily N R)
+    (h0 : famDensity N R 0 = famSup N R) (hT : 1 / (N + 1 : ℝ) < famSup N R)
+    {σ η lam δ : ℝ} {Ω : Set ℂ} (hΩ : MeasurableSet Ω) (hσ : σ ∈ Ioo (0 : ℝ) 1)
+    (hΩσ : chordalMeasure.real Ω = σ) (hη0 : 0 ≤ η) (hη : η ≤ 1 / 1000)
+    (hε : √(1 - famSup N R) ≤ η * √((1 - σ) ^ N)) (hlam : 64 * η ≤ lam) (hlam0 : 0 < lam)
+    (hlam1 : lam < 1 / 4) (hδ : 0 ≤ δ)
+    (hd : ∀ A : Set ℂ, MeasurableSet A → chordalMeasure.real A = σ →
+      (∫ z in A, famDensity N R z ∂chordalMeasure) -
+        ∫ z in Ω, famDensity N R z ∂chordalMeasure ≤ δ / (N + 1)) :
+    chordalMeasure.real (Ω \ centredDisc σ) + chordalMeasure.real (centredDisc σ \ Ω) ≤
+      (16 * δ / (lam * (1 - σ) ^ N) + 40 * lam + 130 * η) / (N + 1) := by
+  have h := measureReal_symmDiff_disc_le hN hR h0 hT hΩ hσ hΩσ hη hε hlam hlam0 hlam1
+    (by positivity) hd
+  have hNN : (N : ℝ) + 1 ≤ 2 * N := by
+    have : (1 : ℝ) ≤ N := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN
+    linarith
+  have hinv (x : ℝ) (hx : 0 ≤ x) : x / N ≤ 2 * x / (N + 1) := by
+    rw [div_le_div_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)) (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_left hNN hx]
+  refine h.trans ?_
+  have h1 := hinv (20 * lam) (by positivity)
+  have h2 := hinv (65 * η) (by positivity)
+  have h3 : 16 * (δ / (N + 1)) / (lam * (1 - σ) ^ N) =
+      16 * δ / (lam * (1 - σ) ^ N) / (N + 1) := by ring
+  rw [h3, add_div, add_div]
+  exact add_le_add (add_le_add le_rfl (h1.trans_eq (by ring))) (h2.trans_eq (by ring))
+
+/-- `η = √(1 - T) / √b ≤ √C₁ √K √δ / √b`, if `1 - T ≤ C₁ K δ`. -/
+private theorem sqrt_div_le {x C₁ K δ q : ℝ} (hq : 0 < q) (hC₁ : 0 ≤ C₁) (hK : 0 ≤ K)
+    (h : x ≤ C₁ * K * δ) : √x / q ≤ √C₁ * (√K / q * √δ) := by
+  have h1 : √x ≤ √C₁ * √K * √δ := (Real.sqrt_le_sqrt h).trans_eq (by
+    rw [Real.sqrt_mul (mul_nonneg hC₁ hK), Real.sqrt_mul hC₁])
+  rw [div_le_iff₀ hq]
+  refine h1.trans_eq ?_
+  field_simp
+
+/-- The choice `λ = C r √δ` in the bound of Step 4, `C = 64 c + 1`. -/
+private theorem le_of_forall_lam {X M b δ K e η c C r : ℝ} (hM : 0 < M) (hb : 0 < b)
+    (he0 : 0 ≤ e) (he : e ^ 2 = δ) (hK1 : 1 ≤ K) (hr : 0 < r) (hrK : r ≤ K) (hrb : 1 ≤ r * b)
+    (hc : 0 ≤ c) (hC : C = 64 * c + 1) (hη0 : 0 ≤ η) (hη : η ≤ c * (r * e))
+    (hsm : C * (K * e) ≤ 1 / 4000)
+    (key : ∀ lam, 64 * η ≤ lam → 0 < lam → lam < 1 / 4 →
+      X ≤ (16 * δ / (lam * b) + 40 * lam + 130 * η) / M) :
+    X ≤ (16 + 170 * C) * (K * e) / M := by
+  have hC1 : 1 ≤ C := by linarith
+  have hKe : r * e ≤ K * e := mul_le_mul_of_nonneg_right hrK he0
+  rcases he0.eq_or_lt with he' | he'
+  · have hη' : η = 0 := le_antisymm (by simpa [← he'] using hη) hη0
+    have hδ : δ = 0 := by rw [← he, ← he', zero_pow two_ne_zero]
+    rw [← he', mul_zero, mul_zero, zero_div]
+    refine le_zero_of_forall_le_div (c := 40) (M := M) fun lam hl ↦ ?_
+    have h := key lam (by rw [hη']; linarith [hl.1]) hl.1 hl.2
+    simpa only [hδ, hη', mul_zero, zero_div, zero_add, add_zero] using h
+  set lam := C * (r * e) with hlam
+  have hl0 : 0 < lam := by positivity
+  have hlK : lam ≤ C * (K * e) := mul_le_mul_of_nonneg_left hKe (by positivity)
+  have h64 : 64 * η ≤ lam := by
+    have : 64 * η ≤ 64 * c * (r * e) := by rw [mul_assoc]; gcongr
+    exact this.trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
+  refine (key lam h64 hl0 (by linarith)).trans (div_le_div_of_nonneg_right ?_ hM.le)
+  have h1 : 16 * δ / (lam * b) ≤ 16 * (K * e) := by
+    have h2 : 16 * δ / (lam * b) = 16 * e / (C * (r * b)) := by
+      rw [hlam, ← he]
+      field_simp
+    rw [h2]
+    refine (div_le_self (by positivity) (one_le_mul_of_one_le_of_one_le hC1 hrb)).trans ?_
+    exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_left he0 hK1) (by norm_num)
+  have : η ≤ C * (K * e) := hη.trans (mul_le_mul (by linarith) hKe (by positivity) (by positivity))
+  linarith
 
 /-- Proposition 1.1 when `K √δ` is small, `K = (1 - σ)^(-(N+1))`. -/
 private theorem setDist_le_of_small (hN : N ≠ 0) (hR : IsNormalizedFamily N R)
@@ -902,12 +1007,7 @@ private theorem setDist_le_of_small (hN : N ≠ 0) (hR : IsNormalizedFamily N R)
     nlinarith [mul_le_mul_of_nonneg_left hkq hk0.le]
   set η := √(1 - famSup N R) / q with hη
   have hη0 : 0 ≤ η := by positivity
-  have hηe : η ≤ √C₁ * (k / q * e) := by
-    have h1 : √(1 - famSup N R) ≤ √C₁ * k * e := (Real.sqrt_le_sqrt hT).trans_eq (by
-      rw [Real.sqrt_mul (by positivity), Real.sqrt_mul hC₁.le])
-    rw [hη, div_le_iff₀ hq0]
-    refine h1.trans_eq ?_
-    field_simp
+  have hηe : η ≤ √C₁ * (k / q * e) := sqrt_div_le hq0 hC₁.le (by positivity) hT
   have hKe : k / q * e ≤ K * e := mul_le_mul_of_nonneg_right hqk he0
   have hsm : C₃ * (K * e) ≤ 1 / 4000 := by
     rw [lt_div_iff₀ (by positivity)] at hsmall
@@ -920,48 +1020,41 @@ private theorem setDist_le_of_small (hN : N ≠ 0) (hR : IsNormalizedFamily N R)
   have hT' : 1 / (N + 1 : ℝ) < famSup N R := one_div_lt_of_sqrt_le hN
     (hεη.trans ((mul_le_mul hη1 (Real.sqrt_le_one.2 (pow_le_one₀ h1σ.le h1σ')) hq0.le
       (by norm_num)).trans_eq (mul_one _)))
-  have key (lam : ℝ) (h64 : 64 * η ≤ lam) (hl0 : 0 < lam) (hl1 : lam < 1 / 4) :
-      chordalMeasure.real (Ω \ centredDisc σ) + chordalMeasure.real (centredDisc σ \ Ω) ≤
-        (16 * δ / (lam * b) + 40 * lam + 130 * η) / (N + 1) := by
-    have h := measureReal_symmDiff_disc_le hN hR h0 hT' hΩ hσ hΩσ hη1 hεη h64 hl0 hl1
-      (by positivity) hd
-    have hNN : (N : ℝ) + 1 ≤ 2 * N := by
-      have : (1 : ℝ) ≤ N := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN
-      linarith
-    have hinv (x : ℝ) (hx : 0 ≤ x) : x / N ≤ 2 * x / (N + 1) := by
-      rw [div_le_div_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)) (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left hNN hx]
-    refine h.trans ?_
-    have h1 := hinv (20 * lam) (by positivity)
-    have h2 := hinv (65 * η) (by positivity)
-    have h3 : 16 * (δ / (N + 1)) / (lam * b) = 16 * δ / (lam * b) / (N + 1) := by ring
-    rw [h3, add_div, add_div]
-    exact add_le_add (add_le_add le_rfl (h1.trans_eq (by ring))) (h2.trans_eq (by ring))
-  rcases hδ.eq_or_lt with hδ0 | hδ0
-  · have he : e = 0 := by simp [e, ← hδ0]
-    have hη' : η = 0 := le_antisymm (by simpa [he] using hηe) hη0
-    rw [he, mul_zero, mul_zero, zero_div]
-    refine le_zero_of_forall_le_div (c := 40) (M := N + 1) fun lam hl ↦ ?_
-    have h := key lam (by rw [hη']; linarith [hl.1]) hl.1 hl.2
-    simpa only [← hδ0, hη', mul_zero, zero_div, zero_add, add_zero] using h
-  have he : 0 < e := Real.sqrt_pos.2 hδ0
-  set lam := C₃ * (k / q * e) with hlam
-  have hl0 : 0 < lam := by positivity
-  have hlK : lam ≤ C₃ * (K * e) := mul_le_mul_of_nonneg_left hKe (by positivity)
-  have h64 : 64 * η ≤ lam := by
-    have : 64 * η ≤ 64 * √C₁ * (k / q * e) := by rw [mul_assoc]; gcongr
-    exact this.trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
-  refine (key lam h64 hl0 (by linarith)).trans
-    (div_le_div_of_nonneg_right ?_ (by positivity))
-  have h1 : 16 * δ / (lam * b) ≤ 16 * (K * e) := by
-    have h2 : 16 * δ / (lam * b) = 16 * e / (C₃ * (k * q)) := by
-      rw [hlam, ← he2, ← hq2]
-      field_simp
-    rw [h2]
-    refine (div_le_self (by positivity) (one_le_mul_of_one_le_of_one_le hC30 hkq)).trans ?_
-    exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_left he0 hK1) (by norm_num)
-  have : η ≤ C₃ * (K * e) := hηe.trans (mul_le_mul hsCC hKe (by positivity) (by positivity))
-  linarith
+  have hrb : 1 ≤ k / q * b := by
+    rw [← hq2, div_mul_eq_mul_div, sq, ← mul_assoc, mul_div_cancel_right₀ _ hq0.ne']
+    exact hkq
+  exact le_of_forall_lam (M := N + 1) (b := b) (δ := δ) (c := √C₁) (r := k / q) (by positivity)
+    hb0 he0 he2 hK1 (div_pos hk0 hq0) hqk hrb hsC.le hC₃ hη0 hηe hsm fun lam h64 hl0 hl1 ↦
+      measureReal_symmDiff_disc_le_of_deficit hN hR h0 hT' hΩ hσ hΩσ hη0 hη1 hεη h64 hl0 hl1
+        hδ hd
+
+/-- Among the sets of measure `σ`, the integral of `u` exceeds the one over `Ω` by at most
+`δ / (N + 1)`, where `δ` is the deficit of `Ω`. -/
+private theorem setIntegral_sub_le_famDeficit (hR : IsNormalizedFamily N R) {σ : ℝ}
+    (hσ : σ ∈ Ioo (0 : ℝ) 1) {Ω : Set ℂ} (hΩσ : chordalMeasure.real Ω = σ)
+    (hpos : 0 < chordalMeasure Ω) {A : Set ℂ} (hA : chordalMeasure.real A = σ) :
+    (∫ z in A, famDensity N R z ∂chordalMeasure) -
+      ∫ z in Ω, famDensity N R z ∂chordalMeasure ≤ famDeficit N R Ω / (N + 1) := by
+  have h1σ : 0 < 1 - σ := by linarith [hσ.2]
+  have hδ := hR.famDeficit_nonneg hpos
+  have hden : 0 < 1 - (1 - σ) ^ (N + 1) :=
+    sub_pos.2 (pow_lt_one₀ h1σ.le (by linarith [hσ.1]) (Nat.succ_ne_zero _))
+  have hΩint : ∫ z in Ω, famDensity N R z ∂chordalMeasure =
+      (1 - (1 - σ) ^ (N + 1)) * (1 - famDeficit N R Ω) / (N + 1) := by
+    rw [famDeficit, hΩσ]
+    field_simp
+    ring
+  have hApos : 0 < chordalMeasure A := by
+    refine pos_iff_ne_zero.2 fun h ↦ hσ.1.ne ?_
+    rw [← hA, measureReal_def, h, ENNReal.toReal_zero]
+  have h := hR.famDeficit_nonneg hApos
+  rw [famDeficit, hA, sub_nonneg, div_le_one hden, mul_comm] at h
+  rw [← le_div_iff₀ (by positivity)] at h
+  rw [hΩint]
+  refine (sub_le_sub_right h _).trans ?_
+  rw [← sub_div]
+  refine div_le_div_of_nonneg_right ?_ (by positivity)
+  nlinarith [mul_nonneg (pow_nonneg h1σ.le (N + 1)) hδ]
 
 /-- Proposition 1.1 if the supremum of `u` is attained at `0`. -/
 private theorem exists_setDist_le : ∃ C > 0, ∀ (N k : ℕ) (R : Fin k → ℂ[X]) (Ω : Set ℂ),
@@ -979,7 +1072,7 @@ private theorem exists_setDist_le : ∃ C > 0, ∀ (N k : ℕ) (R : Fin k → �
     have := (ENNReal.toReal_lt_toReal (measure_ne_top chordalMeasure Ω) ENNReal.one_ne_top).2 hlt1
     simpa [hσdef, measureReal_def] using this
   have h1σ : 0 < 1 - σ := by linarith [hσ.2]
-  set δ := famDeficit N R Ω with hδdef
+  set δ := famDeficit N R Ω
   have hδ : 0 ≤ δ := hR.famDeficit_nonneg hpos
   set K := ((1 - σ) ^ (N + 1))⁻¹
   have hK0 : 0 < K := inv_pos.2 (pow_pos h1σ _)
@@ -1000,29 +1093,9 @@ private theorem exists_setDist_le : ∃ C > 0, ∀ (N k : ℕ) (R : Fin k → �
       rw [div_le_iff₀ (by positivity)] at hbig
       linarith
     exact h1.trans (le_mul_of_one_le_right (by positivity) hF1)
-  have hden : 0 < 1 - (1 - σ) ^ (N + 1) :=
-    sub_pos.2 (pow_lt_one₀ h1σ.le (by linarith [hσ.1]) (Nat.succ_ne_zero _))
-  have hΩint : ∫ z in Ω, famDensity N R z ∂chordalMeasure =
-      (1 - (1 - σ) ^ (N + 1)) * (1 - δ) / (N + 1) := by
-    rw [hδdef, famDeficit, ← hσdef]
-    field_simp
-    ring
-  have hd (A : Set ℂ) (_ : MeasurableSet A) (hA : chordalMeasure.real A = σ) :
-      (∫ z in A, famDensity N R z ∂chordalMeasure) -
-        ∫ z in Ω, famDensity N R z ∂chordalMeasure ≤ δ / (N + 1) := by
-    have hApos : 0 < chordalMeasure A := by
-      refine pos_iff_ne_zero.2 fun h ↦ hσ.1.ne ?_
-      rw [← hA, measureReal_def, h, ENNReal.toReal_zero]
-    have h := hR.famDeficit_nonneg hApos
-    rw [famDeficit, hA, sub_nonneg, div_le_one hden, mul_comm] at h
-    rw [← le_div_iff₀ (by positivity)] at h
-    rw [hΩint]
-    refine (sub_le_sub_right h _).trans ?_
-    rw [← sub_div]
-    refine div_le_div_of_nonneg_right ?_ (by positivity)
-    nlinarith [mul_nonneg (pow_nonneg h1σ.le (N + 1)) hδ]
   have h := setDist_le_of_small hN hR h0 hΩ hσ rfl hδ hC₁ hC₃
-    (hstab N k R Ω hN hR hpos hlt1) hsmall hd
+    (hstab N k R Ω hN hR hpos hlt1) hsmall
+    fun A _ hA ↦ setIntegral_sub_le_famDeficit hR hσ rfl hpos hA
   refine le_trans ?_ (hfinal (16 + 170 * C₃) (by linarith))
   rw [setDist, ← hσdef, div_le_iff₀ hσ.1]
   refine h.trans ?_

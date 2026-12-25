@@ -36,76 +36,55 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 private noncomputable def powDensity (N : ℕ) (R : Fin k → ℂ[X]) (s : ℝ) (z : ℂ) : ℝ :=
   famDensity N R z * (1 + ‖z‖ ^ 2) ^ (-(s - N))
 
+/-- `u_s ≥ 0`. -/
 private lemma powDensity_nonneg (N : ℕ) (R : Fin k → ℂ[X]) (s : ℝ) (z : ℂ) :
     0 ≤ powDensity N R s z :=
   mul_nonneg (famDensity_nonneg N R z) (by positivity)
 
+/-- `u_s` is continuous. -/
 private lemma continuous_powDensity (N : ℕ) (R : Fin k → ℂ[X]) (s : ℝ) :
     Continuous (powDensity N R s) :=
   (continuous_famDensity N R).mul
     (Continuous.rpow_const (by fun_prop) fun z ↦ Or.inl (by positivity))
 
+/-- `u_s ≤ (1 + |z|²)^(N - s)`, since `u ≤ 1`. -/
 private lemma powDensity_le (hR : IsNormalizedFamily N R) (s : ℝ) (z : ℂ) :
     powDensity N R s z ≤ (1 + ‖z‖ ^ 2) ^ (-(s - N)) :=
   mul_le_of_le_one_left (by positivity) (hR.density_le_one z)
 
+/-- `u_s ≤ u` for `s ≥ N`. -/
 private lemma powDensity_le_famDensity {s : ℝ} (hs : (N : ℝ) ≤ s) (z : ℂ) :
     powDensity N R s z ≤ famDensity N R z :=
   mul_le_of_le_one_right (famDensity_nonneg N R z)
     (Real.rpow_le_one_of_one_le_of_nonpos (le_add_of_nonneg_right (sq_nonneg _)) (by linarith))
+
+/-- `u_s` tends to `0` at infinity if `s > N`. -/
+private lemma tendsto_powDensity_cocompact (hR : IsNormalizedFamily N R) {s : ℝ}
+    (hs : (N : ℝ) < s) : Tendsto (powDensity N R s) (cocompact ℂ) (𝓝 0) := by
+  have h : Tendsto (fun z : ℂ ↦ (1 + ‖z‖ ^ 2) ^ (-(s - N))) (cocompact ℂ) (𝓝 0) :=
+    (tendsto_rpow_neg_atTop (sub_pos.2 hs)).comp (tendsto_atTop_add_const_left _ 1
+      ((tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop))
+  exact squeeze_zero (powDensity_nonneg N R s) (powDensity_le hR s) h
 
 /-- `u_s` on the sphere, `0` at the pole. -/
 private noncomputable def powSphere (N : ℕ) (R : Fin k → ℂ[X]) (s : ℝ)
     (x : Metric.sphere (0 : ℝ³) 1) : ℝ :=
   if x.val 2 = 1 then 0 else powDensity N R s (stereoSphere x)
 
+/-- `u_s` is continuous on the sphere, also at the pole, if `s > N`. -/
 private lemma continuous_powSphere (hR : IsNormalizedFamily N R) {s : ℝ} (hs : (N : ℝ) < s) :
-    Continuous (powSphere N R s) := by
-  have hc : Continuous fun x : Metric.sphere (0 : ℝ³) 1 ↦ x.val 2 :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous.comp continuous_subtypeVal
-  rw [continuous_iff_continuousAt]
-  intro x
-  by_cases hx : x.val 2 = 1
-  swap
-  · have hne : ∀ᶠ y : Metric.sphere (0 : ℝ³) 1 in 𝓝 x, y.val 2 ≠ 1 :=
-      hc.continuousAt.eventually_ne hx
-    refine ((continuous_powDensity N R s).continuousAt.comp (continuousAt_stereoSphere hx)).congr
-      (hne.mono fun y hy ↦ ?_)
-    simp only [powSphere, hy, ite_false, Function.comp_apply]
-  · have h0 : Tendsto (fun y : Metric.sphere (0 : ℝ³) 1 ↦ ((1 - y.val 2) / 2) ^ (s - N))
-        (𝓝 x) (𝓝 0) := by
-      have := (((continuous_const (y := (1 : ℝ))).sub hc).div_const 2).rpow_const
-        (p := s - N) fun _ ↦ Or.inr (by linarith)
-      have := this.tendsto x
-      simpa [hx, Real.zero_rpow (sub_pos.2 hs).ne'] using this
-    rw [ContinuousAt, show powSphere N R s x = 0 by simp [powSphere, hx]]
-    refine squeeze_zero (fun y ↦ ?_) (fun y ↦ ?_) h0
-    · unfold powSphere
-      split_ifs
-      exacts [le_rfl, powDensity_nonneg _ _ _ _]
-    · unfold powSphere
-      split_ifs with hy
-      · exact Real.rpow_nonneg (by linarith [sphere_apply_two_le y]) _
-      · have hy' : 1 - y.val 2 ≠ 0 := sub_ne_zero.2 (Ne.symm hy)
-        refine (powDensity_le hR s _).trans_eq ?_
-        rw [one_add_norm_sq_stereoSphere y hy', Real.rpow_neg_eq_inv_rpow, inv_div]
+    Continuous (powSphere N R s) :=
+  continuous_ite_stereoSphere (continuous_powDensity N R s) (tendsto_powDensity_cocompact hR hs)
 
 /-- The area of `{u_s ≥ t}` on the sphere. -/
-private lemma volume_le_powSphere (N : ℕ) (R : Fin k → ℂ[X]) (s t : ℝ) :
+private lemma volumeMeasure_setOf_le_powSphere (N : ℕ) (R : Fin k → ℂ[X]) (s t : ℝ) :
     volumeMeasure (𝓡 2) (Metric.sphere (0 : ℝ³) 1) {x | t ≤ powSphere N R s x} =
       ENNReal.ofReal (4 * Real.pi) * chordalMeasure {z | t ≤ powDensity N R s z} := by
   have hA : MeasurableSet {z | t ≤ powDensity N R s z} :=
     measurableSet_le measurable_const (continuous_powDensity N R s).measurable
-  have h0 : volumeMeasure (𝓡 2) (Metric.sphere (0 : ℝ³) 1) (stereoSphere ⁻¹' {0}) = 0 := by
-    have hn : NullSingletonClass chordalMeasure := by
-      unfold chordalMeasure
-      exact nullSingletonClass_withDensity _
-    rw [volumeMeasure_preimage_stereoSphere (measurableSet_singleton _), measure_singleton,
-      mul_zero]
   rw [← volumeMeasure_preimage_stereoSphere hA]
   refine measure_congr ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with x hx
-  have h2 : x.val 2 ≠ 1 := fun h ↦ hx (by simp [stereoSphere, h])
+  filter_upwards [ae_sphere_apply_two_ne_one] with x h2
   change t ≤ powSphere N R s x ↔ t ≤ powDensity N R s (stereoSphere x)
   rw [powSphere, ite_eq_right h2]
 
@@ -124,6 +103,7 @@ private lemma powSphere_eq_exp (s : ℝ) {x : Metric.sphere (0 : ℝ³) 1} (hx :
       Real.log (1 + ‖stereoSphere x‖ ^ 2) * -(s - N) by ring,
     Real.exp_add, Real.exp_sub, Real.exp_log hF, Real.exp_natCast_mul, Real.exp_log h1]
 
+/-- Where `u_s > 0` on the sphere, the point is not the pole nor a common zero. -/
 private lemma of_powSphere_pos (s : ℝ) {x : Metric.sphere (0 : ℝ³) 1}
     (h0 : 0 < powSphere N R s x) : x.val 2 ≠ 1 ∧ famSq R (stereoSphere x) ≠ 0 := by
   have hx : x.val 2 ≠ 1 := fun h ↦ by simp [powSphere, h] at h0
@@ -194,24 +174,14 @@ private lemma powMass_mem (hR : IsNormalizedFamily N R) {s : ℝ} (hs : (N : ℝ
     (ht : 0 < t) (h2 : ∃ z, t < powDensity N R s z) :
     0 < chordalMeasure.real {z | t ≤ powDensity N R s z} ∧
       chordalMeasure.real {z | t ≤ powDensity N R s z} < 1 := by
-  have hopen : chordalMeasure.IsOpenPosMeasure :=
-    Measure.AbsolutelyContinuous.isOpenPosMeasure (μ := volume)
-      (withDensity_absolutelyContinuous' (by fun_prop) (Eventually.of_forall fun z ↦ by
-        rw [Ne, ENNReal.ofReal_eq_zero, not_le]
-        positivity))
   constructor
   · obtain ⟨z, hz⟩ := h2
     have hpos : 0 < chordalMeasure {z | t < powDensity N R s z} :=
       (isOpen_lt continuous_const (continuous_powDensity N R s)).measure_pos _ ⟨z, hz⟩
     exact ENNReal.toReal_pos (hpos.trans_le
       (measure_mono fun w (hw : t < _) ↦ hw.le)).ne' (measure_ne_top _ _)
-  have hne : {z | powDensity N R s z < t}.Nonempty := by
-    have h : Tendsto (fun r : ℝ ↦ (1 + r ^ 2) ^ (-(s - N))) atTop (𝓝 0) :=
-      (tendsto_rpow_neg_atTop (sub_pos.2 hs)).comp
-        (tendsto_atTop_add_const_left _ 1 (tendsto_pow_atTop two_ne_zero))
-    obtain ⟨r, hr⟩ := (h.eventually (Iio_mem_nhds ht)).exists
-    refine ⟨(r : ℂ), (powDensity_le hR s _).trans_lt ?_⟩
-    simpa using hr
+  have hne : {z | powDensity N R s z < t}.Nonempty :=
+    ((tendsto_powDensity_cocompact hR hs).eventually (Iio_mem_nhds ht)).exists
   have hpos : 0 < chordalMeasure.real {z | powDensity N R s z < t} :=
     ENNReal.toReal_pos ((isOpen_lt (continuous_powDensity N R s) continuous_const).measure_pos
       chordalMeasure hne).ne' (measure_ne_top _ _)
@@ -229,7 +199,7 @@ private lemma superlevelVolume_liftAmbient (N : ℕ) (R : Fin k → ℂ[X]) (s :
       {x | x.val 2 ≠ 1 ∧ famSq R (stereoSphere x) ≠ 0} (Real.log t / 2) =
       4 * Real.pi * chordalMeasure.real {z | t ≤ powDensity N R s z} := by
   rw [superlevelVolume, setOf_le_liftAmbient (N := N), mul_div_cancel₀ _ two_ne_zero,
-    Real.exp_log ht, volume_le_powSphere N R s t, ENNReal.toReal_mul,
+    Real.exp_log ht, volumeMeasure_setOf_le_powSphere N R s t, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
   rfl
 
