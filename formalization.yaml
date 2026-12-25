@@ -62,7 +62,7 @@ classification:
 
 status:
   scope: >-
-    Proved: all the numbered results of the paper and the quoted results that it uses. About 15900 lines in
+    Proved: all the numbered results of the paper and the quoted results that the proofs here need. About 15900 lines in
     ConcStab/ (31 files), and Monotonicity/ copied from the formalization of MR4929479. No sorry, axiom or
     native_decide; no linter warning with the Mathlib standard set; 104 main theorems checked by lake
     comparator.
