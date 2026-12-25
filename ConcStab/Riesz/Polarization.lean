@@ -6,9 +6,9 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import AnalysisToolkit.Sphere.Euclidean.Defs
-public import ConcStab.Defs
 import Monotonicity.Isoperimetric.Polarization
 import AnalysisToolkit.Sphere.Euclidean.Caps
+import ConcStab.Riesz.Compactness
 import AnalysisToolkit.Measures.LocallyDoubling
 
 /-!
@@ -180,12 +180,6 @@ theorem lipschitzWith_polarize (v : Sph n) {f : Sph n → ℝ} {K : NNReal} (hf 
   · rw [polarize, polarize, ite_eq_right (not_le.2 hx), ite_eq_right (not_le.2 hy)]
     exact (abs_min_sub_min_le_max _ _ _ _).trans (max_le (hD x y) (hR x y))
 
-/-- A continuous function on the sphere is bounded. -/
-private theorem bounded_of_continuous {f : Sph n → ℝ} (hf : Continuous f) :
-    ∃ A, ∀ x, ‖f x‖ ≤ A := by
-  obtain ⟨A, hA⟩ := isCompact_univ.exists_bound_of_continuousOn hf.continuousOn
-  exact ⟨A, fun x ↦ hA x (mem_univ _)⟩
-
 /-- The polarization of a continuous function is measurable and bounded. -/
 private theorem measurable_polarize (v : Sph n) {f : Sph n → ℝ} (hf : Continuous f) :
     Measurable (polarize v f) ∧ ∃ A, ∀ x, ‖polarize v f x‖ ≤ A := by
@@ -193,7 +187,7 @@ private theorem measurable_polarize (v : Sph n) {f : Sph n → ℝ} (hf : Contin
   have hfR : Measurable fun x ↦ f (reflect v x) := hf.measurable.comp hR
   refine ⟨Measurable.ite (measurableSet_le measurable_const (by fun_prop))
     (hf.measurable.max hfR) (hf.measurable.min hfR), ?_⟩
-  obtain ⟨A, hA⟩ := bounded_of_continuous hf
+  obtain ⟨A, hA⟩ := hf.bounded_above_of_compact_support (.of_compactSpace f)
   refine ⟨A, fun x ↦ ?_⟩
   unfold polarize
   split_ifs
@@ -220,7 +214,7 @@ private theorem polarize_of_nonneg (v : Sph n) (f : Sph n → ℝ) {x : Sph n}
       polarize v f (reflect v x) = min (f x) (f (reflect v x)) := by
   refine ⟨ite_eq_left hx, ?_⟩
   rcases hx.eq_or_lt with h0 | h0
-  · rw [reflect_eq_self h0.symm, min_self, polarize, ite_eq_left hx, 
+  · rw [reflect_eq_self h0.symm, min_self, polarize, ite_eq_left hx,
       reflect_eq_self h0.symm, max_self]
   · rw [polarize, ite_eq_right (by rw [inner_reflect]; linarith), reflect_reflect, min_comm]
 
@@ -323,6 +317,12 @@ private theorem integral_four_reflect (v : Sph n) {F : Sph n × Sph n → ℝ}
   rw [integral_add k2 i3, integral_add k1 i2, integral_add hF i1, j1, j2, j3]
   ring
 
+/-- A function that does not increase on `[0, ∞)`, extended by its value at `0`, does not
+increase on `ℝ`. -/
+theorem antitone_comp_max_zero {β : Type*} [Preorder β] {φ : ℝ → β} (hφ : AntitoneOn φ (Ici 0)) :
+    Antitone fun t ↦ φ (max t 0) := fun a b hab ↦
+  hφ (le_max_right a 0) (le_max_right b 0) (max_le_max hab le_rfl)
+
 /-- Two-point inequality for the Riesz functional. -/
 theorem integral_le_integral_polarize (v : Sph n) {f g : Sph n → ℝ} (hf : Continuous f)
     (hg : Continuous g) {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) :
@@ -331,8 +331,7 @@ theorem integral_le_integral_polarize (v : Sph n) {f g : Sph n → ℝ} (hf : Co
         ∂normSphereMeasure n ∂normSphereMeasure n := by
   -- replace `φ` by an antitone function on `ℝ`
   set ψ : ℝ → ℝ := fun t ↦ φ (max t 0) with hψ
-  have hψa : Antitone ψ := fun a b hab ↦
-    hφ (le_max_right a 0) (le_max_right b 0) (max_le_max hab le_rfl)
+  have hψa : Antitone ψ := antitone_comp_max_zero hφ
   have hφψ : ∀ x y : Sph n, φ (dist x y) = ψ (dist x y) := fun x y ↦ by
     simp only [hψ, max_eq_left dist_nonneg]
   simp only [hφψ]
@@ -340,20 +339,14 @@ theorem integral_le_integral_polarize (v : Sph n) {f g : Sph n → ℝ} (hf : Co
     abs_le_max_abs_abs (hψa (sphere_dist_le_two x y)) (hψa dist_nonneg)
   have hint : ∀ a b : Sph n → ℝ, Measurable a → Measurable b → (∃ A, ∀ x, ‖a x‖ ≤ A) →
       (∃ B, ∀ x, ‖b x‖ ≤ B) → Integrable (fun p : Sph n × Sph n ↦
-        a p.1 * b p.2 * ψ (dist p.1 p.2)) ((normSphereMeasure n).prod (normSphereMeasure n)) := by
-    rintro a b ha hb ⟨A, hA⟩ ⟨B, hB⟩
-    refine .of_bound (((ha.comp measurable_fst).mul (hb.comp measurable_snd)).mul
-      (hψa.measurable.comp measurable_dist)).aestronglyMeasurable
-      (A * B * max ‖ψ 2‖ ‖ψ 0‖) (ae_of_all _ fun p ↦ ?_)
-    rw [norm_mul, norm_mul]
-    have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA p.1)
-    have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB p.1)
-    gcongr
-    exacts [hA _, hB _, hψb _ _]
+        a p.1 * b p.2 * ψ (dist p.1 p.2)) ((normSphereMeasure n).prod (normSphereMeasure n)) :=
+    fun a b ha hb ⟨_, hA⟩ ⟨_, hB⟩ ↦
+      integrable_pairing (hψa.measurable.comp measurable_dist) ha hb (fun p ↦ hψb p.1 p.2) hA hB
   obtain ⟨hfm, hfb⟩ := measurable_polarize v hf
   obtain ⟨hgm, hgb⟩ := measurable_polarize v hg
-  have hF := hint f g hf.measurable hg.measurable (bounded_of_continuous hf)
-    (bounded_of_continuous hg)
+  have hfb' := hf.bounded_above_of_compact_support (.of_compactSpace f)
+  have hgb' := hg.bounded_above_of_compact_support (.of_compactSpace g)
+  have hF := hint f g hf.measurable hg.measurable hfb' hgb'
   have hG := hint _ _ hfm hgm hfb hgb
   rw [integral_integral hF, integral_integral hG]
   have h1 := integral_four_reflect v hF
@@ -363,7 +356,7 @@ theorem integral_le_integral_polarize (v : Sph n) {f g : Sph n → ℝ} (hf : Co
   linarith
 
 /-- A function that decreases with the distance to `e` is measurable and bounded. -/
-private theorem measurable_of_anti {e : Sph n} {fs : Sph n → ℝ}
+theorem measurable_and_bounded_of_anti {e : Sph n} {fs : Sph n → ℝ}
     (hanti : ∀ x y, dist x e ≤ dist y e → fs y ≤ fs x) :
     Measurable fs ∧ ∃ B, ∀ x, ‖fs x‖ ≤ B := by
   have hfar : ∀ x, dist x e ≤ dist (-e) e := fun x ↦ by
@@ -456,10 +449,10 @@ theorem integral_sub_sq_polarize_le {v e : Sph n}
     (hanti : ∀ x y, dist x e ≤ dist y e → fs y ≤ fs x) :
     ∫ x, (polarize v f x - fs x) ^ 2 ∂normSphereMeasure n ≤
       ∫ x, (f x - fs x) ^ 2 ∂normSphereMeasure n := by
-  obtain ⟨hfsm, hfsb⟩ := measurable_of_anti hanti
+  obtain ⟨hfsm, hfsb⟩ := measurable_and_bounded_of_anti hanti
   obtain ⟨hpm, hpb⟩ := measurable_polarize v hf
   have h1 := integral_two_reflect v (integrable_sub_sq hf.measurable hfsm
-    (bounded_of_continuous hf) hfsb)
+    (hf.bounded_above_of_compact_support (.of_compactSpace f)) hfsb)
   have h2 := integral_two_reflect v (integrable_sub_sq hpm hfsm hpb hfsb)
   have h := integral_mono h2.1 h1.1 (two_point_sq hv f hanti)
   rw [h1.2, h2.2] at h
@@ -467,7 +460,8 @@ theorem integral_sub_sq_polarize_le {v e : Sph n}
 
 /-- If `f` is not equal to its rearrangement, then some level separates them on two sets of
 positive measure. -/
-private theorem exists_level {f fs : Sph n → ℝ} (hf : Measurable f) (hfs : Measurable fs)
+private theorem exists_level_of_not_ae_eq {f fs : Sph n → ℝ} (hf : Measurable f)
+    (hfs : Measurable fs)
     (heq : ∀ t, normSphereMeasure n {x | t < fs x} = normSphereMeasure n {x | t < f x})
     (hne : ¬ f =ᵐ[normSphereMeasure n] fs) :
     ∃ t, normSphereMeasure n {x | f x ≤ t ∧ t < fs x} ≠ 0 ∧
@@ -600,8 +594,8 @@ theorem exists_integral_sub_sq_polarize_lt (hn : n ≠ 0) {e : Sph n} {f fs : Sp
       0 ≤ inner ℝ (e : EuclideanSpace ℝ (Fin (n + 1))) (v : EuclideanSpace ℝ (Fin (n + 1))) ∧
       ∫ x, (polarize v f x - fs x) ^ 2 ∂normSphereMeasure n <
         ∫ x, (f x - fs x) ^ 2 ∂normSphereMeasure n := by
-  obtain ⟨hfsm, hfsb⟩ := measurable_of_anti hanti
-  obtain ⟨t, hA0, hB0⟩ := exists_level hf.measurable hfsm heq hne
+  obtain ⟨hfsm, hfsb⟩ := measurable_and_bounded_of_anti hanti
+  obtain ⟨t, hA0, hB0⟩ := exists_level_of_not_ae_eq hf.measurable hfsm heq hne
   set A := {x | f x ≤ t ∧ t < fs x}
   set B := {x | fs x ≤ t ∧ t < f x}
   have hBm : MeasurableSet B := (measurableSet_le hfsm measurable_const).inter
@@ -612,7 +606,7 @@ theorem exists_integral_sub_sq_polarize_lt (hn : n ≠ 0) {e : Sph n} {f fs : Sp
   refine ⟨v, hv, ?_⟩
   obtain ⟨hpm, hpb⟩ := measurable_polarize v hf
   have h1 := integral_two_reflect v (integrable_sub_sq hf.measurable hfsm
-    (bounded_of_continuous hf) hfsb)
+    (hf.bounded_above_of_compact_support (.of_compactSpace f)) hfsb)
   have h2 := integral_two_reflect v (integrable_sub_sq hpm hfsm hpb hfsb)
   have hpos : 0 < ∫ x, (((f x - fs x) ^ 2 + (f (reflect v x) - fs (reflect v x)) ^ 2) -
       ((polarize v f x - fs x) ^ 2 + (polarize v f (reflect v x) - fs (reflect v x)) ^ 2))

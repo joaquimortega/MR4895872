@@ -48,11 +48,25 @@ variable {N : ℕ} {μ : ℝ → ℝ} {T : ℝ}
 private lemma modelSuperlevel_eq (N : ℕ) (t : ℝ) :
     modelSuperlevel N t = 1 - t ^ (1 / (N : ℝ)) := rfl
 
-private lemma alpha_pos (hN : N ≠ 0) : (0 : ℝ) < 1 / (N : ℝ) :=
+/-- The exponent `1 / N` is positive. -/
+theorem one_div_natCast_pos (hN : N ≠ 0) : (0 : ℝ) < 1 / (N : ℝ) :=
   one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))
 
-private lemma continuous_modelSuperlevel (N : ℕ) : Continuous (modelSuperlevel N) :=
+private lemma one_div_natCast_le_one (N : ℕ) : 1 / (N : ℝ) ≤ 1 :=
+  (one_div (N : ℝ)).trans_le (Nat.cast_inv_le_one N)
+
+/-- The distribution function `μ₀` of the constant `1` is continuous. -/
+theorem continuous_modelSuperlevel (N : ℕ) : Continuous (modelSuperlevel N) :=
   continuous_const.sub (Real.continuous_rpow_const (by positivity))
+
+/-- `μ₀(t) ≥ (1 - t) / N`. -/
+theorem one_sub_div_le_modelSuperlevel (hN : N ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
+    (1 - t) / N ≤ modelSuperlevel N t := by
+  have := rpow_one_add_le_one_add_mul_self (s := t - 1) (by linarith) (one_div_natCast_pos hN).le
+    (one_div_natCast_le_one N)
+  rw [add_sub_cancel] at this
+  rw [modelSuperlevel_eq, div_eq_inv_mul, ← one_div]
+  linarith
 
 private lemma modelSuperlevel_anti (N : ℕ) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
     modelSuperlevel N t ≤ modelSuperlevel N s :=
@@ -69,7 +83,7 @@ private lemma IsProfile.intervalIntegrable_sub (h : IsProfile N μ T) (a b : ℝ
 /-- `∫_0^1 μ₀ = 1 / (N + 1)`. -/
 theorem integral_modelSuperlevel (hN : N ≠ 0) :
     ∫ t in (0 : ℝ)..1, modelSuperlevel N t = 1 / (N + 1) := by
-  have hα := alpha_pos hN
+  have hα := one_div_natCast_pos hN
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
   unfold modelSuperlevel
   rw [intervalIntegral.integral_sub intervalIntegrable_const
@@ -79,6 +93,13 @@ theorem integral_modelSuperlevel (hN : N ≠ 0) :
   simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one]
   field_simp
   ring
+
+/-- `μ` and `μ₀` have the same integral on `(0, 1)`. -/
+theorem IsProfile.integral_sub_modelSuperlevel (h : IsProfile N μ T) :
+    ∫ t in (0 : ℝ)..1, (μ t - modelSuperlevel N t) = 0 := by
+  rw [intervalIntegral.integral_sub (h.intervalIntegrable 0 1)
+    ((continuous_modelSuperlevel N).intervalIntegrable _ _),
+    integral_modelSuperlevel h.ne_zero, h.integral_eq, sub_self]
 
 /-- Lemma 2.2, second part: `(μ - μ₀) / t^(1/N)` does not increase on `(0, T)`. -/
 theorem IsProfile.antitoneOn_sub_div (h : IsProfile N μ T) :
@@ -132,6 +153,7 @@ theorem IsProfile.antitoneOn_integral_div (h : IsProfile N μ T) :
   rw [e a ha.1, e b hb.1]
   exact mul_le_mul_of_nonneg_left hmono (Real.rpow_nonneg hs.1.le _)
 
+/-- Somewhere in `(0, 1)` the profile is at least `μ₀`: both have the same integral. -/
 private lemma IsProfile.nonempty_crossingSet (h : IsProfile N μ T) :
     {t ∈ Ioo (0 : ℝ) 1 | modelSuperlevel N t ≤ μ t}.Nonempty := by
   by_contra hc
@@ -148,11 +170,13 @@ private lemma IsProfile.nonempty_crossingSet (h : IsProfile N μ T) :
     integral_modelSuperlevel h.ne_zero, h.integral_eq, sub_self] at this
   exact lt_irrefl _ this
 
+/-- The points with `μ₀ ≤ μ` are below `T`. -/
 private lemma IsProfile.lt_of_mem_crossingSet (h : IsProfile N μ T) {t : ℝ}
     (ht : t ∈ {t ∈ Ioo (0 : ℝ) 1 | modelSuperlevel N t ≤ μ t}) : t < T := by
   by_contra hc
   have h0 : μ t = 0 := h.eq_zero t (not_lt.1 hc)
-  have hlt : t ^ (1 / (N : ℝ)) < 1 := Real.rpow_lt_one ht.1.1.le ht.1.2 (alpha_pos h.ne_zero)
+  have hlt : t ^ (1 / (N : ℝ)) < 1 :=
+    Real.rpow_lt_one ht.1.1.le ht.1.2 (one_div_natCast_pos h.ne_zero)
   have := ht.2
   rw [h0, modelSuperlevel_eq] at this
   linarith
@@ -194,10 +218,7 @@ theorem IsProfile.le_of_crossing_lt (h : IsProfile N μ T) {t : ℝ} (ht : t ∈
 /-- (5) at the crossing point. -/
 theorem IsProfile.rightMass_eq (h : IsProfile N μ T) :
     rightMass N μ = ∫ t in (0 : ℝ)..(crossing N μ), (μ t - modelSuperlevel N t) := by
-  have htot : ∫ t in (0 : ℝ)..1, (μ t - modelSuperlevel N t) = 0 := by
-    rw [intervalIntegral.integral_sub (h.intervalIntegrable 0 1)
-      ((continuous_modelSuperlevel N).intervalIntegrable _ _),
-      integral_modelSuperlevel h.ne_zero, h.integral_eq, sub_self]
+  have htot := h.integral_sub_modelSuperlevel
   rw [← intervalIntegral.integral_add_adjacent_intervals
     (h.intervalIntegrable_sub 0 (crossing N μ)) (h.intervalIntegrable_sub _ 1)] at htot
   have : rightMass N μ = -∫ t in (crossing N μ)..1, (μ t - modelSuperlevel N t) := by
@@ -205,11 +226,41 @@ theorem IsProfile.rightMass_eq (h : IsProfile N μ T) :
     exact intervalIntegral.integral_congr fun t _ ↦ (neg_sub _ _).symm
   linarith
 
+/-- After the crossing point the integral of `μ₀ - μ` is not negative. -/
+theorem IsProfile.integral_modelSuperlevel_sub_nonneg (h : IsProfile N μ T) {a b : ℝ}
+    (ha : crossing N μ ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
+    0 ≤ ∫ t in a..b, (modelSuperlevel N t - μ t) := by
+  have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
+    (g := fun t ↦ modelSuperlevel N t - μ t) hab intervalIntegrable_const
+    (((continuous_modelSuperlevel N).intervalIntegrable _ _).sub (h.intervalIntegrable _ _))
+    fun t ht ↦ sub_nonneg.2 (h.le_of_crossing_lt ⟨ha.trans_lt ht.1, ht.2.le.trans hb⟩)
+  simpa using this
+
+/-- `0 ≤ ∫_{t*}^1 (μ₀ - μ)`. -/
+theorem IsProfile.rightMass_nonneg (h : IsProfile N μ T) : 0 ≤ rightMass N μ :=
+  h.integral_modelSuperlevel_sub_nonneg le_rfl (h.crossing_mem.2.trans h.mem_Ioc.2) le_rfl
+
+/-- Above the supremum `T` the integral of `μ₀ - μ` is at least `(1 - a)² / (2N)`. -/
+theorem IsProfile.sq_div_le_integral_sub (h : IsProfile N μ T) {a : ℝ} (ha : T ≤ a)
+    (ha1 : a ≤ 1) : (1 - a) ^ 2 / 2 / N ≤ ∫ t in a..1, (modelSuperlevel N t - μ t) := by
+  have h1 : ∫ t in a..1, (1 - t) / (N : ℝ) ≤ ∫ t in a..1, (modelSuperlevel N t - μ t) := by
+    refine intervalIntegral.integral_mono_on_of_le_Ioo ha1
+      ((by fun_prop : Continuous fun t : ℝ ↦ (1 - t) / N).intervalIntegrable _ _)
+      (((continuous_modelSuperlevel N).intervalIntegrable _ _).sub (h.intervalIntegrable _ _))
+      fun t ht ↦ ?_
+    rw [h.eq_zero t (ha.trans ht.1.le), sub_zero]
+    exact one_sub_div_le_modelSuperlevel h.ne_zero
+      (h.mem_Ioc.1.le.trans (ha.trans ht.1.le))
+  rw [intervalIntegral.integral_div, intervalIntegral.integral_comp_sub_left (fun x : ℝ ↦ x),
+    integral_id, sub_self, zero_pow two_ne_zero, sub_zero] at h1
+  exact h1
+
 /-! ### The generalized inverse of `μ` -/
 
 /-- The generalized inverse `u*(s) = sup {t ∈ (0, 1) | s < μ t}` of `μ`. -/
 private noncomputable def invProfile (μ : ℝ → ℝ) (s : ℝ) : ℝ := sSup {t ∈ Ioo (0 : ℝ) 1 | s < μ t}
 
+/-- The set in the definition of `invProfile` is bounded above. -/
 private lemma bddAbove_invSet (μ : ℝ → ℝ) (s : ℝ) : BddAbove {t ∈ Ioo (0 : ℝ) 1 | s < μ t} :=
   ⟨1, fun _ ht ↦ ht.1.2.le⟩
 
@@ -224,6 +275,7 @@ private lemma le_invProfile {μ : ℝ → ℝ} {s t : ℝ} (ht : t ∈ Ioo (0 : 
     t ≤ invProfile μ s :=
   le_csSup (bddAbove_invSet μ s) ⟨ht, h⟩
 
+/-- Below the generalized inverse `u*(s)` the profile is larger than `s`. -/
 private lemma lt_of_lt_invProfile {μ : ℝ → ℝ} (hμ : Antitone μ) {s t : ℝ} (ht : 0 < t)
     (h : t < invProfile μ s) : s < μ t := by
   have hne : {t ∈ Ioo (0 : ℝ) 1 | s < μ t}.Nonempty := by
@@ -234,6 +286,7 @@ private lemma lt_of_lt_invProfile {μ : ℝ → ℝ} (hμ : Antitone μ) {s t : 
   obtain ⟨r, hr, htr⟩ := exists_lt_of_lt_csSup hne h
   exact hr.2.trans_le (hμ htr.le)
 
+/-- The generalized inverse does not increase. -/
 private lemma antitone_invProfile (μ : ℝ → ℝ) : Antitone (invProfile μ) := fun _ _ hab ↦
   invProfile_le (invProfile_nonneg _ _) fun _ ht h ↦ le_invProfile ht (hab.trans_lt h)
 
@@ -282,7 +335,8 @@ private lemma integral_min_eq {μ : ℝ → ℝ} (hμ : Antitone μ) (h0 : ∀ t
 /-- The mean of `g` with the weight `w` on `(a, b)` against the one on `(b, c)`, for monotone `g`:
 here `f = w g`, and the hypotheses say that `g` is below `d` on the left and above it on the
 right. -/
-private lemma weighted_mean {f w : ℝ → ℝ} {a b c d : ℝ} (hab : a ≤ b) (hbc : b ≤ c)
+private lemma weighted_mean_le {f w : ℝ → ℝ} {a b c d : ℝ} (hab : a ≤ b)
+    (hbc : b ≤ c)
     (hw : Continuous w) (hf : ∀ x y, IntervalIntegrable f volume x y)
     (hw0 : ∀ t ∈ Ioo a c, 0 ≤ w t) (hl : ∀ t ∈ Ioo a b, f t ≤ d * w t)
     (hr : ∀ t ∈ Ioo b c, d * w t ≤ f t) :
@@ -328,7 +382,7 @@ private lemma IsProfile.monotoneOn_invProfile_div (h : IsProfile N μ T) :
     exact lt_asymm hs.1 ht
   have ha1 : a ≤ 1 := haT.trans h.mem_Ioc.2
   set α : ℝ := 1 / (N : ℝ) with hα
-  have hα0 : 0 < α := alpha_pos h.ne_zero
+  have hα0 : 0 < α := one_div_natCast_pos h.ne_zero
   have key : ∀ p ∈ Ioo a' ((a' + a) / 2) ×ˢ Ioo ((a' + a) / 2) a,
       (1 - s') * p.2 ^ α ≤ (1 - s) * p.1 ^ α := by
     rintro ⟨t', t⟩ ⟨ht', ht⟩
@@ -368,7 +422,7 @@ private lemma integral_one_sub_pow (N : ℕ) (a b : ℝ) :
 private lemma IsProfile.integral_pow_sub_invProfile (h : IsProfile N μ T) :
     ∫ s in (0 : ℝ)..(modelSuperlevel N (crossing N μ)), ((1 - s) ^ N - invProfile μ s) =
       rightMass N μ := by
-  have hα := alpha_pos h.ne_zero
+  have hα := one_div_natCast_pos h.ne_zero
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 h.ne_zero
   have ht := h.crossing_mem
   set ts := crossing N μ with hts
@@ -416,107 +470,103 @@ private lemma IsProfile.integral_pow_sub_invProfile (h : IsProfile N μ T) :
   field_simp
   ring
 
-/-- `0 ≤ ∫_{t*}^1 (μ₀ - μ)`. -/
-theorem IsProfile.rightMass_nonneg (h : IsProfile N μ T) : 0 ≤ rightMass N μ := by
-  have ht1 : crossing N μ ≤ 1 := h.crossing_mem.2.trans h.mem_Ioc.2
-  have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
-    (g := fun t ↦ modelSuperlevel N t - μ t) ht1 intervalIntegrable_const
-    (((continuous_modelSuperlevel N).intervalIntegrable _ _).sub (h.intervalIntegrable _ _))
-    fun t ht ↦ sub_nonneg.2 (h.le_of_crossing_lt ⟨ht.1, ht.2.le⟩)
-  simpa [rightMass] using this
+/-- The weight `(1 - s)^N` minus the generalized inverse `u*(s)` of `μ`. -/
+private noncomputable def invGap (N : ℕ) (μ : ℝ → ℝ) (s : ℝ) : ℝ := (1 - s) ^ N - invProfile μ s
 
-/-- The function `f = w - u*`, `w(s) = (1 - s)^N`, of the proof of Lemma 2.4: its integrability,
-the monotonicity of `f / w` and `∫_0^{s*} f = ∫_{t*}^1 (μ₀ - μ)`. -/
-private lemma IsProfile.gap_facts (h : IsProfile N μ T) :
-    (∀ x y, IntervalIntegrable (fun s ↦ (1 - s) ^ N - invProfile μ s) volume x y) ∧
-    AntitoneOn (fun s ↦ 1 - invProfile μ s / (1 - s) ^ N) (Ioo 0 1) ∧
-    (∀ s : ℝ, s < 1 → (1 - s) ^ N - invProfile μ s =
-      (1 - invProfile μ s / (1 - s) ^ N) * (1 - s) ^ N) := by
-  refine ⟨fun x y ↦ ((by fun_prop : Continuous fun s : ℝ ↦ (1 - s) ^ N).intervalIntegrable
-    x y).sub (antitone_invProfile μ).intervalIntegrable, fun x hx y hy hxy ↦
-    sub_le_sub_left (h.monotoneOn_invProfile_div hx hy hxy) 1, fun s hs ↦ ?_⟩
-  rw [sub_mul, one_mul, div_mul_cancel₀ _ (pow_pos (sub_pos.2 hs) _).ne']
+private lemma intervalIntegrable_invGap (N : ℕ) (μ : ℝ → ℝ) (a b : ℝ) :
+    IntervalIntegrable (invGap N μ) volume a b :=
+  ((by fun_prop : Continuous fun s : ℝ ↦ (1 - s) ^ N).intervalIntegrable a b).sub
+    (antitone_invProfile μ).intervalIntegrable
+
+private lemma integral_invGap (N : ℕ) (μ : ℝ → ℝ) (a b : ℝ) :
+    ∫ s in a..b, invGap N μ s =
+      (∫ s in a..b, (1 - s) ^ N) - ∫ s in a..b, invProfile μ s :=
+  intervalIntegral.integral_sub
+    ((by fun_prop : Continuous fun s : ℝ ↦ (1 - s) ^ N).intervalIntegrable a b)
+    (antitone_invProfile μ).intervalIntegrable
+
+/-- Since `invGap / (1 - s)^N` does not increase, its mean with the weight `(1 - s)^N` on `(b, c)`
+is at most the one on `(a, b)`. -/
+private lemma IsProfile.integral_invGap_mul_le (h : IsProfile N μ T) {a b c : ℝ} (ha : 0 ≤ a)
+    (hab : a ≤ b) (hb : b ∈ Ioo (0 : ℝ) 1) (hbc : b ≤ c) (hc : c ≤ 1) :
+    (∫ s in b..c, invGap N μ s) * (∫ s in a..b, (1 - s) ^ N) ≤
+      (∫ s in a..b, invGap N μ s) * ∫ s in b..c, (1 - s) ^ N := by
+  set g : ℝ → ℝ := fun s ↦ 1 - invProfile μ s / (1 - s) ^ N
+  have hg : AntitoneOn g (Ioo 0 1) := fun x hx y hy hxy ↦
+    sub_le_sub_left (h.monotoneOn_invProfile_div hx hy hxy) 1
+  have hfg : ∀ s : ℝ, s < 1 → invGap N μ s = g s * (1 - s) ^ N := fun s hs ↦ by
+    simp only [invGap, g]
+    rw [sub_mul, one_mul, div_mul_cancel₀ _ (pow_pos (sub_pos.2 hs) _).ne']
+  have hmean := weighted_mean_le (f := fun s ↦ -invGap N μ s)
+    (w := fun s ↦ (1 - s) ^ N)
+    (d := -g b) hab hbc (by fun_prop) (fun x y ↦ (intervalIntegrable_invGap N μ x y).neg)
+    (fun s hs ↦ pow_nonneg (sub_nonneg.2 (hs.2.le.trans hc)) _)
+    (fun s hs ↦ by
+      have hs' : s < 1 := hs.2.trans hb.2
+      rw [hfg s hs', neg_mul]
+      exact neg_le_neg (mul_le_mul_of_nonneg_right (hg ⟨ha.trans_lt hs.1, hs'⟩ hb hs.2.le)
+        (pow_nonneg (sub_nonneg.2 hs'.le) _)))
+    (fun s hs ↦ by
+      have hs' : s < 1 := hs.2.trans_le hc
+      rw [hfg s hs', neg_mul]
+      exact neg_le_neg (mul_le_mul_of_nonneg_right (hg hb ⟨hb.1.trans hs.1, hs'⟩ hs.1.le)
+        (pow_nonneg (sub_nonneg.2 hs'.le) _)))
+  rwa [intervalIntegral.integral_neg, intervalIntegral.integral_neg, neg_mul, neg_mul,
+    neg_le_neg_iff] at hmean
+
+/-- `u*(s) ≤ (1 - s)^N` for `s < s* = μ₀(t*)`. -/
+private lemma IsProfile.invProfile_le_pow (h : IsProfile N μ T) {s : ℝ} (hs1 : s < 1)
+    (hs : s < modelSuperlevel N (crossing N μ)) : invProfile μ s ≤ (1 - s) ^ N := by
+  have hv0 : 0 < (1 - s) ^ N := pow_pos (sub_pos.2 hs1) _
+  have hs0 : 0 ≤ 1 - s := by linarith
+  have hv : modelSuperlevel N ((1 - s) ^ N) = s := by
+    rw [modelSuperlevel_eq, one_div, Real.pow_rpow_inv_natCast hs0 h.ne_zero, sub_sub_cancel]
+  have htv : crossing N μ < (1 - s) ^ N := by
+    by_contra hc
+    have := modelSuperlevel_anti N hv0.le (not_lt.1 hc)
+    rw [hv] at this
+    linarith
+  refine invProfile_le hv0.le fun t ht hst ↦ not_lt.1 fun hc ↦ ?_
+  have h1 := h.le_of_crossing_lt ⟨htv.trans hc, ht.2.le⟩
+  have h2 := modelSuperlevel_anti N hv0.le hc.le
+  rw [hv] at h2
+  linarith
 
 /-- Lemma 2.4, the case `σ ≤ s* = μ₀(t*)`. -/
 private lemma IsProfile.rightMass_mul_le_of_le (h : IsProfile N μ T) {σ : ℝ}
     (hσ : σ ∈ Ioo (0 : ℝ) 1) (hcase : σ ≤ modelSuperlevel N (crossing N μ)) :
     rightMass N μ * ((1 - σ) ^ (N + 1) * (1 - (1 - σ) ^ (N + 1))) ≤
-      ∫ s in (0 : ℝ)..σ, ((1 - s) ^ N - invProfile μ s) := by
+      ∫ s in (0 : ℝ)..σ, invGap N μ s := by
   have ht := h.crossing_mem
   set s₀ := modelSuperlevel N (crossing N μ)
   have hs1 : s₀ < 1 := sub_lt_self _ (Real.rpow_pos_of_pos ht.1 _)
-  set w : ℝ → ℝ := fun s ↦ (1 - s) ^ N with hw
-  have hwc : Continuous w := by fun_prop
-  set f : ℝ → ℝ := fun s ↦ w s - invProfile μ s
-  set g : ℝ → ℝ := fun s ↦ 1 - invProfile μ s / w s
-  have hwpos : ∀ s : ℝ, s < 1 → 0 < w s := fun s hs ↦ pow_pos (sub_pos.2 hs) _
-  obtain ⟨hfi, hganti, hfg⟩ := h.gap_facts
-  change ∀ x y, IntervalIntegrable f volume x y at hfi
-  change AntitoneOn g (Ioo 0 1) at hganti
-  change ∀ s : ℝ, s < 1 → f s = g s * w s at hfg
-  have hR : ∫ s in (0 : ℝ)..s₀, f s = rightMass N μ := h.integral_pow_sub_invProfile
+  have hR : ∫ s in (0 : ℝ)..s₀, invGap N μ s = rightMass N μ := h.integral_pow_sub_invProfile
   have hR0 := h.rightMass_nonneg
-  have hW : ∀ a b : ℝ, ∫ s in a..b, w s = ((1 - a) ^ (N + 1) - (1 - b) ^ (N + 1)) / (N + 1) :=
-    integral_one_sub_pow N
   have hN1 : (0 : ℝ) < N + 1 := by positivity
   set q := (1 - σ) ^ (N + 1) with hq
   have hq1 : q ≤ 1 := pow_le_one₀ (by linarith [hσ.2]) (by linarith [hσ.1])
-  change _ ≤ ∫ s in (0 : ℝ)..σ, f s
-  have hσs : σ ∈ Ioo (0 : ℝ) 1 := hσ
-  have hgs : ∀ s ∈ Ioo 0 σ, 0 ≤ g s := by
-    intro s hs
-    have hs1' : s < 1 := hs.2.trans hσ.2
-    -- `u*(s) ≤ (1 - s)^N`, since `s < s₀`
-    have : invProfile μ s ≤ w s := by
-      have hv0 : 0 < w s := hwpos s hs1'
-      have hv : modelSuperlevel N (w s) = s := by
-        rw [modelSuperlevel_eq, hw, one_div, Real.pow_rpow_inv_natCast (by linarith) h.ne_zero,
-          sub_sub_cancel]
-      have htv : crossing N μ < w s := by
-        by_contra hc
-        have := modelSuperlevel_anti N hv0.le (not_lt.1 hc)
-        rw [hv] at this
-        linarith [hs.2]
-      refine invProfile_le hv0.le fun t ht' hst ↦ not_lt.1 fun hc ↦ ?_
-      have h1 := h.le_of_crossing_lt ⟨htv.trans hc, ht'.2.le⟩
-      have h2 := modelSuperlevel_anti N hv0.le hc.le
-      rw [hv] at h2
-      linarith
-    exact sub_nonneg.2 ((div_le_one (hwpos s hs1')).2 this)
-  have hD : 0 ≤ ∫ s in (0 : ℝ)..σ, f s := by
+  have hD : 0 ≤ ∫ s in (0 : ℝ)..σ, invGap N μ s := by
     have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
-      hσ.1.le intervalIntegrable_const (hfi 0 σ) fun s hs ↦ by
-        rw [hfg s (hs.2.trans hσ.2)]
-        exact mul_nonneg (hgs s hs) (hwpos s (hs.2.trans hσ.2)).le
+      hσ.1.le intervalIntegrable_const (intervalIntegrable_invGap N μ 0 σ) fun s hs ↦
+        sub_nonneg.2 (h.invProfile_le_pow (hs.2.trans hσ.2) (hs.2.trans_le hcase))
     simpa using this
-  have hmean := weighted_mean (f := fun s ↦ -f s) (w := w) (d := -g σ) hσ.1.le hcase hwc
-    (fun x y ↦ (hfi x y).neg) (fun s hs ↦ (hwpos s (hs.2.trans hs1)).le)
-    (fun s hs ↦ by
-      have hs' : s < 1 := hs.2.trans hσ.2
-      rw [hfg s hs', neg_mul]
-      exact neg_le_neg (mul_le_mul_of_nonneg_right (hganti ⟨hs.1, hs'⟩ hσs hs.2.le)
-        (hwpos s hs').le))
-    (fun s hs ↦ by
-      have hs' : s < 1 := hs.2.trans hs1
-      rw [hfg s hs', neg_mul]
-      exact neg_le_neg (mul_le_mul_of_nonneg_right
-        (hganti hσs ⟨hσ.1.trans hs.1, hs'⟩ hs.1.le) (hwpos s hs').le))
-  rw [intervalIntegral.integral_neg, intervalIntegral.integral_neg, neg_mul, neg_mul,
-    neg_le_neg_iff] at hmean
-  have hsplit := intervalIntegral.integral_add_adjacent_intervals (hfi 0 σ) (hfi σ s₀)
-  have hsplitw := intervalIntegral.integral_add_adjacent_intervals
-    (hwc.intervalIntegrable (μ := volume) 0 σ) (hwc.intervalIntegrable σ s₀)
-  have h1 : rightMass N μ * (∫ s in (0 : ℝ)..σ, w s) ≤
-      (∫ s in (0 : ℝ)..σ, f s) * ∫ s in (0 : ℝ)..s₀, w s := by
-    rw [← hR, ← hsplit, ← hsplitw]
-    linear_combination hmean
-  rw [hW, hW, sub_zero, one_pow, ← hq, div_eq_mul_inv, div_eq_mul_inv] at h1
+  have h1 : rightMass N μ * (∫ s in (0 : ℝ)..σ, (1 - s) ^ N) ≤
+      (∫ s in (0 : ℝ)..σ, invGap N μ s) * ∫ s in (0 : ℝ)..s₀, (1 - s) ^ N := by
+    have hw : Continuous fun s : ℝ ↦ (1 - s) ^ N := by fun_prop
+    rw [← hR, ← intervalIntegral.integral_add_adjacent_intervals
+        (intervalIntegrable_invGap N μ 0 σ) (intervalIntegrable_invGap N μ σ s₀),
+      ← intervalIntegral.integral_add_adjacent_intervals (hw.intervalIntegrable (μ := volume) 0 σ)
+        (hw.intervalIntegrable σ s₀)]
+    linear_combination h.integral_invGap_mul_le le_rfl hσ.1.le hσ hcase hs1.le
+  rw [integral_one_sub_pow, integral_one_sub_pow, sub_zero, one_pow, ← hq, div_eq_mul_inv,
+    div_eq_mul_inv] at h1
   have h2 : rightMass N μ * (1 - q) ≤
-      (∫ s in (0 : ℝ)..σ, f s) * (1 - (1 - s₀) ^ (N + 1)) := by
+      (∫ s in (0 : ℝ)..σ, invGap N μ s) * (1 - (1 - s₀) ^ (N + 1)) := by
     refine le_of_mul_le_mul_right ?_ (inv_pos.2 hN1)
     rw [mul_assoc, mul_assoc]
     exact h1
-  have h3 : (∫ s in (0 : ℝ)..σ, f s) * (1 - (1 - s₀) ^ (N + 1)) ≤ ∫ s in (0 : ℝ)..σ, f s :=
+  have h3 : (∫ s in (0 : ℝ)..σ, invGap N μ s) * (1 - (1 - s₀) ^ (N + 1)) ≤
+      ∫ s in (0 : ℝ)..σ, invGap N μ s :=
     mul_le_of_le_one_right hD (sub_le_self _ (pow_nonneg (by linarith) _))
   have h4 : q * (rightMass N μ * (1 - q)) ≤ rightMass N μ * (1 - q) :=
     mul_le_of_le_one_left (mul_nonneg hR0 (by linarith)) hq1
@@ -526,82 +576,59 @@ private lemma IsProfile.rightMass_mul_le_of_le (h : IsProfile N μ T) {σ : ℝ}
 private lemma IsProfile.rightMass_mul_le_of_lt (h : IsProfile N μ T) {σ : ℝ}
     (hσ : σ ∈ Ioo (0 : ℝ) 1) (hcase : modelSuperlevel N (crossing N μ) < σ) :
     rightMass N μ * ((1 - σ) ^ (N + 1) * (1 - (1 - σ) ^ (N + 1))) ≤
-      ∫ s in (0 : ℝ)..σ, ((1 - s) ^ N - invProfile μ s) := by
+      ∫ s in (0 : ℝ)..σ, invGap N μ s := by
   have ht := h.crossing_mem
   have ht1 : crossing N μ ≤ 1 := ht.2.trans h.mem_Ioc.2
   set s₀ := modelSuperlevel N (crossing N μ)
-  have hs0 : 0 ≤ s₀ := sub_nonneg.2 (Real.rpow_le_one ht.1.le ht1 (alpha_pos h.ne_zero).le)
+  have hs0 : 0 ≤ s₀ :=
+    sub_nonneg.2 (Real.rpow_le_one ht.1.le ht1 (one_div_natCast_pos h.ne_zero).le)
   have hs1 : s₀ < 1 := sub_lt_self _ (Real.rpow_pos_of_pos ht.1 _)
-  set w : ℝ → ℝ := fun s ↦ (1 - s) ^ N
-  have hwc : Continuous w := by fun_prop
-  set f : ℝ → ℝ := fun s ↦ w s - invProfile μ s
-  set g : ℝ → ℝ := fun s ↦ 1 - invProfile μ s / w s
-  have hwpos : ∀ s : ℝ, s < 1 → 0 < w s := fun s hs ↦ pow_pos (sub_pos.2 hs) _
-  obtain ⟨hfi, hganti, hfg⟩ := h.gap_facts
-  change ∀ x y, IntervalIntegrable f volume x y at hfi
-  change AntitoneOn g (Ioo 0 1) at hganti
-  change ∀ s : ℝ, s < 1 → f s = g s * w s at hfg
-  have hR : ∫ s in (0 : ℝ)..s₀, f s = rightMass N μ := h.integral_pow_sub_invProfile
+  have hR : ∫ s in (0 : ℝ)..s₀, invGap N μ s = rightMass N μ := h.integral_pow_sub_invProfile
   have hR0 := h.rightMass_nonneg
-  have hW : ∀ a b : ℝ, ∫ s in a..b, w s = ((1 - a) ^ (N + 1) - (1 - b) ^ (N + 1)) / (N + 1) :=
-    integral_one_sub_pow N
   have hN1 : (0 : ℝ) < N + 1 := by positivity
   set q := (1 - σ) ^ (N + 1) with hq
   have hq0 : 0 < q := pow_pos (sub_pos.2 hσ.2) _
-  change _ ≤ ∫ s in (0 : ℝ)..σ, f s
-  have hσs : σ ∈ Ioo (0 : ℝ) 1 := hσ
-  have htot : ∫ s in (0 : ℝ)..1, f s = 0 := by
-    rw [intervalIntegral.integral_sub (hwc.intervalIntegrable _ _)
-      (antitone_invProfile μ).intervalIntegrable, hW,
+  have htot : ∫ s in (0 : ℝ)..1, invGap N μ s = 0 := by
+    rw [integral_invGap, integral_one_sub_pow,
       ← integral_min_eq h.antitone h.nonneg (right_mem_Icc.2 zero_le_one)]
     simp only [min_eq_left (h.le_one _), h.integral_eq]
     simp
-  have hmean := weighted_mean (f := fun s ↦ -f s) (w := w) (d := -g σ) hcase.le hσ.2.le hwc
-    (fun x y ↦ (hfi x y).neg)
-    (fun s hs ↦ (hwpos s hs.2).le)
-    (fun s hs ↦ by
-      have hs' : s < 1 := hs.2.trans hσ.2
-      rw [hfg s hs', neg_mul]
-      exact neg_le_neg (mul_le_mul_of_nonneg_right
-        (hganti ⟨hs0.trans_lt hs.1, hs'⟩ hσs hs.2.le) (hwpos s hs').le))
-    (fun s hs ↦ by
-      rw [hfg s hs.2, neg_mul]
-      exact neg_le_neg (mul_le_mul_of_nonneg_right
-        (hganti hσs ⟨hσ.1.trans hs.1, hs.2⟩ hs.1.le) (hwpos s hs.2).le))
-  rw [intervalIntegral.integral_neg, intervalIntegral.integral_neg, neg_mul, neg_mul,
-    neg_le_neg_iff] at hmean
-  have hsplit := intervalIntegral.integral_add_adjacent_intervals (hfi 0 σ) (hfi σ 1)
-  have hsplit' := intervalIntegral.integral_add_adjacent_intervals (hfi 0 s₀) (hfi s₀ σ)
-  have hsplitw := intervalIntegral.integral_add_adjacent_intervals
-    (hwc.intervalIntegrable (μ := volume) s₀ σ) (hwc.intervalIntegrable σ 1)
-  have h1 : rightMass N μ * (∫ s in σ..1, w s) ≤
-      (∫ s in (0 : ℝ)..σ, f s) * ∫ s in s₀..1, w s := by
-    have e1 : ∫ s in s₀..σ, f s = (∫ s in (0 : ℝ)..σ, f s) - rightMass N μ := by
+  have h1 : rightMass N μ * (∫ s in σ..1, (1 - s) ^ N) ≤
+      (∫ s in (0 : ℝ)..σ, invGap N μ s) * ∫ s in s₀..1, (1 - s) ^ N := by
+    have hw : Continuous fun s : ℝ ↦ (1 - s) ^ N := by fun_prop
+    have hmean := h.integral_invGap_mul_le hs0 hcase.le hσ hσ.2.le le_rfl
+    have e1 : ∫ s in s₀..σ, invGap N μ s =
+        (∫ s in (0 : ℝ)..σ, invGap N μ s) - rightMass N μ := by
       rw [← hR]
-      linear_combination hsplit'
-    have e2 : ∫ s in σ..1, f s = -∫ s in (0 : ℝ)..σ, f s := by linear_combination hsplit + htot
+      linear_combination intervalIntegral.integral_add_adjacent_intervals
+        (intervalIntegrable_invGap N μ 0 s₀) (intervalIntegrable_invGap N μ s₀ σ)
+    have e2 : ∫ s in σ..1, invGap N μ s = -∫ s in (0 : ℝ)..σ, invGap N μ s := by
+      linear_combination htot + intervalIntegral.integral_add_adjacent_intervals
+        (intervalIntegrable_invGap N μ 0 σ) (intervalIntegrable_invGap N μ σ 1)
     rw [e1, e2] at hmean
-    rw [← hsplitw]
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      (hw.intervalIntegrable (μ := volume) s₀ σ) (hw.intervalIntegrable σ 1)]
     linear_combination hmean
-  rw [hW, hW, sub_self, zero_pow (Nat.succ_ne_zero N), sub_zero, sub_zero, ← hq,
-    div_eq_mul_inv, div_eq_mul_inv] at h1
-  have h2 : rightMass N μ * q ≤ (∫ s in (0 : ℝ)..σ, f s) * (1 - s₀) ^ (N + 1) := by
+  rw [integral_one_sub_pow, integral_one_sub_pow, sub_self, zero_pow (Nat.succ_ne_zero N),
+    sub_zero, sub_zero, ← hq, div_eq_mul_inv, div_eq_mul_inv] at h1
+  have h2 : rightMass N μ * q ≤ (∫ s in (0 : ℝ)..σ, invGap N μ s) * (1 - s₀) ^ (N + 1) := by
     refine le_of_mul_le_mul_right ?_ (inv_pos.2 hN1)
     rw [mul_assoc, mul_assoc]
     exact h1
-  have hD : 0 ≤ ∫ s in (0 : ℝ)..σ, f s :=
+  have hD : 0 ≤ ∫ s in (0 : ℝ)..σ, invGap N μ s :=
     nonneg_of_mul_nonneg_left ((mul_nonneg hR0 hq0.le).trans h2) (pow_pos (sub_pos.2 hs1) _)
-  have h3 : (∫ s in (0 : ℝ)..σ, f s) * (1 - s₀) ^ (N + 1) ≤ ∫ s in (0 : ℝ)..σ, f s :=
+  have h3 : (∫ s in (0 : ℝ)..σ, invGap N μ s) * (1 - s₀) ^ (N + 1) ≤
+      ∫ s in (0 : ℝ)..σ, invGap N μ s :=
     mul_le_of_le_one_right hD (pow_le_one₀ (by linarith) (by linarith))
   have h4 : rightMass N μ * q * (1 - q) ≤ rightMass N μ * q :=
     mul_le_of_le_one_right (mul_nonneg hR0 hq0.le) (by linarith)
   linear_combination h4 + h2 + h3
 
-/-- `D(σ) ≥ D(s*) (N + 1) (1 - σ)^(N + 1) I₀(σ)`, where `D(σ) = ∫_0^σ ((1 - s)^N - u*(s)) ds`
-and `I₀(σ) = ∫_0^σ (1 - s)^N ds`. -/
+/-- `D(σ) ≥ D(s*) (1 - σ)^(N + 1) (1 - (1 - σ)^(N + 1))`, where
+`D(σ) = ∫_0^σ ((1 - s)^N - u*(s)) ds`. -/
 private lemma IsProfile.rightMass_mul_le (h : IsProfile N μ T) {σ : ℝ} (hσ : σ ∈ Ioo (0 : ℝ) 1) :
     rightMass N μ * ((1 - σ) ^ (N + 1) * (1 - (1 - σ) ^ (N + 1))) ≤
-      ∫ s in (0 : ℝ)..σ, ((1 - s) ^ N - invProfile μ s) := by
+      ∫ s in (0 : ℝ)..σ, invGap N μ s := by
   rcases le_or_gt σ (modelSuperlevel N (crossing N μ)) with hcase | hcase
   · exact h.rightMass_mul_le_of_le hσ hcase
   · exact h.rightMass_mul_le_of_lt hσ hcase
@@ -615,9 +642,7 @@ theorem IsProfile.rightMass_le (h : IsProfile N μ T) {σ : ℝ} (hσ : σ ∈ I
   have hq1 : 0 < 1 - (1 - σ) ^ (N + 1) :=
     sub_pos.2 (pow_lt_one₀ (by linarith [hσ.2]) (by linarith [hσ.1]) (Nat.succ_ne_zero N))
   have key := h.rightMass_mul_le hσ
-  rw [intervalIntegral.integral_sub
-      ((by fun_prop : Continuous fun s : ℝ ↦ (1 - s) ^ N).intervalIntegrable _ _)
-      (antitone_invProfile μ).intervalIntegrable, integral_one_sub_pow, sub_zero, one_pow,
+  rw [integral_invGap, integral_one_sub_pow, sub_zero, one_pow,
     ← integral_min_eq h.antitone h.nonneg ⟨hσ.1.le, hσ.2.le⟩] at key
   rw [le_inv_mul_iff₀ hq0]
   have e : 1 / (N + 1 : ℝ) - (∫ t in (0 : ℝ)..1, min (μ t) σ) / (1 - (1 - σ) ^ (N + 1)) =
@@ -633,19 +658,12 @@ theorem IsProfile.rightMass_le (h : IsProfile N μ T) {σ : ℝ} (hσ : σ ∈ I
 private lemma IsProfile.sq_mul_rightMass_le (h : IsProfile N μ T) {t₀ : ℝ}
     (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1) (hcase : t₀ ≤ crossing N μ) :
     t₀ ^ 2 * rightMass N μ ≤ ∫ t in t₀..1, (modelSuperlevel N t - μ t) := by
-  set α : ℝ := 1 / (N : ℝ) with hα
-  have hα0 : 0 < α := alpha_pos h.ne_zero
-  have hα1 : α ≤ 1 := by
-    rw [hα, one_div]
-    exact inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.pos_of_ne_zero h.ne_zero))
-  set F : ℝ → ℝ := fun t ↦ ∫ τ in (0 : ℝ)..t, (μ τ - modelSuperlevel N τ) with hF
+  set α : ℝ := 1 / (N : ℝ)
+  have hα0 : 0 < α := one_div_natCast_pos h.ne_zero
+  have hα1 : α ≤ 1 := one_div_natCast_le_one N
+  set F : ℝ → ℝ := fun t ↦ ∫ τ in (0 : ℝ)..t, (μ τ - modelSuperlevel N τ)
   have hFc : Continuous F := intervalIntegral.continuous_primitive h.intervalIntegrable_sub 0
-  have htot : F 1 = 0 := by
-    rw [hF]
-    dsimp only
-    rw [intervalIntegral.integral_sub (h.intervalIntegrable 0 1)
-      ((continuous_modelSuperlevel N).intervalIntegrable _ _),
-      integral_modelSuperlevel h.ne_zero, h.integral_eq, sub_self]
+  have htot : F 1 = 0 := h.integral_sub_modelSuperlevel
   have hFt : ∫ t in t₀..1, (modelSuperlevel N t - μ t) = F t₀ := by
     have h1 := intervalIntegral.integral_add_adjacent_intervals
       (h.intervalIntegrable_sub 0 t₀) (h.intervalIntegrable_sub t₀ 1)
@@ -685,16 +703,6 @@ private lemma IsProfile.sq_mul_rightMass_le (h : IsProfile N μ T) {t₀ : ℝ}
   rw [hFt, mul_comm]
   exact (mul_le_mul_of_nonneg_left h2 hR0).trans (hkey'.trans (mul_le_of_le_one_right hF0 h1))
 
-private lemma le_modelSuperlevel (hN : N ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
-    (1 - t) / N ≤ modelSuperlevel N t := by
-  have hα1 : 1 / (N : ℝ) ≤ 1 := by
-    rw [one_div]
-    exact inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.pos_of_ne_zero hN))
-  have := rpow_one_add_le_one_add_mul_self (s := t - 1) (by linarith) (alpha_pos hN).le hα1
-  rw [add_sub_cancel] at this
-  rw [modelSuperlevel_eq, div_eq_inv_mul, ← one_div]
-  linarith
-
 /-- The case `t* < t₀` and `T ≤ (1 + t₀) / 2`. -/
 private lemma IsProfile.le_integral_of_le (h : IsProfile N μ T) {t₀ : ℝ}
     (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1) (hcase : crossing N μ < t₀) (hTm : T ≤ (1 + t₀) / 2) :
@@ -705,20 +713,10 @@ private lemma IsProfile.le_integral_of_le (h : IsProfile N μ T) {t₀ : ℝ}
   have hi : ∀ a b, IntervalIntegrable (fun t ↦ modelSuperlevel N t - μ t) volume a b :=
     fun a b ↦ ((continuous_modelSuperlevel N).intervalIntegrable a b).sub
       (h.intervalIntegrable a b)
-  have h1 : 0 ≤ ∫ t in t₀..m, (modelSuperlevel N t - μ t) := by
-    have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
-      htm intervalIntegrable_const (hi t₀ m) fun t ht ↦
-        sub_nonneg.2 (h.le_of_crossing_lt ⟨hcase.trans ht.1, ht.2.le.trans hm1⟩)
-    simpa using this
-  have h2 : ∫ t in m..1, (1 - t) / N ≤ ∫ t in m..1, (modelSuperlevel N t - μ t) := by
-    refine intervalIntegral.integral_mono_on_of_le_Ioo hm1
-      ((by fun_prop : Continuous fun t : ℝ ↦ (1 - t) / N).intervalIntegrable _ _) (hi m 1)
-      fun t ht ↦ ?_
-    rw [h.eq_zero t (hTm.trans ht.1.le), sub_zero]
-    exact le_modelSuperlevel h.ne_zero (by linarith [ht.1, ht₀.1])
-  have h3 : ∫ t in m..1, (1 - t) / (N : ℝ) = (1 - t₀) ^ 2 / 8 / N := by
-    rw [intervalIntegral.integral_div,
-      intervalIntegral.integral_comp_sub_left (fun x : ℝ ↦ x), integral_id, hm]
+  have h1 := h.integral_modelSuperlevel_sub_nonneg hcase.le htm hm1
+  have h2 := h.sq_div_le_integral_sub hTm hm1
+  have h3 : (1 - m) ^ 2 / 2 / (N : ℝ) = (1 - t₀) ^ 2 / 8 / N := by
+    rw [hm]
     ring
   rw [← intervalIntegral.integral_add_adjacent_intervals (hi t₀ m) (hi m 1)]
   linarith
@@ -750,61 +748,80 @@ private lemma mean_le_of_monotoneOn {g : ℝ → ℝ} {a b x : ℝ} (hab : a ≤
   have h3 : B * (x - a) ≤ B := mul_le_of_le_one_right hB0 h1
   linear_combination h2 + h3
 
+/-- `(1 - μ t) / t^(1/N) - 1`, that is, `(μ₀ t - μ t) / t^(1/N)`. -/
+private noncomputable def ratioExcess (N : ℕ) (μ : ℝ → ℝ) (t : ℝ) : ℝ :=
+  (1 - μ t) / t ^ (1 / (N : ℝ)) - 1
+
+/-- `μ₀ - μ = t^(1/N) ratioExcess`. -/
+private lemma modelSuperlevel_sub_eq_mul (N : ℕ) (μ : ℝ → ℝ) {t : ℝ} (ht : 0 < t) :
+    modelSuperlevel N t - μ t = t ^ (1 / (N : ℝ)) * ratioExcess N μ t := by
+  have : t ^ (1 / (N : ℝ)) ≠ 0 := (Real.rpow_pos_of_pos ht _).ne'
+  simp only [ratioExcess, modelSuperlevel_eq]
+  field_simp
+  ring
+
+private lemma IsProfile.intervalIntegrable_ratioExcess (h : IsProfile N μ T) {a b : ℝ}
+    (ha : 0 < a) (hab : a ≤ b) : IntervalIntegrable (ratioExcess N μ) volume a b := by
+  refine IntervalIntegrable.sub ?_ intervalIntegrable_const
+  refine (intervalIntegrable_const.sub (h.intervalIntegrable a b)).mul_continuousOn
+    (f := fun t ↦ 1 - μ t) (g := fun t ↦ (t ^ (1 / (N : ℝ)))⁻¹) ?_
+  refine (Real.continuous_rpow_const (one_div_natCast_pos h.ne_zero).le).continuousOn.inv₀
+    fun t ht ↦ ?_
+  rw [uIcc_of_le hab] at ht
+  exact (Real.rpow_pos_of_pos (ha.trans_le ht.1) _).ne'
+
+/-- After the crossing point `ratioExcess` is not negative. -/
+private lemma IsProfile.ratioExcess_nonneg (h : IsProfile N μ T) {t : ℝ}
+    (ht : t ∈ Ioo (crossing N μ) T) : 0 ≤ ratioExcess N μ t := by
+  have ht0 : 0 < t := h.crossing_mem.1.trans ht.1
+  have h1 : 0 ≤ modelSuperlevel N t - μ t :=
+    sub_nonneg.2 (h.le_of_crossing_lt ⟨ht.1, ht.2.le.trans h.mem_Ioc.2⟩)
+  rw [modelSuperlevel_sub_eq_mul N μ ht0] at h1
+  exact nonneg_of_mul_nonneg_right h1 (Real.rpow_pos_of_pos ht0 _)
+
+/-- The mean of `ratioExcess` on `(t₀, T)` is at least its mean on `(t*, T)`. -/
+private lemma IsProfile.mul_integral_ratioExcess_le (h : IsProfile N μ T) {t₀ : ℝ}
+    (hcase : crossing N μ < t₀) (htT : t₀ < T) :
+    (T - t₀) * (∫ t in (crossing N μ)..T, ratioExcess N μ t) ≤
+      ∫ t in t₀..T, ratioExcess N μ t := by
+  have hts := h.crossing_mem
+  have ht00 : 0 < t₀ := hts.1.trans hcase
+  have hgm : MonotoneOn (ratioExcess N μ) (Ioo 0 T) := fun x hx y hy hxy ↦
+    sub_le_sub_right (h.monotoneOn hx hy hxy) 1
+  have hi₁ := h.intervalIntegrable_ratioExcess hts.1 hcase.le
+  have hi₂ := h.intervalIntegrable_ratioExcess ht00 htT.le
+  rw [← intervalIntegral.integral_add_adjacent_intervals hi₁ hi₂]
+  refine mean_le_of_monotoneOn hcase.le htT (by linarith [hts.1, h.mem_Ioc.2]) (hgm.mono ?_)
+    (h.ratioExcess_nonneg ⟨hcase, htT⟩) hi₁ hi₂
+  exact union_subset (Ioo_subset_Ioo_left hts.1.le) (singleton_subset_iff.2 ⟨ht00, htT⟩)
+
 /-- The case `t* < t₀` and `(1 + t₀) / 2 < T`. -/
 private lemma IsProfile.mul_rightMass_le (h : IsProfile N μ T) {t₀ : ℝ}
     (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1) (hcase : crossing N μ < t₀) (hTm : (1 + t₀) / 2 < T) :
     t₀ * (1 - t₀) / 2 * rightMass N μ ≤ ∫ t in t₀..1, (modelSuperlevel N t - μ t) := by
   have hts := h.crossing_mem
   set ts := crossing N μ
-  set α : ℝ := 1 / (N : ℝ) with hα
-  have hα0 : 0 < α := alpha_pos h.ne_zero
-  have hα1 : α ≤ 1 := by
-    rw [hα, one_div]
-    exact inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.pos_of_ne_zero h.ne_zero))
+  have hα0 := one_div_natCast_pos h.ne_zero
   have ht00 := ht₀.1
   have htT : t₀ < T := by linarith [ht₀.2]
   have hT1 := h.mem_Ioc.2
-  set f : ℝ → ℝ := fun t ↦ modelSuperlevel N t - μ t with hf
+  set f : ℝ → ℝ := fun t ↦ modelSuperlevel N t - μ t
   have hi : ∀ a b, IntervalIntegrable f volume a b := fun a b ↦
     ((continuous_modelSuperlevel N).intervalIntegrable a b).sub (h.intervalIntegrable a b)
-  set g : ℝ → ℝ := fun t ↦ (1 - μ t) / t ^ α - 1 with hg
-  have hgi : ∀ a b, 0 < a → a ≤ b → IntervalIntegrable g volume a b := by
-    intro a b ha hab
-    refine IntervalIntegrable.sub ?_ intervalIntegrable_const
-    refine (intervalIntegrable_const.sub (h.intervalIntegrable a b)).mul_continuousOn
-      (f := fun t ↦ 1 - μ t) (g := fun t ↦ (t ^ α)⁻¹) ?_
-    refine (Real.continuous_rpow_const hα0.le).continuousOn.inv₀ fun t ht ↦ ?_
-    rw [uIcc_of_le hab] at ht
-    exact (Real.rpow_pos_of_pos (ha.trans_le ht.1) _).ne'
-  have hfg : ∀ t, 0 < t → f t = t ^ α * g t := by
-    intro t ht
-    have : t ^ α ≠ 0 := (Real.rpow_pos_of_pos ht _).ne'
-    simp only [hf, hg, modelSuperlevel_eq, ← hα]
-    field_simp
-    ring
-  have hg0 : ∀ t ∈ Ioo ts T, 0 ≤ g t := by
-    intro t ht
-    have ht0 : 0 < t := hts.1.trans ht.1
-    have h1 : 0 ≤ f t := sub_nonneg.2 (h.le_of_crossing_lt ⟨ht.1, ht.2.le.trans hT1⟩)
-    rw [hfg t ht0] at h1
-    exact nonneg_of_mul_nonneg_right h1 (Real.rpow_pos_of_pos ht0 _)
-  have hgm : MonotoneOn g (Ioo 0 T) := fun x hx y hy hxy ↦
-    sub_le_sub_right (h.monotoneOn hx hy hxy) 1
+  set g := ratioExcess N μ
+  have hgi : ∀ a b, 0 < a → a ≤ b → IntervalIntegrable g volume a b :=
+    fun a b ↦ h.intervalIntegrable_ratioExcess
+  have hfg : ∀ t, 0 < t → f t = t ^ (1 / (N : ℝ)) * g t :=
+    fun t ↦ modelSuperlevel_sub_eq_mul N μ
   have htsT : ts ≤ T := hts.2
-  -- the mean of `g` on `(t₀, T)` is at least the mean on `(t*, T)`
   set B := ∫ t in t₀..T, g t
-  have hmean : (T - t₀) * (∫ t in ts..T, g t) ≤ B := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hgi _ _ hts.1 hcase.le)
-      (hgi _ _ ht00 htT.le)]
-    refine mean_le_of_monotoneOn hcase.le htT (by linarith [hts.1]) (hgm.mono ?_)
-      (hg0 t₀ ⟨hcase, htT⟩) (hgi _ _ hts.1 hcase.le) (hgi _ _ ht00 htT.le)
-    exact union_subset (Ioo_subset_Ioo_left hts.1.le) (singleton_subset_iff.2 ⟨ht00, htT⟩)
+  have hmean : (T - t₀) * (∫ t in ts..T, g t) ≤ B := h.mul_integral_ratioExcess_le hcase htT
   have hfg' : ∫ t in ts..T, f t ≤ ∫ t in ts..T, g t := by
     refine intervalIntegral.integral_mono_on_of_le_Ioo htsT (hi _ _) (hgi _ _ hts.1 htsT)
       fun t ht ↦ ?_
     have ht0 : 0 < t := hts.1.trans ht.1
     rw [hfg t ht0]
-    exact mul_le_of_le_one_left (hg0 t ht)
+    exact mul_le_of_le_one_left (h.ratioExcess_nonneg ht)
       (Real.rpow_le_one ht0.le (ht.2.le.trans hT1) hα0.le)
   have hBf : t₀ * B ≤ ∫ t in t₀..T, f t := by
     rw [← intervalIntegral.integral_const_mul]
@@ -812,13 +829,11 @@ private lemma IsProfile.mul_rightMass_le (h : IsProfile N μ T) {t₀ : ℝ}
       ((hgi _ _ ht00 htT.le).const_mul _) (hi _ _) fun t ht ↦ ?_
     have ht0 : 0 < t := ht00.trans ht.1
     rw [hfg t ht0]
-    refine mul_le_mul_of_nonneg_right (ht.1.le.trans ?_) (hg0 t ⟨hcase.trans ht.1, ht.2⟩)
-    exact Real.self_le_rpow_of_le_one ht0.le (ht.2.le.trans hT1) hα1
-  have htail : 0 ≤ ∫ t in T..1, f t := by
-    have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
-      hT1 intervalIntegrable_const (hi T 1) fun t ht ↦
-        sub_nonneg.2 (h.le_of_crossing_lt ⟨(hcase.trans htT).trans ht.1, ht.2.le⟩)
-    simpa using this
+    refine mul_le_mul_of_nonneg_right (ht.1.le.trans ?_)
+      (h.ratioExcess_nonneg ⟨hcase.trans ht.1, ht.2⟩)
+    exact Real.self_le_rpow_of_le_one ht0.le (ht.2.le.trans hT1) (one_div_natCast_le_one N)
+  have htail : 0 ≤ ∫ t in T..1, f t :=
+    h.integral_modelSuperlevel_sub_nonneg htsT hT1 le_rfl
   have hR : rightMass N μ = (∫ t in ts..T, f t) + ∫ t in T..1, f t :=
     (intervalIntegral.integral_add_adjacent_intervals (hi _ _) (hi _ _)).symm
   have hk : t₀ * (1 - t₀) / 2 ≤ 1 := by nlinarith [ht₀.2]
@@ -826,7 +841,7 @@ private lemma IsProfile.mul_rightMass_le (h : IsProfile N μ T) {t₀ : ℝ}
   have h1 : t₀ * (1 - t₀) / 2 * (∫ t in ts..T, f t) ≤ ∫ t in t₀..T, f t := by
     have hG : 0 ≤ ∫ t in ts..T, g t := by
       have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
-        htsT intervalIntegrable_const (hgi _ _ hts.1 htsT) hg0
+        htsT intervalIntegrable_const (hgi _ _ hts.1 htsT) fun t ht ↦ h.ratioExcess_nonneg ht
       simpa using this
     calc t₀ * (1 - t₀) / 2 * (∫ t in ts..T, f t)
         ≤ t₀ * (1 - t₀) / 2 * ∫ t in ts..T, g t := mul_le_mul_of_nonneg_left hfg' hk0

@@ -26,14 +26,17 @@ variable {N : ℕ} {P : ℂ[X]}
 
 /-! ### One polynomial as a family -/
 
+/-- The supremum for the family of one polynomial. -/
 private lemma famSup_single (N : ℕ) (P : ℂ[X]) : famSup N ![P] = supDensity N P := by
   rw [famSup, supDensity, famDensity_single]
 
+/-- The distribution function for the family of one polynomial. -/
 private lemma famSuperlevel_single (N : ℕ) (P : ℂ[X]) :
     famSuperlevel N ![P] = superlevel N P := by
   funext t
   rw [famSuperlevel, superlevel, famDensity_single]
 
+/-- The distribution function of a polynomial of norm `1` is a profile. -/
 private lemma isProfile_superlevel (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) :
     IsProfile N (superlevel N P) (supDensity N P) := by
   rw [← famSuperlevel_single, ← famSup_single]
@@ -44,8 +47,7 @@ private lemma isCrossingPoint_crossing (hN : N ≠ 0) (hP : P.natDegree ≤ N) (
     (hT : supDensity N P < 1) : IsCrossingPoint N P (crossing N (superlevel N P)) := by
   have h := isProfile_superlevel hN hP h1
   have hcont := continuous_superlevel hN hP h1
-  have hmc : Continuous (modelSuperlevel N) :=
-    continuous_const.sub (Real.continuous_rpow_const (by positivity))
+  have hmc := continuous_modelSuperlevel N
   have hmem := h.crossing_mem
   set c := crossing N (superlevel N P)
   have hle : ∀ t ∈ Ioc 0 c, modelSuperlevel N t ≤ superlevel N P t := by
@@ -59,8 +61,7 @@ private lemma isCrossingPoint_crossing (hN : N ≠ 0) (hP : P.natDegree ≤ N) (
     refine lt_of_le_of_ne hmem.2 fun heq ↦ ?_
     have h2 := hle c ⟨hmem.1, le_rfl⟩
     rw [heq, h.eq_zero _ le_rfl, modelSuperlevel] at h2
-    have := Real.rpow_lt_one h.mem_Ioc.1.le hT
-      (one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)))
+    have := Real.rpow_lt_one h.mem_Ioc.1.le hT (one_div_natCast_pos hN)
     linarith
   refine ⟨⟨hmem.1, hcT⟩, hle, fun t ht ↦ ?_⟩
   have hlt1 : c < 1 := hcT.trans hT
@@ -108,16 +109,15 @@ theorem integral_sub_eq (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N
     ∫ τ in (0 : ℝ)..t, (modelSuperlevel N τ - superlevel N P τ) =
       ∫ τ in t..1, (superlevel N P τ - modelSuperlevel N τ) := by
   have h := isProfile_superlevel hN hP h1
-  have hm : ∀ a b : ℝ, IntervalIntegrable (modelSuperlevel N) volume a b := fun a b ↦
-    (continuous_const.sub (Real.continuous_rpow_const (by positivity))).intervalIntegrable _ _
-  have hμ : ∀ a b : ℝ, IntervalIntegrable (superlevel N P) volume a b := fun _ _ ↦
-    h.antitone.intervalIntegrable
-  have htot : (∫ τ in (0 : ℝ)..1, modelSuperlevel N τ) = ∫ τ in (0 : ℝ)..1, superlevel N P τ := by
-    rw [integral_modelSuperlevel hN, h.integral_eq]
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hm 0 t) (hm t 1),
-    ← intervalIntegral.integral_add_adjacent_intervals (hμ 0 t) (hμ t 1)] at htot
-  rw [intervalIntegral.integral_sub (hm _ _) (hμ _ _),
-    intervalIntegral.integral_sub (hμ _ _) (hm _ _)]
+  have hi : ∀ a b : ℝ, IntervalIntegrable (fun τ ↦ superlevel N P τ - modelSuperlevel N τ)
+      volume a b := fun a b ↦
+    h.antitone.intervalIntegrable.sub ((continuous_modelSuperlevel N).intervalIntegrable a b)
+  have htot := h.integral_sub_modelSuperlevel
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi 0 t) (hi t 1)] at htot
+  have hneg : ∫ τ in (0 : ℝ)..t, (modelSuperlevel N τ - superlevel N P τ) =
+      -∫ τ in (0 : ℝ)..t, (superlevel N P τ - modelSuperlevel N τ) := by
+    rw [← intervalIntegral.integral_neg]
+    exact intervalIntegral.integral_congr fun τ _ ↦ (neg_sub _ _).symm
   linarith
 
 /-- **Lemma 2.1.** The threshold and the constant do not depend on `N`. -/
@@ -229,11 +229,8 @@ private lemma superlevel_lt_one (hN : N ≠ 0) {t : ℝ} (ht : 0 < t) : superlev
     nlinarith [mul_le_mul_of_nonneg_left h2 ht.le]
   have hopen : IsOpen {z | density N P z < t} :=
     isOpen_lt (continuous_density N P) continuous_const
-  have hpos : chordalMeasure {z | density N P z < t} ≠ 0 := fun h0 ↦ by
-    have hac : volume ≪ chordalMeasure := by
-      refine withDensity_absolutelyContinuous' (by fun_prop) (ae_of_all _ fun z ↦ ?_)
-      exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    exact (hopen.measure_pos volume hV).ne' (hac h0)
+  have hpos : chordalMeasure {z | density N P z < t} ≠ 0 := fun h0 ↦
+    (hopen.measure_pos volume hV).ne' (volume_absolutelyContinuous_chordalMeasure h0)
   have hsub : {z | t < density N P z} ⊆ {z | density N P z < t}ᶜ := fun _ hz hlt ↦
     lt_asymm (α := ℝ) hz hlt
   have h1 := measureReal_mono (μ := chordalMeasure) hsub
@@ -264,9 +261,8 @@ theorem lemma2_4 (hN : N ≠ 0) (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1)
     have hm := h.monotoneOn ht₀ ⟨htpos, htT⟩ ht1.le
     dsimp only at hm
     rw [← hσ, ← h0, hμt, sub_zero] at hm
-    have hα0 : (0 : ℝ) < 1 / (N : ℝ) := one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))
     exact (one_div_lt_one_div_of_lt (Real.rpow_pos_of_pos ht₀.1 _)
-      (Real.rpow_lt_rpow ht₀.1.le ht1 hα0)).not_ge hm
+      (Real.rpow_lt_rpow ht₀.1.le ht1 (one_div_natCast_pos hN))).not_ge hm
   have hσ1 : σ < 1 := superlevel_lt_one hN ht₀.1
   have hint : ∫ z in {z | t₀ < density N P z}, density N P z ∂chordalMeasure =
       ∫ t in (0 : ℝ)..1, min (superlevel N P t) σ := by
@@ -331,10 +327,7 @@ theorem theorem1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N ≠
   swap
   · exact Real.le_sqrt_of_sq_le (hmain hΩ1)
   rcases (prob_le_one (μ := chordalMeasure) (s := Ω)).lt_or_eq with hΩ1 | hΩ1
-  · have hq0 : 0 < q := by
-      refine pow_pos (sub_pos.2 ?_) _
-      have := (ENNReal.toReal_lt_toReal (measure_ne_top _ _) ENNReal.one_ne_top).2 hΩ1
-      rwa [ENNReal.toReal_one] at this
+  · have hq0 : 0 < q := pow_pos (sub_pos.2 (chordalMeasure_real_mem_Ioo hΩ0 hΩ1).2) _
     have h := hmain hΩ1
     have h2 : c * q * kernelDist N P ^ 2 ≤ deficit N P Ω := by
       have hc0 : 0 < c := by positivity
@@ -357,10 +350,7 @@ theorem proposition1_1 : ∃ c > 0, ∀ (N : ℕ) (P : ℂ[X]) (Ω : Set ℂ), N
         chordalMeasure.real Ω * √(deficit N P Ω) := by
   obtain ⟨c, hc, H⟩ := exists_asymmetry_le
   refine ⟨2 * c, by positivity, fun N P Ω hN hP h1 hΩ hΩ0 hΩ1 ↦ ?_⟩
-  have hσ : chordalMeasure.real Ω ∈ Ioo (0 : ℝ) 1 := by
-    refine ⟨ENNReal.toReal_pos hΩ0.ne' (measure_ne_top _ _), ?_⟩
-    have := (ENNReal.toReal_lt_toReal (measure_ne_top _ _) ENNReal.one_ne_top).2 hΩ1
-    rwa [ENNReal.toReal_one] at this
+  have hσ := chordalMeasure_real_mem_Ioo hΩ0 hΩ1
   have h := H N 1 ![P] Ω hN (isNormalizedFamily_single hP h1) hΩ hΩ0 hΩ1
   rw [famDeficit_single h1] at h
   refine h.trans (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _))

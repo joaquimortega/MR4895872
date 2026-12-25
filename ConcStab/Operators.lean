@@ -24,50 +24,7 @@ namespace ConcStab
 
 variable {N : ℕ}
 
-/-! ### Calculus with `polyInner` on `𝒫_N` -/
-
-/-- `⟨∑ c_i q_i, r⟩ = ∑ c_i ⟨q_i, r⟩`. -/
-private lemma polyInner_sum_left {ι : Type*} (t : Finset ι) (c : ι → ℂ) (q : ι → PolySpace N)
-    (r : PolySpace N) :
-    polyInner N (∑ i ∈ t, c i • q i : PolySpace N) r = ∑ i ∈ t, c i * polyInner N (q i) r := by
-  rw [← innerLeft_apply, map_sum]
-  simp only [map_smul, innerLeft_apply, smul_eq_mul]
-
-/-- `⟨r, ∑ c_i q_i⟩ = ∑ c̄_i ⟨r, q_i⟩`. -/
-private lemma polyInner_sum_right {ι : Type*} (t : Finset ι) (c : ι → ℂ) (q : ι → PolySpace N)
-    (r : PolySpace N) :
-    polyInner N r (∑ i ∈ t, c i • q i : PolySpace N) =
-      ∑ i ∈ t, conj (c i) * polyInner N r (q i) := by
-  rw [← conj_polyInner, polyInner_sum_left, map_sum]
-  simp only [map_mul, conj_polyInner]
-
-/-- `⟨c q, r⟩ = c ⟨q, r⟩`. -/
-private lemma polyInner_smul_left (c : ℂ) (q r : PolySpace N) :
-    polyInner N (c • q : PolySpace N) r = c * polyInner N q r := by
-  rw [← innerLeft_apply, map_smul, innerLeft_apply, smul_eq_mul]
-
-/-- `⟨r, c q⟩ = c̄ ⟨r, q⟩`. -/
-private lemma polyInner_smul_right (c : ℂ) (q r : PolySpace N) :
-    polyInner N r (c • q : PolySpace N) = conj c * polyInner N r q := by
-  rw [Submodule.coe_smul, smul_eq_C_mul, polyInner_C_mul_right]
-
-/-- `⟨p - q, r⟩ = ⟨p, r⟩ - ⟨q, r⟩`. -/
-private lemma polyInner_sub_left (p q r : PolySpace N) :
-    polyInner N (p - q : PolySpace N) r = polyInner N p r - polyInner N q r := by
-  rw [← innerLeft_apply, map_sub, innerLeft_apply, innerLeft_apply]
-
-/-- Parseval's identity in an orthonormal basis. -/
-private lemma parseval {e : Fin (N + 1) → PolySpace N} (he : IsOrthoBasis N e)
-    (p q : PolySpace N) :
-    ∑ j, polyInner N p (e j) * polyInner N (e j) q = polyInner N p q := by
-  rw [← polyInner_sum_left, he.sum_eq]
-
-/-- `⟨q, q⟩` is the square of the norm. -/
-private lemma polyInner_mul_swap (p q : PolySpace N) :
-    polyInner N p q * polyInner N q p = ((‖polyInner N p q‖ ^ 2 : ℝ) : ℂ) := by
-  rw [← conj_polyInner N p q, Complex.mul_conj']
-  push_cast
-  rfl
+/-! ### The reproducing kernels and pure states -/
 
 /-- The inner product with a normalized reproducing kernel. -/
 private lemma polyInner_normKernelMem (q : PolySpace N) (a : ℂ) :
@@ -91,7 +48,7 @@ private lemma polyInner_normKernelMem_self (a : ℂ) :
   rw [polyInner_self, polyNorm_normKernel, one_pow, Complex.ofReal_one]
 
 /-- The quadratic form of the difference of two rank one projections is real. -/
-private lemma im_quad_sub {A : PolySpace N →ₗ[ℂ] PolySpace N} {p r : PolySpace N}
+private lemma im_polyInner_sub_projections {A : PolySpace N →ₗ[ℂ] PolySpace N} {p r : PolySpace N}
     (hA : ∀ q, A q = polyInner N q p • p - polyInner N q r • r) (q : PolySpace N) :
     (polyInner N (A q) q).im = 0 := by
   rw [hA, polyInner_sub_left, polyInner_smul_left, polyInner_smul_left, polyInner_mul_swap,
@@ -161,7 +118,7 @@ theorem isDensityOperator_of_sum {k : ℕ} {w : Fin k → ℝ} {R : Fin k → Po
       w j := fun j ↦ by
     rw [← Finset.mul_sum]
     simp only [mul_comm (polyInner N (e _) (R j))]
-    rw [parseval he, polyInner_self, hR, one_pow, Complex.ofReal_one, mul_one]
+    rw [he.sum_polyInner_mul, polyInner_self, hR, one_pow, Complex.ofReal_one, mul_one]
   simp only [h]
   exact_mod_cast hw1
 
@@ -178,63 +135,86 @@ theorem kernelProj_apply (a : ℂ) (q : PolySpace N) :
   rw [polyInner_normKernelMem]
   rfl
 
+section TwoProjections
+
+variable {A : PolySpace N →ₗ[ℂ] PolySpace N} {P Q : PolySpace N} {d : ℝ}
+  (hA : ∀ q, A q = polyInner N q P • P - polyInner N q Q • Q)
+  (hPP : polyInner N P P = 1) (hQQ : polyInner N Q Q = 1)
+  (hd : (d : ℂ) = 1 - polyInner N P Q * conj (polyInner N P Q))
+
+include hA hPP hQQ hd
+
+/-- `A³ = d A`, for the difference `A` of the projections on two unit vectors `P`, `Q`, with
+`d = 1 - |⟨P, Q⟩|²`. -/
+private lemma cube_sub_projections (q : PolySpace N) : A (A (A q)) = (d : ℂ) • A q := by
+  have hQP : polyInner N Q P = conj (polyInner N P Q) := (conj_polyInner N P Q).symm
+  have hAP : A P = P - polyInner N P Q • Q := by rw [hA, hPP, one_smul]
+  have hAQ : A Q = conj (polyInner N P Q) • P - Q := by rw [hA, hQQ, one_smul, hQP]
+  have hAAP : A (A P) = (d : ℂ) • P := by
+    rw [hAP, map_sub, map_smul, hAP, hAQ, hd]
+    module
+  have hAAQ : A (A Q) = (d : ℂ) • Q := by
+    rw [hAQ, map_sub, map_smul, hAP, hAQ, hd]
+    module
+  rw [hA q]
+  simp only [map_sub, map_smul, hAAP, hAAQ, smul_sub, smul_comm (d : ℂ)]
+
+/-- The trace of `A²` is `2 d`. -/
+private lemma sum_sq_eigenvalue_sub_projections {x : Fin (N + 1) → ℝ}
+    {f : Fin (N + 1) → PolySpace N} (hf : IsOrthoBasis N f) (hAf : ∀ j, A (f j) = (x j : ℂ) • f j) :
+    ∑ j, x j ^ 2 = 2 * d := by
+  set α : ℂ := polyInner N P Q with hα
+  have hQP : polyInner N Q P = conj α := (conj_polyInner N P Q).symm
+  have hAP : A P = P - α • Q := by rw [hA, hPP, one_smul]
+  have hAQ : A Q = conj α • P - Q := by rw [hA, hQQ, one_smul, hQP]
+  have h : ∀ j, ((x j ^ 2 : ℝ) : ℂ) =
+      polyInner N P (f j) * polyInner N (f j) P -
+        α * (polyInner N Q (f j) * polyInner N (f j) P) -
+        conj α * (polyInner N P (f j) * polyInner N (f j) Q) +
+        polyInner N Q (f j) * polyInner N (f j) Q := fun j ↦ by
+    have h2 : polyInner N (A (A (f j))) (f j) = ((x j ^ 2 : ℝ) : ℂ) := by
+      rw [hAf, map_smul, hAf, smul_smul, polyInner_smul_left, hf, ite_eq_left rfl, mul_one,
+        sq, Complex.ofReal_mul]
+    rw [← h2, hA (f j), map_sub, map_smul, map_smul, hAP, hAQ]
+    simp only [polyInner_sub_left, polyInner_smul_left]
+    ring
+  have h3 : ∑ j, ((x j ^ 2 : ℝ) : ℂ) = 2 * (d : ℂ) := by
+    simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      hf.sum_polyInner_mul, hPP, hQQ, hQP, ← hα]
+    rw [hd]
+    ring
+  exact_mod_cast h3
+
+end TwoProjections
+
 /-- The trace norm of the difference of a pure state and a coherent state. -/
 theorem schattenNorm_pure_sub {P : PolySpace N} (h1 : polyNorm N P = 1)
     {ρ : PolySpace N →ₗ[ℂ] PolySpace N} (hρ : ∀ q, ρ q = polyInner N q P • P) (a : ℂ) :
     schattenNorm 1 (ρ - kernelProj N a) = 2 * √(1 - density N P a) := by
   set Q : PolySpace N := normKernelMem N a with hQ
   set A := ρ - kernelProj N a with hAdef
-  set α : ℂ := polyInner N P Q with hα
   have hA : ∀ q, A q = polyInner N q P • P - polyInner N q Q • Q := fun q ↦ by
     rw [hAdef, LinearMap.sub_apply, hρ, kernelProj_apply]
   have hPP : polyInner N P P = 1 := by rw [polyInner_self, h1, one_pow, Complex.ofReal_one]
   have hQQ : polyInner N Q Q = 1 := polyInner_normKernelMem_self a
-  have hQP : polyInner N Q P = conj α := (conj_polyInner N P Q).symm
-  have hαα : α * conj α = ((density N P a : ℝ) : ℂ) := by
-    rw [Complex.mul_conj', hα, hQ, ← norm_polyInner_normKernelMem_sq]
-    norm_cast
   set d : ℝ := 1 - density N P a with hd
   have hd0 : 0 ≤ d := by
     have := density_le P.natDegree_le a
     rw [h1, one_pow] at this
     linarith
-  have hAP : A P = P - α • Q := by rw [hA, hPP, one_smul]
-  have hAQ : A Q = conj α • P - Q := by rw [hA, hQQ, one_smul, hQP]
-  have hdα : (d : ℂ) = 1 - α * conj α := by rw [hαα, hd]; push_cast; rfl
-  have hAAP : A (A P) = (d : ℂ) • P := by
-    rw [hAP, map_sub, map_smul, hAP, hAQ, hdα]
-    module
-  have hAAQ : A (A Q) = (d : ℂ) • Q := by
-    rw [hAQ, map_sub, map_smul, hAP, hAQ, hdα]
-    module
-  have hcube : ∀ q, A (A (A q)) = (d : ℂ) • A q := fun q ↦ by
-    rw [hA q]
-    simp only [map_sub, map_smul, hAAP, hAAQ, smul_sub, smul_comm (d : ℂ)]
-  obtain ⟨x, f, hf, hAf, hr⟩ := exists_eigenbasis (im_quad_sub hA)
+  have hdα : (d : ℂ) = 1 - polyInner N P Q * conj (polyInner N P Q) := by
+    rw [Complex.mul_conj', hQ, hd, ← norm_polyInner_normKernelMem_sq]
+    push_cast
+    rfl
+  obtain ⟨x, f, hf, hAf, hr⟩ := exists_eigenbasis (im_polyInner_sub_projections hA)
   have hx3 : ∀ j, x j ^ 3 = d * x j := fun j ↦ by
-    have h := congrArg (fun q : PolySpace N ↦ polyInner N q (f j)) (hcube (f j))
+    have h := congrArg (fun q : PolySpace N ↦ polyInner N q (f j))
+      (cube_sub_projections hA hPP hQQ hdα (f j))
     simp only [hAf, map_smul, smul_smul, polyInner_smul_left, hf j j, ite_true, mul_one] at h
     have h' : x j * x j * x j = d * x j := by exact_mod_cast h
     rw [← h']
     ring
-  have hx2 : ∑ j, x j ^ 2 = 2 * d := by
-    have h : ∀ j, ((x j ^ 2 : ℝ) : ℂ) =
-        polyInner N P (f j) * polyInner N (f j) P -
-          α * (polyInner N Q (f j) * polyInner N (f j) P) -
-          conj α * (polyInner N P (f j) * polyInner N (f j) Q) +
-          polyInner N Q (f j) * polyInner N (f j) Q := fun j ↦ by
-      have h2 : polyInner N (A (A (f j))) (f j) = ((x j ^ 2 : ℝ) : ℂ) := by
-        rw [hAf, map_smul, hAf, smul_smul, polyInner_smul_left, hf, ite_eq_left rfl, mul_one,
-          sq, Complex.ofReal_mul]
-      rw [← h2, hA (f j), map_sub, map_smul, map_smul, hAP, hAQ]
-      simp only [polyInner_sub_left, polyInner_smul_left]
-      ring
-    have h3 : ∑ j, ((x j ^ 2 : ℝ) : ℂ) = 2 * (d : ℂ) := by
-      simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-        parseval hf, hPP, hQQ, hQP, ← hα]
-      rw [hdα]
-      ring
-    exact_mod_cast h3
+  have hx2 := sum_sq_eigenvalue_sub_projections hA hPP hQQ hdα hf hAf
   have habs : ∀ j, √d * |x j| = x j ^ 2 := fun j ↦ by
     by_cases h0 : x j = 0
     · simp [h0]
@@ -253,10 +233,12 @@ theorem schattenNorm_pure_sub {P : PolySpace N} (h1 : polyNorm N P = 1)
   rw [schattenNorm_eq hr, div_one, Real.rpow_one]
   simp only [Real.rpow_one, hsum]
 
-/-- `‖ρ - Π_{κ_{N,a}}‖₁ ≤ 2 √(1 - u(a))`. -/
-theorem IsDensityOperator.schattenNorm_sub_le {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
-    (hρ : IsDensityOperator N ρ) (a : ℂ) :
-    schattenNorm 1 (ρ - kernelProj N a) ≤ 2 * √(1 - opDensity N ρ a) := by
+/-- A density operator as a mixture of pure states of norm `1`, and its function `u`. -/
+private lemma IsDensityOperator.exists_pure_decomposition {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
+    (hρ : IsDensityOperator N ρ) :
+    ∃ (w : Fin (N + 1) → ℝ) (P : Fin (N + 1) → PolySpace N), (∀ j, 0 ≤ w j) ∧ ∑ j, w j = 1 ∧
+      (∀ j, polyNorm N (P j) = 1) ∧ (∀ q, ρ q = ∑ j, (w j : ℂ) • polyInner N q (P j) • P j) ∧
+      ∀ a, ∑ j, w j * density N (P j) a = opDensity N ρ a := by
   obtain ⟨R, hR, -, happ, hu⟩ := hρ.exists_family
   set w : Fin (N + 1) → ℝ := fun j ↦ polyNorm N (R j) ^ 2 with hw
   set P : Fin (N + 1) → PolySpace N := fun j ↦
@@ -271,14 +253,12 @@ theorem IsDensityOperator.schattenNorm_sub_le {ρ : PolySpace N →ₗ[ℂ] Poly
     by_cases h : (R j : ℂ[X]) = 0
     · simp only [hP, ite_eq_left h]
       exact polyNorm_normKernel N 0
-    have h2 : polyInner N (P j) (P j) = 1 := by
-      have e : P j = ((polyNorm N (R j) : ℂ))⁻¹ • R j := ite_eq_right h
-      rw [e, polyInner_smul_left, polyInner_smul_right, polyInner_self N (R j), map_inv₀,
-        Complex.conj_ofReal, Complex.ofReal_pow]
-      have := hne j h
-      field_simp
-    rw [polyInner_self, Complex.ofReal_eq_one] at h2
-    exact (pow_eq_one_iff_of_nonneg (Real.sqrt_nonneg _) two_ne_zero).1 h2
+    have e : P j = ((polyNorm N (R j) : ℂ))⁻¹ • R j := ite_eq_right h
+    refine polyNorm_eq_one_of_polyInner_self ?_
+    rw [e, polyInner_smul_left, polyInner_smul_right, polyInner_self N (R j), map_inv₀,
+      Complex.conj_ofReal, Complex.ofReal_pow]
+    have := hne j h
+    field_simp
   have hwP : ∀ (j) (q : PolySpace N),
       polyInner N q (R j) • R j = (w j : ℂ) • polyInner N q (P j) • P j := fun j q ↦ by
     by_cases h : (R j : ℂ[X]) = 0
@@ -289,15 +269,31 @@ theorem IsDensityOperator.schattenNorm_sub_le {ρ : PolySpace N →ₗ[ℂ] Poly
     simp only [hw]
     push_cast
     ring
+  have hwu : ∀ a j, w j * density N (P j) a = density N (R j) a := fun a j ↦ by
+    by_cases h : (R j : ℂ[X]) = 0
+    · rw [(hR0 j h).1, zero_mul, h]
+      simp [density]
+    conv_rhs => rw [hPR j h]
+    rw [← norm_polyInner_normKernelMem_sq, ← norm_polyInner_normKernelMem_sq,
+      polyInner_smul_left, norm_mul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  refine ⟨w, P, fun j ↦ sq_nonneg _, hR.sum_eq_one, hP1, fun q ↦ ?_, fun a ↦ ?_⟩
+  · simp only [happ, hwP]
+  · simp only [hwu, hu]
+    rfl
+
+/-- `‖ρ - Π_{κ_{N,a}}‖₁ ≤ 2 √(1 - u(a))`. -/
+theorem IsDensityOperator.schattenNorm_sub_le {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
+    (hρ : IsDensityOperator N ρ) (a : ℂ) :
+    schattenNorm 1 (ρ - kernelProj N a) ≤ 2 * √(1 - opDensity N ρ a) := by
+  obtain ⟨w, P, hw0, hw1, hP1, happ, hu⟩ := hρ.exists_pure_decomposition
   set B : Fin (N + 1) → PolySpace N →ₗ[ℂ] PolySpace N := fun j ↦
     (innerLeft N (P j)).smulRight (P j) - kernelProj N a with hB
   have hBq : ∀ j q, B j q = polyInner N q (P j) • P j -
       polyInner N q (normKernelMem N a) • normKernelMem N a := fun j q ↦ by
     rw [hB, LinearMap.sub_apply, kernelProj_apply]
     rfl
-  have hw1 : ∑ j, w j = 1 := hR.sum_eq_one
   have hAB : ∀ q, (ρ - kernelProj N a) q = ∑ j, (w j : ℂ) • B j q := fun q ↦ by
-    simp only [hBq, smul_sub, Finset.sum_sub_distrib, ← hwP]
+    simp only [hBq, smul_sub, Finset.sum_sub_distrib]
     rw [← Finset.sum_smul, ← Complex.ofReal_sum, hw1, Complex.ofReal_one, one_smul, ← happ,
       LinearMap.sub_apply, kernelProj_apply]
   have him : ∀ q, (polyInner N ((ρ - kernelProj N a) q) q).im = 0 := fun q ↦ by
@@ -307,21 +303,12 @@ theorem IsDensityOperator.schattenNorm_sub_le {ρ : PolySpace N →ₗ[ℂ] Poly
   have hx : ∀ i, |x i| = ‖polyInner N ((ρ - kernelProj N a) (f i)) (f i)‖ := fun i ↦ by
     rw [hAf, polyInner_smul_left, hf, ite_eq_left rfl, mul_one, Complex.norm_real,
       Real.norm_eq_abs]
-  have hw0 : ∀ j, 0 ≤ w j := fun j ↦ sq_nonneg _
-  have hwu : ∀ j, w j * density N (P j) a = density N (R j) a := fun j ↦ by
-    by_cases h : (R j : ℂ[X]) = 0
-    · rw [(hR0 j h).1, zero_mul, h]
-      simp [density]
-    conv_rhs => rw [hPR j h]
-    rw [← norm_polyInner_normKernelMem_sq, ← norm_polyInner_normKernelMem_sq,
-      polyInner_smul_left, norm_mul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
   have hu1 : ∀ j, 0 ≤ 1 - density N (P j) a := fun j ↦ by
     have := density_le (P j).natDegree_le a
     rw [hP1, one_pow] at this
     linarith
   have hsum : ∑ j, w j * (1 - density N (P j) a) = 1 - opDensity N ρ a := by
-    simp only [mul_sub, mul_one, hwu, Finset.sum_sub_distrib, hw1, hu]
-    rfl
+    simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hw1, hu]
   calc schattenNorm 1 (ρ - kernelProj N a) = ∑ i, |x i| := by
         rw [schattenNorm_eq hr, div_one, Real.rpow_one]
         simp only [Real.rpow_one]
@@ -335,7 +322,7 @@ theorem IsDensityOperator.schattenNorm_sub_le {ρ : PolySpace N →ₗ[ℂ] Poly
         simp only [Finset.mul_sum]
     _ ≤ ∑ j, w j * (2 * √(1 - density N (P j) a)) := by
         refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left ?_ (hw0 j)
-        refine (sum_norm_polyInner_le (im_quad_sub (hBq j)) hf).trans_eq ?_
+        refine (sum_norm_polyInner_le (im_polyInner_sub_projections (hBq j)) hf).trans_eq ?_
         exact schattenNorm_pure_sub (hP1 j)
           (ρ := (innerLeft N (P j)).smulRight (P j)) (fun q ↦ rfl) a
     _ = 2 * ∑ j, √(w j) * √(w j * (1 - density N (P j) a)) := by
@@ -360,37 +347,31 @@ private lemma opDensity_kernelProj_zero (N : ℕ) :
   change density N (normKernel N 0) z = _
   rw [normKernel_zero]
 
-/-- The constant `1` has norm `1`. -/
-private lemma polyNorm_one (N : ℕ) : polyNorm N 1 = 1 := by
-  rw [← normKernel_zero N, polyNorm_normKernel]
-
 /-- The deficit of `ρ` is the deficit of the family of its spectral decomposition. -/
 private lemma opDeficit_eq_famDeficit {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
     {R : Fin (N + 1) → ℂ[X]} (hR : IsNormalizedFamily N R)
     (hu : ∀ z, opDensity N ρ z = famDensity N R z) (Ω : Set ℂ) :
     opDeficit N ρ Ω = famDeficit N R Ω := by
   have h1 : IsNormalizedFamily N ![(1 : ℂ[X])] :=
-    isNormalizedFamily_single (natDegree_one.trans_le (Nat.zero_le _)) (polyNorm_one N)
+    isNormalizedFamily_single (natDegree_one.trans_le (Nat.zero_le _)) (polyNorm_one_eq_one N)
   have hint : ∫ z, density N 1 z ∂chordalMeasure = 1 / (N + 1) := by
     rw [← famDensity_single]
     exact h1.integral_density
   have hdisc : opConcentration N (centredDisc (chordalMeasure.real Ω)) (kernelProj N 0) =
       1 - (1 - chordalMeasure.real Ω) ^ (N + 1) := by
     rw [← concentration_centredDisc_one N ⟨measureReal_nonneg, measureReal_le_one⟩,
-      opConcentration, concentration, opDensity_kernelProj_zero, polyNorm_one, one_pow,
+      opConcentration, concentration, opDensity_kernelProj_zero, polyNorm_one_eq_one, one_pow,
       div_one, hint, div_div_eq_mul_div, div_one, mul_comm]
   rw [opDeficit, famDeficit, hdisc, opConcentration, funext hu, hR.integral_density,
     div_div_eq_mul_div, div_one, mul_comm (∫ z in Ω, _ ∂_)]
 
-/-- `D_N[ρ]² ≤ 4 (1 - T)`. -/
-private lemma opKernelDist_le {ρ : PolySpace N →ₗ[ℂ] PolySpace N} (hρ : IsDensityOperator N ρ)
+/-- `0 ≤ D_N[ρ]` and `D_N[ρ]² ≤ 4 (1 - T)`. -/
+private lemma opKernelDist_nonneg_and_sq_le {ρ : PolySpace N →ₗ[ℂ] PolySpace N}
+    (hρ : IsDensityOperator N ρ)
     {R : Fin (N + 1) → ℂ[X]} (hR : IsNormalizedFamily N R)
     (hu : ∀ z, opDensity N ρ z = famDensity N R z) :
     0 ≤ opKernelDist N ρ ∧ opKernelDist N ρ ^ 2 ≤ 4 * (1 - famSup N R) := by
-  have h0 : ∀ a, 0 ≤ schattenNorm 1 (ρ - kernelProj N a) := fun a ↦ by
-    refine Real.rpow_nonneg (Multiset.sum_nonneg fun y hy ↦ ?_) _
-    obtain ⟨z, -, rfl⟩ := Multiset.mem_map.1 hy
-    positivity
+  have h0 : ∀ a, 0 ≤ schattenNorm 1 (ρ - kernelProj N a) := fun a ↦ schattenNorm_nonneg _ _
   have hD : 0 ≤ opKernelDist N ρ := le_ciInf h0
   refine ⟨hD, ?_⟩
   have h : famSup N R ≤ 1 - opKernelDist N ρ ^ 2 / 4 := by
@@ -425,15 +406,13 @@ theorem theorem6_1 : ∃ c > 0, ∀ (N : ℕ) (ρ : PolySpace N →ₗ[ℂ] Poly
   obtain ⟨R, hR, -, -, hu⟩ := hρ.exists_family
   have hδ : 0 ≤ famDeficit N (fun j ↦ (R j : ℂ[X])) Ω := hR.famDeficit_nonneg h0
   rw [opDeficit_eq_famDeficit hR hu]
-  have hσ : chordalMeasure.real Ω ∈ Ioo (0 : ℝ) 1 :=
-    ⟨ENNReal.toReal_pos h0.ne' (measure_ne_top _ _),
-      (ENNReal.toReal_lt_toReal (measure_ne_top _ _) ENNReal.one_ne_top).2 h1⟩
+  have hσ := chordalMeasure_real_mem_Ioo h0 h1
   have hK : 0 ≤ ((1 - chordalMeasure.real Ω) ^ (N + 1))⁻¹ :=
     inv_nonneg.2 (pow_nonneg (by linarith [hσ.2]) _)
   have hT := h₁ N _ _ Ω hN hR h0 h1
   have hA := h₂ N _ _ Ω hN hR hΩ h0 h1
   constructor
-  · obtain ⟨-, hD2⟩ := opKernelDist_le hρ hR hu
+  · obtain ⟨-, hD2⟩ := opKernelDist_nonneg_and_sq_le hρ hR hu
     refine Real.le_sqrt_of_sq_le (hD2.trans ?_)
     refine (mul_le_mul_of_nonneg_left hT zero_le_four).trans ?_
     rw [← mul_assoc, ← mul_assoc]
@@ -462,13 +441,14 @@ theorem theorem6_2 {Φ : ℝ → ℝ} (hΦ : IsEntropyFunction Φ) : ∃ c > 0, 
   refine ⟨4 * C, by positivity, fun N ρ hN hρ ↦ ?_⟩
   obtain ⟨R, hR, -, -, hu⟩ := hρ.exists_family
   have h1 : opWehrlEntropy N Φ (kernelProj N 0) = wehrlEntropy N Φ 1 := by
-    simp only [opWehrlEntropy, wehrlEntropy, opDensity_kernelProj_zero, polyNorm_one, one_pow,
+    simp only [opWehrlEntropy, wehrlEntropy, opDensity_kernelProj_zero,
+      polyNorm_one_eq_one, one_pow,
       div_one]
   have h2 : opWehrlEntropy N Φ ρ =
       -((N + 1) * ∫ z, Φ (famDensity N (fun j ↦ (R j : ℂ[X])) z) ∂chordalMeasure) := by
     simp only [opWehrlEntropy, hu]
   rw [h1, h2, mul_assoc]
-  exact (opKernelDist_le hρ hR hu).2.trans
+  exact (opKernelDist_nonneg_and_sq_le hρ hR hu).2.trans
     (mul_le_mul_of_nonneg_left (h N _ _ hN hR) zero_le_four)
 
 end ConcStab

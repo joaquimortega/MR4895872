@@ -188,6 +188,12 @@ theorem polyInner_basis {n m : ℕ} (hn : n ≤ N) (hm : m ≤ N) :
     simp [hi]
   · exact fun h ↦ absurd (Finset.mem_range_succ_iff.2 hn) h
 
+/-- The reproducing kernel `k_N(·, a)` has degree at most `N`. -/
+theorem natDegree_reprKernel_le (N : ℕ) (a : ℂ) : (reprKernel N a).natDegree ≤ N := by
+  refine natDegree_pow_le_of_le N ?_ |>.trans_eq (mul_one N)
+  rw [add_comm, ← C_1]
+  exact natDegree_linear_le
+
 /-- The reproducing formula `⟨P, k_N(·, a)⟩_N = P(a)`. -/
 theorem polyInner_reprKernel (hP : P.natDegree ≤ N) (a : ℂ) :
     polyInner N P (reprKernel N a) = P.eval a := by
@@ -202,12 +208,13 @@ theorem natDegree_normKernel_le (N : ℕ) (a : ℂ) : (normKernel N a).natDegree
   rw [Polynomial.mem_degreeLE, ← Polynomial.natDegree_le_iff_degree_le] at h
   exact h
 
+/-- A polynomial with `⟨P, P⟩_N = 1` has norm `1`. -/
+theorem polyNorm_eq_one_of_polyInner_self (h : polyInner N P P = 1) : polyNorm N P = 1 := by
+  rw [polyInner_self, Complex.ofReal_eq_one] at h
+  exact (pow_eq_one_iff_of_nonneg (Real.sqrt_nonneg _) two_ne_zero).1 h
+
 /-- The normalized reproducing kernels have norm `1`. -/
 theorem polyNorm_normKernel (N : ℕ) (a : ℂ) : polyNorm N (normKernel N a) = 1 := by
-  have hk : (reprKernel N a).natDegree ≤ N := by
-    refine natDegree_pow_le_of_le N ?_ |>.trans_eq (mul_one N)
-    rw [add_comm, ← C_1]
-    exact natDegree_linear_le
   have h : polyInner N (normKernel N a) (normKernel N a) = 1 := by
     have h1 : (reprKernel N a).eval a = ((√(1 + ‖a‖ ^ 2) ^ N : ℝ) : ℂ) ^ 2 := by
       rw [← Complex.ofReal_pow, ← pow_mul, mul_comm N, pow_mul,
@@ -217,12 +224,24 @@ theorem polyNorm_normKernel (N : ℕ) (a : ℂ) : polyNorm N (normKernel N a) = 
       rfl
     have h2 : ((√(1 + ‖a‖ ^ 2) ^ N : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.2 (pow_ne_zero _ (Real.sqrt_pos.2 (by positivity)).ne')
-    rw [normKernel, polyInner_C_mul_left, polyInner_C_mul_right, polyInner_reprKernel hk, h1,
-      map_inv₀, Complex.conj_ofReal]
+    rw [normKernel, polyInner_C_mul_left, polyInner_C_mul_right,
+      polyInner_reprKernel (natDegree_reprKernel_le N a), h1, map_inv₀, Complex.conj_ofReal]
     field_simp
-  rw [polyInner_self] at h
-  have h3 : polyNorm N (normKernel N a) ^ 2 = 1 := by exact_mod_cast h
-  exact (pow_eq_one_iff_of_nonneg (Real.sqrt_nonneg _) two_ne_zero).1 h3
+  exact polyNorm_eq_one_of_polyInner_self h
+
+/-- `‖c Q‖_N = |c| ‖Q‖_N`. -/
+theorem polyNorm_C_mul (N : ℕ) (c : ℂ) (Q : ℂ[X]) :
+    polyNorm N (C c * Q) = ‖c‖ * polyNorm N Q := by
+  have e : density N (C c * Q) = fun z ↦ ‖c‖ ^ 2 * density N Q z := by
+    funext z
+    simp only [density, eval_mul, eval_C, norm_mul, mul_pow, mul_div_assoc]
+  rw [polyNorm, polyNorm, e, integral_const_mul, mul_left_comm,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
+
+/-- The constant polynomial `1` has norm `1`. -/
+theorem polyNorm_one_eq_one (N : ℕ) : polyNorm N 1 = 1 := by
+  have h : normKernel N 0 = 1 := by simp [normKernel, reprKernel]
+  rw [← h, polyNorm_normKernel]
 
 /-- The density is nonnegative. -/
 theorem density_nonneg (N : ℕ) (P : ℂ[X]) (z : ℂ) : 0 ≤ density N P z := by
@@ -288,6 +307,15 @@ theorem continuous_famDensity (N : ℕ) (R : Fin k → ℂ[X]) : Continuous (fam
 theorem famDensity_nonneg (N : ℕ) (R : Fin k → ℂ[X]) (z : ℂ) : 0 ≤ famDensity N R z := by
   exact Finset.sum_nonneg fun j _ ↦ density_nonneg N (R j) z
 
+/-- The density of a family of elements of `𝒫_N` is integrable. -/
+theorem integrable_famDensity_of_natDegree_le (hR : ∀ j, (R j).natDegree ≤ N) :
+    Integrable (famDensity N R) chordalMeasure :=
+  integrable_finsetSum _ fun j _ ↦ integrable_density (hR j)
+
+/-- The distribution function of a family does not increase. -/
+theorem antitone_famSuperlevel (N : ℕ) (R : Fin k → ℂ[X]) : Antitone (famSuperlevel N R) :=
+  fun _ _ hst ↦ measureReal_mono fun _ hz ↦ lt_of_le_of_lt hst hz
+
 /-- The density of a family is bounded by the sum of the squares of the norms. -/
 private lemma famDensity_le_sum (hR : ∀ j, (R j).natDegree ≤ N) (z : ℂ) :
     famDensity N R z ≤ ∑ j, polyNorm N (R j) ^ 2 :=
@@ -338,10 +366,8 @@ theorem IsNormalizedFamily.setIntegral_density (hR : IsNormalizedFamily N R) (Ω
       ∫ t in (0 : ℝ)..1, chordalMeasure.real ({z | t < famDensity N R z} ∩ Ω) := by
   have hm : ∀ t : ℝ, MeasurableSet {z | t < famDensity N R z} := fun t ↦
     (isOpen_lt continuous_const (continuous_famDensity N R)).measurableSet
-  have hi : Integrable (famDensity N R) chordalMeasure := by
-    unfold famDensity
-    exact integrable_finsetSum _ fun j _ ↦ integrable_density (hR.natDegree_le j)
-  rw [hi.restrict.integral_eq_integral_meas_lt (ae_of_all _ (famDensity_nonneg N R)),
+  rw [(integrable_famDensity_of_natDegree_le hR.natDegree_le).restrict.integral_eq_integral_meas_lt
+      (ae_of_all _ (famDensity_nonneg N R)),
     intervalIntegral.integral_of_le zero_le_one]
   simp only [measureReal_restrict_apply (hm _)]
   refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self
@@ -352,6 +378,17 @@ theorem IsNormalizedFamily.setIntegral_density (hR : IsNormalizedFamily N R) (Ω
   rw [h2, empty_inter, measureReal_empty]
 
 /-! ### The constant function and the discs -/
+
+/-- The square of the chordal distance to `0` is continuous. -/
+theorem continuous_chordalDist_zero_sq : Continuous fun z : ℂ ↦ chordalDist z 0 ^ 2 :=
+  (continuous_chordalDist.comp (continuous_id.prodMk continuous_const)).pow 2
+
+/-- A set with `0 < m(Ω) < 1` has its measure in `(0, 1)`, as a real number. -/
+theorem chordalMeasure_real_mem_Ioo {Ω : Set ℂ} (h0 : 0 < chordalMeasure Ω)
+    (h1 : chordalMeasure Ω < 1) : chordalMeasure.real Ω ∈ Ioo (0 : ℝ) 1 := by
+  refine ⟨ENNReal.toReal_pos h0.ne' (measure_ne_top _ _), ?_⟩
+  have := (ENNReal.toReal_lt_toReal (measure_ne_top _ _) ENNReal.one_ne_top).2 h1
+  rwa [ENNReal.toReal_one] at this
 
 /-- The disc `Ω*` has measure `ℓ`. -/
 theorem chordalMeasure_centredDisc {ℓ : ℝ} (hℓ : ℓ ∈ Icc (0 : ℝ) 1) :
@@ -374,25 +411,16 @@ theorem density_one_eq (N : ℕ) (z : ℂ) : density N 1 z = (1 - chordalDist z 
 /-- `chordalDist z 0 ^ 2` is uniformly distributed on `[0, 1]`. -/
 private lemma map_chordalDist_sq :
     chordalMeasure.map (fun z ↦ chordalDist z 0 ^ 2) = volume.restrict (Ioo (0 : ℝ) 1) := by
-  have hc : Measurable fun z : ℂ ↦ chordalDist z 0 ^ 2 :=
-    ((continuous_chordalDist.comp (continuous_id.prodMk continuous_const)).pow 2).measurable
   refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
-  rw [lintegral_map hg hc, lintegral_comp_chordalDist_sq hg]
+  rw [lintegral_map hg continuous_chordalDist_zero_sq.measurable, lintegral_comp_chordalDist_sq hg]
 
 /-- The concentration of the constant `1` in the disc `Ω*`. -/
 theorem concentration_centredDisc_one (N : ℕ) {ℓ : ℝ} (hℓ : ℓ ∈ Icc (0 : ℝ) 1) :
     concentration N (centredDisc ℓ) 1 = 1 - (1 - ℓ) ^ (N + 1) := by
-  have hc : Measurable fun z : ℂ ↦ chordalDist z 0 ^ 2 :=
-    ((continuous_chordalDist.comp (continuous_id.prodMk continuous_const)).pow 2).measurable
-  have h1 : polyNorm N 1 ^ 2 = 1 := by
-    rw [polyNorm_sq_eq_sum (natDegree_one.trans_le (Nat.zero_le _)), Finset.sum_eq_single 0]
-    · simp
-    · intro n _ hn
-      simp [coeff_one, hn]
-    · simp
   have h2 : ∫ z in centredDisc ℓ, density N 1 z ∂chordalMeasure =
       ∫ y in Iic ℓ, (1 - y) ^ N ∂(chordalMeasure.map fun z ↦ chordalDist z 0 ^ 2) := by
-    rw [setIntegral_map measurableSet_Iic (by fun_prop) hc.aemeasurable]
+    rw [setIntegral_map measurableSet_Iic (by fun_prop)
+      continuous_chordalDist_zero_sq.measurable.aemeasurable]
     simp only [density_one_eq]
     rfl
   have h3 : (Iic ℓ ∩ Ioo 0 1 : Set ℝ) =ᵐ[volume] Ioc 0 ℓ := by
@@ -402,16 +430,14 @@ theorem concentration_centredDisc_one (N : ℕ) {ℓ : ℝ} (hℓ : ℓ ∈ Icc 
   have h4 : ∫ y in (0 : ℝ)..ℓ, (1 - y) ^ N = (1 - (1 - ℓ) ^ (N + 1)) / (N + 1) := by
     rw [intervalIntegral.integral_comp_sub_left (fun y : ℝ ↦ y ^ N) 1]
     simp
-  rw [concentration, h1, div_one, h2, map_chordalDist_sq,
+  rw [concentration, polyNorm_one_eq_one, one_pow, div_one, h2, map_chordalDist_sq,
     Measure.restrict_restrict measurableSet_Iic, setIntegral_congr_set h3,
     ← intervalIntegral.integral_of_le hℓ.1, h4,
     mul_div_cancel₀ _ (Nat.cast_add_one_ne_zero N)]
 
-/-- (4): the distribution function of the constant `1`. -/
+/-- (4): the distribution function of the constant `1` is `μ₀`. -/
 theorem superlevel_one (hN : N ≠ 0) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     superlevel N 1 t = modelSuperlevel N t := by
-  have hc : Measurable fun z : ℂ ↦ chordalDist z 0 ^ 2 :=
-    ((continuous_chordalDist.comp (continuous_id.prodMk continuous_const)).pow 2).measurable
   have hr : (t ^ (1 / (N : ℝ))) ^ N = t := by
     rw [one_div, Real.rpow_inv_natCast_pow ht.1 hN]
   have hr0 : 0 ≤ t ^ (1 / (N : ℝ)) := Real.rpow_nonneg ht.1 _
@@ -425,7 +451,8 @@ theorem superlevel_one (hN : N ≠ 0) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
       ← pow_lt_pow_iff_left₀ hr0 h1 hN, hr]
   have h2 : Iio (1 - t ^ (1 / (N : ℝ))) ∩ Ioo 0 1 = Ioo 0 (1 - t ^ (1 / (N : ℝ))) := by
     rw [inter_comm, Ioo_inter_Iio, min_eq_right (by linarith)]
-  rw [superlevel, h, ← map_measureReal_apply hc measurableSet_Iio, map_chordalDist_sq,
+  rw [superlevel, h, ← map_measureReal_apply continuous_chordalDist_zero_sq.measurable
+      measurableSet_Iio, map_chordalDist_sq,
     measureReal_restrict_apply measurableSet_Iio, h2,
     Real.volume_real_Ioo_of_le (by linarith), sub_zero, modelSuperlevel]
 
@@ -449,13 +476,16 @@ theorem famDensity_rotate {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1)
   filter_upwards [ae_ne_pole_chordalRotation h] with z hz
   exact Finset.sum_congr rfl fun j _ ↦ norm_eval_rotatePolynomial_sq_div h (hR j) hz
 
+/-- The Lebesgue measure is absolutely continuous with respect to `chordalMeasure`. -/
+theorem volume_absolutelyContinuous_chordalMeasure :
+    (volume : Measure ℂ) ≪ chordalMeasure :=
+  withDensity_absolutelyContinuous' (by fun_prop)
+    (ae_of_all _ fun z : ℂ ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne')
+
 /-- A bound that holds almost everywhere for a continuous function holds everywhere. -/
 private lemma le_of_ae_le_chordalMeasure {f : ℂ → ℝ} {c : ℝ} (hf : Continuous f)
     (h : ∀ᵐ z ∂chordalMeasure, f z ≤ c) (z : ℂ) : f z ≤ c := by
-  have hac : volume ≪ chordalMeasure :=
-    withDensity_absolutelyContinuous' (by fun_prop)
-      (ae_of_all _ fun z : ℂ ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne')
-  have h' : ∀ᵐ z ∂volume, f z ≤ c := hac.ae_le h
+  have h' : ∀ᵐ z ∂volume, f z ≤ c := volume_absolutelyContinuous_chordalMeasure.ae_le h
   have h1 : (fun z ↦ min (f z) c) =ᵐ[volume] f := h'.mono fun z hz ↦ min_eq_left hz
   rw [Continuous.ae_eq_iff_eq volume (hf.min continuous_const) hf] at h1
   exact min_eq_left_iff.1 (congrFun h1 z)

@@ -2,7 +2,7 @@
 Imports `Defs`. Library: `AnalysisToolkit.Sphere.PolynomialKernel` (`integral_pow_mul_conj_pow_of_ne`, `integral_norm_pow_div_one_add_pow`, `integral_reproducing_polynomial`, `norm_eval_sq_div_le`, `rotatePolynomial` and its lemmas), `Rotations`.
 Notation: `m = chordalMeasure`, `x(z) = chordalDist z 0 ^ 2 = |z|²/(1+|z|²)`, `e_n = √C(N,n) zⁿ`.
 
-0. `polyInner_self`: proof in `scratch/rv1/check2.lean`. `polyNorm_eq_zero_iff`: item 1 (all coefficients vanish). `polyNorm_sub_sq`: expand `polyInner (P-Q) (P-Q)`; integrability from the degrees.
+0. `polyInner_self`: `(N+1)∫ density` and `z z̄ = |z|²`. `polyNorm_eq_zero_iff`: item 1 (all coefficients vanish). `polyNorm_sub_sq`: expand `polyInner (P-Q) (P-Q)`; integrability from the degrees.
 1. **`polyInner_eq_sum`, `polyNorm_sq_eq_sum`, `polyInner_basis`.** Expand `P.eval z = ∑_{n≤N} P.coeff n zⁿ` (`eval_eq_sum_range'`). Monomials of different degree are orthogonal; `(N+1)∫|z|^{2n}/(1+|z|²)^N dm = 1/C(N,n)`. All integrands are bounded and continuous, so integrable (`m` is a probability). `polyNorm² = (N+1)∫ density` since the integral is ≥ 0.
 2. **`polyInner_reprKernel`.** Either the library's reproducing formula, or 1 with `(reprKernel N a).coeff n = C(N,n) ā^n`. `polyNorm (normKernel N a) = 1`: `‖k_a‖² = k_a(a) = (1+|a|²)^N`.
 3. **`density_le`.** `|P(z)|² = |⟨P,k_z⟩|² ≤ ‖P‖² (1+|z|²)^N`; or `norm_eval_sq_div_le`.
@@ -13,5 +13,6 @@ Notation: `m = chordalMeasure`, `x(z) = chordalDist z 0 ^ 2 = |z|²/(1+|z|²)`, 
 7. **`famSuperlevel_congr`.** `measurePreserving_chordalRotation`.
 
 ## Implementation notes
+
 - Item 6: the limit of the points with `a = 0` is not needed. Every `z` is `chordalRotation a b 0` with `a = 1/√(1+|z|²)`, `b = z a`, so `u(z) ≤ G(a,b) ≤ max G`.
-- Added public lemmas: `conj_polyInner`, `polyInner_C_mul_left`, `polyInner_C_mul_right`.
+- Public lemmas beyond the list above, also used by later modules: `conj_polyInner`, `polyInner_C_mul_left`, `polyInner_C_mul_right`, `natDegree_reprKernel_le`, `polyNorm_eq_one_of_polyInner_self`, `polyNorm_C_mul`, `polyNorm_one_eq_one`, `integrable_famDensity_of_natDegree_le`, `antitone_famSuperlevel`, `continuous_chordalDist_zero_sq`, `chordalMeasure_real_mem_Ioo`, `volume_absolutelyContinuous_chordalMeasure`.

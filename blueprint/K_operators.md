@@ -8,6 +8,12 @@
 6. **Theorems.** `opConcentration N Ω ρ = (N+1)∫_Ω u` as `∫u = 1/(N+1)` (A4); `opDensity (Π₁) = density N 1`, `opDeficit = famDeficit`; E5, F5 and `inv_pow_mul_one_add_le`, G4 for the family 1; `opKernelDist ≤ inf 2√(1-u(a)) = 2√(1-T)`. The jumps of `μ` (`ρ = I/(N+1)`) are already covered by C4 and F5.
 
 ## Implementation notes
-- `PolySpaceInner` also provides `PolySpace.natDegree_le`, `finrank_polySpace`, `innerLeft`. The inner product core is private.
-- `IsDensityOperator.opDeficit_nonneg`: the hypothesis `hN : N ≠ 0` is not used (the statement holds for `N = 0`); the linter warns. The statement is frozen and was not changed.
-- Item 5: for `R_j = 0` the unit vector `P_j` is taken to be `κ_{N,0}`.
+
+- `PolySpaceInner` also provides `PolySpace.natDegree_le`, `finrank_polySpace`, `innerLeft`, the calculus of
+  `polyInner` on `𝒫_N` (sums, scalars, `polyInner_mul_swap`), Parseval (`IsOrthoBasis.sum_polyInner_mul`,
+  `IsOrthoBasis.polyNorm_sq_eq_sum`) and `schattenNorm_nonneg`. The inner product core is private; its
+  instances are local.
+- Item 4: the two identities for `A` are `cube_sub_projections` and `sum_sq_eigenvalue_sub_projections`.
+- Item 5: the normalization of the `R_j` is `IsDensityOperator.exists_pure_decomposition`; for `R_j = 0` the
+  unit vector `P_j` is taken to be `κ_{N,0}`.
+- `IsDensityOperator.opDeficit_nonneg` does not assume `N ≠ 0`.

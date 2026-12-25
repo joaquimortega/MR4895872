@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import ConcStab.Defs
 public import ConcStab.Riesz.Polarization
 import ConcStab.Riesz.Spheres
 import ConcStab.Riesz.Compactness
@@ -81,6 +82,11 @@ private theorem anti_of_isSymmRearrangement {e : Sph n} {f : Sph n → ℝ≥0�
     ∀ x y, dist x e ≤ dist y e → fs y ≤ fs x :=
   fun x y h ↦ (ENNReal.ofReal_le_ofReal_iff (hfs0 x)).1 (hfs.anti x y h)
 
+/-- A nonnegative function is measurable if its values in `ℝ≥0∞` are. -/
+private theorem measurable_of_ofReal {α : Type*} [MeasurableSpace α] {a : α → ℝ}
+    (h : Measurable fun x ↦ ENNReal.ofReal (a x)) (h0 : ∀ x, 0 ≤ a x) : Measurable a := by
+  simpa only [ENNReal.toReal_ofReal (h0 _)] using h.ennreal_toReal
+
 /-- The superlevel sets of two nonnegative real functions, from those of the functions with values
 in `ℝ≥0∞`. -/
 private theorem superlevel_of_ofReal {f g : Sph n → ℝ} (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
@@ -105,8 +111,7 @@ private theorem exists_kernel {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) :
         ∫ x, ∫ y, a x * b y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n =
           pairing W a b := by
   set ψ : ℝ → ℝ := fun t ↦ φ (max t 0) with hψ
-  have hψa : Antitone ψ := fun a b hab ↦
-    hφ (le_max_right a 0) (le_max_right b 0) (max_le_max hab le_rfl)
+  have hψa : Antitone ψ := antitone_comp_max_zero hφ
   have hWm : Measurable fun z : Sph n × Sph n ↦ ψ (dist z.1 z.2) :=
     hψa.measurable.comp measurable_dist
   have hWb : ∀ z : Sph n × Sph n, ‖ψ (dist z.1 z.2)‖ ≤ max ‖ψ 2‖ ‖ψ 0‖ := fun z ↦
@@ -159,34 +164,26 @@ private theorem exists_polarize_mem_lawClass (v : Sph n) {K : ℝ≥0} {f h : Sp
     rw [hmap, h2] at h1
     exact h1.symm.trans (hh.2.2 φ)
 
-/-- The Riesz inequality for Lipschitz functions and a kernel with real values. -/
-theorem riesz_lipschitz (hn : n ≠ 0) {e : Sph n} {f g fs gs : Sph n → ℝ} {K : NNReal}
+/-- Among the pairs of the classes of `f` and `g` that do not decrease the bilinear form, one that
+is nearest to the pair of the rearrangements is that pair. -/
+private theorem exists_lawClass_ae_eq (hn : n ≠ 0) {e : Sph n} {f g fs gs : Sph n → ℝ} {K : NNReal}
     (hf : LipschitzWith K f) (hg : LipschitzWith K g) (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
     (hfs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (f x)) fun x ↦ ENNReal.ofReal (fs x))
     (hgs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (g x)) fun x ↦ ENNReal.ofReal (gs x))
-    (hfs0 : ∀ x, 0 ≤ fs x) (hgs0 : ∀ x, 0 ≤ gs x)
-    {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) :
-    ∫ x, ∫ y, f x * g y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n ≤
-      ∫ x, ∫ y, fs x * gs y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n := by
-  have hfsm : Measurable fs := by
-    have h := hfs.measurable.ennreal_toReal
-    simpa only [ENNReal.toReal_ofReal (hfs0 _)] using h
-  have hgsm : Measurable gs := by
-    have h := hgs.measurable.ennreal_toReal
-    simpa only [ENNReal.toReal_ofReal (hgs0 _)] using h
+    (hfs0 : ∀ x, 0 ≤ fs x) (hgs0 : ∀ x, 0 ≤ gs x) {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0))
+    {W : Sph n × Sph n → ℝ} {C : ℝ} (hWm : Measurable W) (hWb : ∀ z, ‖W z‖ ≤ C)
+    (hW : ∀ a b : Sph n → ℝ, Measurable a → Measurable b → (∃ A, ∀ x, ‖a x‖ ≤ A) →
+      (∃ B, ∀ x, ‖b x‖ ≤ B) →
+      ∫ x, ∫ y, a x * b y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n =
+        pairing W a b) :
+    ∃ h k : Sph n →ᵇ ℝ, pairing W f g ≤ pairing W h k ∧ h =ᵐ[normSphereMeasure n] fs ∧
+      k =ᵐ[normSphereMeasure n] gs := by
   have hfa := anti_of_isSymmRearrangement hfs hfs0
   have hga := anti_of_isSymmRearrangement hgs hgs0
-  have hfb : ∀ x, ‖fs x‖ ≤ fs e := fun x ↦ by
-    rw [Real.norm_of_nonneg (hfs0 x)]
-    exact hfa e x (by simp)
-  have hgb : ∀ x, ‖gs x‖ ≤ gs e := fun x ↦ by
-    rw [Real.norm_of_nonneg (hgs0 x)]
-    exact hga e x (by simp)
-  obtain ⟨W, C, hWm, hWb, hW⟩ := exists_kernel (n := n) hφ
+  obtain ⟨hfsm, _, hfb⟩ := measurable_and_bounded_of_anti hfa
+  obtain ⟨hgsm, _, hgb⟩ := measurable_and_bounded_of_anti hga
   set f0 : Sph n →ᵇ ℝ := .mkOfCompact ⟨f, hf.continuous⟩
   set g0 : Sph n →ᵇ ℝ := .mkOfCompact ⟨g, hg.continuous⟩
-  have hf0m : f0 ∈ lawClass K f0 := mem_lawClass_self hf hf0
-  have hg0m : g0 ∈ lawClass K g0 := mem_lawClass_self hg hg0
   set T := (lawClass K f0 ×ˢ lawClass K g0) ∩ {p | pairing W f0 g0 ≤ pairing W p.1 p.2}
   have hTc : IsCompact T := ((isCompact_lawClass K f0).prod (isCompact_lawClass K g0)).inter_right
     (isClosed_le continuous_const (continuous_pairing hWm hWb))
@@ -197,47 +194,71 @@ theorem riesz_lipschitz (hn : n ≠ 0) {e : Sph n} {f g fs gs : Sph n → ℝ} {
     ((continuous_integral_sub_sq hfsm hfb).comp continuous_fst).add
       ((continuous_integral_sub_sq hgsm hgb).comp continuous_snd)
   obtain ⟨⟨h, k⟩, ⟨⟨hh, hk⟩, hJ⟩, hmin⟩ :=
-    hTc.exists_isMinOn ⟨(f0, g0), ⟨hf0m, hg0m⟩,
+    hTc.exists_isMinOn ⟨(f0, g0), ⟨mem_lawClass_self hf hf0, mem_lawClass_self hg hg0⟩,
       show pairing W f0 g0 ≤ pairing W f0 g0 from le_refl _⟩ hDc.continuousOn
   have hhs := superlevel_of_mem_lawClass hh hf hfs hf0 hfs0
   have hks := superlevel_of_mem_lawClass hk hg hgs hg0 hgs0
   -- a minimizer is the pair of the rearrangements
-  have hae : h =ᵐ[normSphereMeasure n] fs ∧ k =ᵐ[normSphereMeasure n] gs := by
-    by_contra hne
-    obtain ⟨v, -, hlt⟩ : ∃ v : Sph n,
-        0 ≤ inner ℝ (e : EuclideanSpace ℝ (Fin (n + 1))) (v : EuclideanSpace ℝ (Fin (n + 1))) ∧
-        (∫ x, (polarize v h x - fs x) ^ 2 ∂normSphereMeasure n) +
-          (∫ x, (polarize v k x - gs x) ^ 2 ∂normSphereMeasure n) < D (h, k) := by
-      rcases not_and_or.1 hne with hne | hne
-      · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_polarize_lt hn h.continuous hfa hhs hne
-        exact ⟨v, hv, add_lt_add_of_lt_of_le hlt
-          (integral_sub_sq_polarize_le hv k.continuous hga)⟩
-      · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_polarize_lt hn k.continuous hga hks hne
-        exact ⟨v, hv, add_lt_add_of_le_of_lt
-          (integral_sub_sq_polarize_le hv h.continuous hfa) hlt⟩
-    obtain ⟨h', hh', e1⟩ := exists_polarize_mem_lawClass v hh
-    obtain ⟨k', hk', e2⟩ := exists_polarize_mem_lawClass v hk
-    have hJ' : pairing W h k ≤ pairing W h' k' := by
-      have h2 := integral_le_integral_polarize v h.continuous k.continuous hφ
-      rw [← e1, ← e2, hW _ _ h.continuous.measurable k.continuous.measurable
-          ⟨_, h.norm_coe_le_norm⟩ ⟨_, k.norm_coe_le_norm⟩,
-        hW _ _ h'.continuous.measurable k'.continuous.measurable
-          ⟨_, h'.norm_coe_le_norm⟩ ⟨_, k'.norm_coe_le_norm⟩] at h2
-      exact h2
-    have hmem : (h', k') ∈ T := ⟨⟨hh', hk'⟩, le_trans hJ hJ'⟩
-    have := isMinOn_iff.1 hmin _ hmem
-    refine hlt.not_ge (this.trans_eq ?_)
-    simp only [hD, e1, e2]
-  rw [hW f g hf.continuous.measurable hg.continuous.measurable
-      ⟨_, f0.norm_coe_le_norm⟩ ⟨_, g0.norm_coe_le_norm⟩,
+  refine ⟨h, k, hJ, ?_⟩
+  by_contra hne
+  obtain ⟨v, -, hlt⟩ : ∃ v : Sph n,
+      0 ≤ inner ℝ (e : EuclideanSpace ℝ (Fin (n + 1))) (v : EuclideanSpace ℝ (Fin (n + 1))) ∧
+      (∫ x, (polarize v h x - fs x) ^ 2 ∂normSphereMeasure n) +
+        (∫ x, (polarize v k x - gs x) ^ 2 ∂normSphereMeasure n) < D (h, k) := by
+    rcases not_and_or.1 hne with hne | hne
+    · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_polarize_lt hn h.continuous hfa hhs hne
+      exact ⟨v, hv, add_lt_add_of_lt_of_le hlt
+        (integral_sub_sq_polarize_le hv k.continuous hga)⟩
+    · obtain ⟨v, hv, hlt⟩ := exists_integral_sub_sq_polarize_lt hn k.continuous hga hks hne
+      exact ⟨v, hv, add_lt_add_of_le_of_lt
+        (integral_sub_sq_polarize_le hv h.continuous hfa) hlt⟩
+  obtain ⟨h', hh', e1⟩ := exists_polarize_mem_lawClass v hh
+  obtain ⟨k', hk', e2⟩ := exists_polarize_mem_lawClass v hk
+  have hJ' : pairing W h k ≤ pairing W h' k' := by
+    have h2 := integral_le_integral_polarize v h.continuous k.continuous hφ
+    rw [← e1, ← e2, hW _ _ h.continuous.measurable k.continuous.measurable
+        ⟨_, h.norm_coe_le_norm⟩ ⟨_, k.norm_coe_le_norm⟩,
+      hW _ _ h'.continuous.measurable k'.continuous.measurable
+        ⟨_, h'.norm_coe_le_norm⟩ ⟨_, k'.norm_coe_le_norm⟩] at h2
+    exact h2
+  have hmem : (h', k') ∈ T := ⟨⟨hh', hk'⟩, le_trans hJ hJ'⟩
+  have := isMinOn_iff.1 hmin _ hmem
+  refine hlt.not_ge (this.trans_eq ?_)
+  simp only [hD, e1, e2]
+
+/-- The Riesz inequality for Lipschitz functions and a kernel with real values. -/
+theorem riesz_lipschitz (hn : n ≠ 0) {e : Sph n} {f g fs gs : Sph n → ℝ} {K : NNReal}
+    (hf : LipschitzWith K f) (hg : LipschitzWith K g) (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
+    (hfs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (f x)) fun x ↦ ENNReal.ofReal (fs x))
+    (hgs : IsSymmRearrangement e (fun x ↦ ENNReal.ofReal (g x)) fun x ↦ ENNReal.ofReal (gs x))
+    (hfs0 : ∀ x, 0 ≤ fs x) (hgs0 : ∀ x, 0 ≤ gs x)
+    {φ : ℝ → ℝ} (hφ : AntitoneOn φ (Ici 0)) :
+    ∫ x, ∫ y, f x * g y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n ≤
+      ∫ x, ∫ y, fs x * gs y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n := by
+  have hfa := anti_of_isSymmRearrangement hfs hfs0
+  have hga := anti_of_isSymmRearrangement hgs hgs0
+  obtain ⟨hfsm, _, hfb⟩ := measurable_and_bounded_of_anti hfa
+  obtain ⟨hgsm, _, hgb⟩ := measurable_and_bounded_of_anti hga
+  obtain ⟨W, C, hWm, hWb, hW⟩ := exists_kernel (n := n) hφ
+  obtain ⟨h, k, hJ, hae₁, hae₂⟩ :=
+    exists_lawClass_ae_eq hn hf hg hf0 hg0 hfs hgs hfs0 hgs0 hφ hWm hWb hW
+  have hfb' := hf.continuous.bounded_above_of_compact_support (.of_compactSpace f)
+  have hgb' := hg.continuous.bounded_above_of_compact_support (.of_compactSpace g)
+  rw [hW f g hf.continuous.measurable hg.continuous.measurable hfb' hgb',
     hW fs gs hfsm hgsm ⟨_, hfb⟩ ⟨_, hgb⟩]
   refine le_trans hJ (le_of_eq (integral_congr_ae ?_))
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae_eq_comp hae.1,
-    Measure.quasiMeasurePreserving_snd.ae_eq_comp hae.2] with z h1 h2
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae_eq_comp hae₁,
+    Measure.quasiMeasurePreserving_snd.ae_eq_comp hae₂] with z h1 h2
   simp only [Function.comp_apply] at h1 h2
   rw [h1, h2]
 
 /-! ### Indicators -/
+
+/-- The superlevel sets of an indicator. -/
+theorem setOf_lt_indicator_one {α : Type*} (S : Set α) (t : ℝ≥0∞) :
+    {x | t < S.indicator (1 : α → ℝ≥0∞) x} = if t < 1 then S else ∅ := by
+  ext x
+  by_cases hx : x ∈ S <;> split_ifs with ht <;> simp [hx, ht]
 
 /-- The superlevel sets of a rearrangement are rearrangements of the superlevel sets. -/
 private theorem IsSymmRearrangement.superlevel {e : Sph n} {f fs : Sph n → ℝ≥0∞}
@@ -249,11 +270,7 @@ private theorem IsSymmRearrangement.superlevel {e : Sph n} {f fs : Sph n → ℝ
     · have hx : x ∈ {x | c < fs x} := lt_of_lt_of_le hy (h.anti x y hxy)
       simp only [indicator_of_mem hy, indicator_of_mem hx, Pi.one_apply, le_refl]
     · simp only [indicator_of_notMem hy, zero_le]
-  have key : ∀ S : Set (Sph n), {x | t < S.indicator (1 : Sph n → ℝ≥0∞) x} =
-      if t < 1 then S else ∅ := fun S ↦ by
-    ext x
-    by_cases hx : x ∈ S <;> split_ifs with ht <;> simp [hx, ht]
-  rw [key, key]
+  rw [setOf_lt_indicator_one, setOf_lt_indicator_one]
   split_ifs
   exacts [h.measure_eq c, rfl]
 
@@ -264,8 +281,7 @@ private theorem isSymmRearrangement_indicator {e : Sph n} {A As : Set (Sph n)}
     MeasurableSet As ∧ normSphereMeasure n As = normSphereMeasure n A ∧
       ∀ x y, dist x e ≤ dist y e → y ∈ As → x ∈ As := by
   have key : ∀ S : Set (Sph n), {x | 0 < S.indicator (1 : Sph n → ℝ≥0∞) x} = S := fun S ↦ by
-    ext x
-    by_cases hx : x ∈ S <;> simp [hx]
+    rw [setOf_lt_indicator_one, ite_eq_left zero_lt_one]
   refine ⟨(measurable_indicator_const_iff (1 : ℝ≥0∞)).1 h.measurable, ?_, fun x y hxy hy ↦ ?_⟩
   · simpa only [key] using h.measure_eq 0
   · by_contra hx
@@ -512,12 +528,8 @@ private theorem integral_indicator_le (hn : n ≠ 0) {e : Sph n} {A B As Bs : Se
   have km := hL'.continuous.measurable
   obtain ⟨hs, s1, hhs⟩ := exists_rearrangement_Icc hn e h1
   obtain ⟨ks, t1, hks⟩ := exists_rearrangement_Icc hn e k1
-  have hsm : Measurable hs := by
-    have := hhs.measurable.ennreal_toReal
-    simpa only [ENNReal.toReal_ofReal (s1 _).1] using this
-  have ksm : Measurable ks := by
-    have := hks.measurable.ennreal_toReal
-    simpa only [ENNReal.toReal_ofReal (t1 _).1] using this
+  have hsm := measurable_of_ofReal hhs.measurable fun x ↦ (s1 x).1
+  have ksm := measurable_of_ofReal hks.measurable fun x ↦ (t1 x).1
   have hR := riesz_lipschitz hn (hL.weaken (le_max_left K K')) (hL'.weaken (le_max_right K K'))
     (fun x ↦ (h1 x).1) (fun x ↦ (k1 x).1) hhs hks (fun x ↦ (s1 x).1) (fun x ↦ (t1 x).1) hφ
   rw [hW _ _ hm km (hbd _ h1) (hbd _ k1), hW _ _ hsm ksm (hbd _ s1) (hbd _ t1)] at hR
@@ -683,8 +695,7 @@ theorem theorem7_1 (hn : n ≠ 0) {e : Sph n} {f g fs gs : Sph n → ℝ≥0∞}
     ∫⁻ x, ∫⁻ y, f x * g y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n ≤
       ∫⁻ x, ∫⁻ y, fs x * gs y * φ (dist x y) ∂normSphereMeasure n ∂normSphereMeasure n := by
   set ψ : ℝ → ℝ≥0∞ := fun t ↦ φ (max t 0) with hψ
-  have hψa : Antitone ψ := fun a b hab ↦
-    hφ (le_max_right a 0) (le_max_right b 0) (max_le_max hab le_rfl)
+  have hψa : Antitone ψ := antitone_comp_max_zero hφ
   have h : ∀ x y : Sph n, φ (dist x y) = ψ (dist x y) := fun x y ↦ by
     simp only [hψ, max_eq_left dist_nonneg]
   have hΨ : Measurable fun z : Sph n × Sph n ↦ ψ (dist z.1 z.2) :=

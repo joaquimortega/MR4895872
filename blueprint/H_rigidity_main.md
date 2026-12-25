@@ -30,5 +30,4 @@ Single polynomial = family `![P]`: `famDensity_single`, `famSup = supDensity`, `
 - `lemma2_5`: a crossing point equals `crossing` (uniqueness), then E3.
 ## Implementation notes (H2)
 - `lemma2_4`: `σ > 0` follows from the monotonicity of `(1-μ)/t^{1/N}`; `σ < 1` as in the document.
-- Unused named hypotheses of the frozen statements (linter warnings): `hN` of `concentration_le`,
-  `ht` of `integral_sub_eq`.
+- `integral_sub_eq` holds for every real `t`, and `concentration_le` for every `N`, also `N = 0`.

@@ -35,9 +35,30 @@ theorem famDeficit_single (h1 : polyNorm N P = 1) (Ω : Set ℂ) :
   rw [famDeficit, deficit, concentration_centredDisc_one N hℓ, concentration, h1,
     famDensity_single, one_pow, div_one]
 
-/-- (★): near the maximum, `μ₀ - μ ≥ (1 - T) / (2N)` above a universal level `Ts`. -/
-private lemma exists_gap : ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin k → ℂ[X]), N ≠ 0 →
-    IsNormalizedFamily N R → ∀ t ∈ Icc Ts (famSup N R), Ts < famSup N R →
+/-- `1 + α (1 - T) ≤ T^(-α)`. -/
+private lemma one_add_mul_le_inv_rpow {T α : ℝ} (hT0 : 0 < T) (hα0 : 0 ≤ α) :
+    1 + α * (1 - T) ≤ (T ^ α)⁻¹ := by
+  have h1 : Real.log T ≤ -(1 - T) := by
+    have := Real.log_le_sub_one_of_pos hT0
+    linarith
+  have h2 : α * (1 - T) ≤ -(Real.log T * α) := by
+    have := mul_le_mul_of_nonneg_right h1 hα0
+    linarith
+  rw [Real.rpow_def_of_pos hT0, ← Real.exp_neg]
+  linarith [Real.add_one_le_exp (-(Real.log T * α))]
+
+/-- `1 - t^α ≤ α log (1 / t)`. -/
+private lemma one_sub_rpow_le_mul_log {t : ℝ} (ht0 : 0 < t) (α : ℝ) :
+    1 - t ^ α ≤ α * Real.log t⁻¹ := by
+  have := Real.add_one_le_exp (Real.log t * α)
+  rw [← Real.rpow_def_of_pos ht0] at this
+  rw [Real.log_inv]
+  linarith
+
+/-- Near the maximum, `μ₀ - μ ≥ (1 - T) / (2N)` above a universal level `Ts`. -/
+private lemma exists_div_le_modelSuperlevel_sub :
+    ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin k → ℂ[X]),
+    N ≠ 0 → IsNormalizedFamily N R → ∀ t ∈ Icc Ts (famSup N R), Ts < famSup N R →
       (1 - famSup N R) / (2 * N) ≤ modelSuperlevel N t - famSuperlevel N R t := by
   obtain ⟨T₀, hT₀, C₀, hC₀, H⟩ :=
     exists_famSuperlevel_le (t₀ := 1 / 4) ⟨by norm_num, by norm_num⟩
@@ -46,7 +67,6 @@ private lemma exists_gap : ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin 
   have hC : 1 - 1 / (8 * C₀) ≤ Ts := (le_max_right _ _).trans (le_max_right _ _)
   have hTs1 : Ts < 1 := max_lt hT₀.2 (max_lt (by norm_num) (sub_lt_self _ (by positivity)))
   refine ⟨Ts, ⟨by linarith, hTs1⟩, fun N k R hN hR t ht hlt ↦ ?_⟩
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   set T := famSup N R with hT
   have hT1 : T ≤ 1 := hR.famSup_mem.2
   have hT0 : 0 < T := hR.famSup_mem.1
@@ -54,10 +74,10 @@ private lemma exists_gap : ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin 
   have ht0 : 0 < t := by linarith
   have ht1 : t ≤ 1 := ht.2.trans hT1
   set α : ℝ := 1 / (N : ℝ) with hα
-  have hα0 : 0 < α := one_div_pos.2 hNpos
+  have hα0 : 0 < α := one_div_natCast_pos hN
   have hα1 : α ≤ 1 := by
     rw [hα, one_div]
-    exact inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.pos_of_ne_zero hN))
+    exact Nat.cast_inv_le_one N
   have hH := H N k R hN hR ((le_max_left _ _).trans hlt.le) t ⟨by linarith, ht.2⟩
   rw [← hT, ← hα] at hH
   set ε := 1 - T
@@ -65,26 +85,14 @@ private lemma exists_gap : ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin 
   set v := t ^ α with hv
   have hv0 : 0 ≤ v := Real.rpow_nonneg ht0.le _
   have htv : t ≤ v := Real.self_le_rpow_of_le_one ht0.le ht1 hα1
-  have hinv : 1 + α * ε ≤ (T ^ α)⁻¹ := by
-    have h1 : Real.log T ≤ -ε := by
-      have := Real.log_le_sub_one_of_pos hT0
-      linarith
-    have h2 : α * ε ≤ -(Real.log T * α) := by
-      have := mul_le_mul_of_nonneg_right h1 hα0.le
-      linarith
-    rw [Real.rpow_def_of_pos hT0, ← Real.exp_neg]
-    linarith [Real.add_one_le_exp (-(Real.log T * α))]
+  have hinv : 1 + α * ε ≤ (T ^ α)⁻¹ := one_add_mul_le_inv_rpow hT0 hα0.le
   have hdiv : v * (1 + α * ε) ≤ (t / T) ^ α := by
     rw [Real.div_rpow ht0.le hT0.le, div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_left hinv hv0
   have hμ : famSuperlevel N R t ≤ (1 + C₀ * ε) * (1 - v - v * (α * ε)) :=
     hH.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
   have hlog : Real.log t⁻¹ ≤ t⁻¹ - 1 := Real.log_le_sub_one_of_pos (inv_pos.2 ht0)
-  have hμ0 : 1 - v ≤ α * Real.log t⁻¹ := by
-    have := Real.add_one_le_exp (Real.log t * α)
-    rw [← Real.rpow_def_of_pos ht0] at this
-    rw [Real.log_inv]
-    linarith
+  have hμ0 : 1 - v ≤ α * Real.log t⁻¹ := one_sub_rpow_le_mul_log ht0 α
   have hsmall : C₀ * Real.log t⁻¹ ≤ 1 / 6 := by
     have h1 : C₀ * (1 - t) ≤ 1 / 8 := by
       have h2 : 1 - t ≤ 1 / (8 * C₀) := by linarith
@@ -109,14 +117,10 @@ private lemma exists_gap : ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin 
   rw [e, modelSuperlevel, ← hα, ← hv]
   linear_combination hμ + hmain + hextra
 
-private lemma antitone_famSuperlevel (N : ℕ) (R : Fin k → ℂ[X]) :
-    Antitone (famSuperlevel N R) := fun _ _ hst ↦
-  measureReal_mono fun _ hz ↦ lt_of_le_of_lt hst hz
-
 /-- **Lemma 2.3**, the universal bound of the crossing point, for families with `T < 1`. -/
 theorem exists_crossing_le : ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin k → ℂ[X]), N ≠ 0 →
     IsNormalizedFamily N R → famSup N R < 1 → crossing N (famSuperlevel N R) ≤ Ts := by
-  obtain ⟨Ts, hTs, H⟩ := exists_gap
+  obtain ⟨Ts, hTs, H⟩ := exists_div_le_modelSuperlevel_sub
   refine ⟨Ts, hTs, fun N k R hN hR hT ↦ Real.sSup_le (fun t ht ↦ ?_) hTs.1.le⟩
   by_contra hc
   rw [not_le] at hc
@@ -128,90 +132,74 @@ theorem exists_crossing_le : ∃ Ts ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fi
     linarith [ht.2]
   · have h1 := ht.2
     rw [hP.eq_zero t htT, modelSuperlevel] at h1
-    have : t ^ (1 / (N : ℝ)) < 1 := Real.rpow_lt_one ht.1.1.le ht.1.2
-      (one_div_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)))
+    have : t ^ (1 / (N : ℝ)) < 1 :=
+      Real.rpow_lt_one ht.1.1.le ht.1.2 (one_div_natCast_pos hN)
     linarith
+
+/-- Lemma 2.5 when the supremum `T` is far above the level `S` of the estimate for `μ₀ - μ`. -/
+private lemma le_rightMass_of_le_sup {N : ℕ} {μ : ℝ → ℝ} {T S : ℝ} (h : IsProfile N μ T)
+    (hS1 : S < 1) (hts : crossing N μ ≤ S) (hT1 : T < 1) (hcase : (1 + S) / 2 ≤ T)
+    (hgap : ∀ t ∈ Icc S T, (1 - T) / (2 * N) ≤ modelSuperlevel N t - μ t) :
+    (1 - S) / 4 / N * (1 - T) ≤ rightMass N μ := by
+  have hi : ∀ a b, IntervalIntegrable (fun t ↦ modelSuperlevel N t - μ t) volume a b :=
+    fun a b ↦ ((continuous_modelSuperlevel N).intervalIntegrable a b).sub
+      h.antitone.intervalIntegrable
+  have hST : S ≤ T := by linarith
+  have h1 : ∫ _ in S..T, (1 - T) / (2 * N) ≤ ∫ t in S..T, (modelSuperlevel N t - μ t) :=
+    intervalIntegral.integral_mono_on_of_le_Ioo hST intervalIntegrable_const (hi _ _)
+      fun t ht ↦ hgap t (Ioo_subset_Icc_self ht)
+  rw [intervalIntegral.integral_const, smul_eq_mul] at h1
+  have h2 : (1 - S) / 2 * ((1 - T) / (2 * N)) ≤ (T - S) * ((1 - T) / (2 * N)) :=
+    mul_le_mul_of_nonneg_right (by linarith) (div_nonneg (by linarith) (by positivity))
+  have h3 := h.integral_modelSuperlevel_sub_nonneg le_rfl hts hS1.le
+  have h4 := h.integral_modelSuperlevel_sub_nonneg (hts.trans hST) hT1.le le_rfl
+  rw [rightMass, ← intervalIntegral.integral_add_adjacent_intervals (hi _ S) (hi S 1),
+    ← intervalIntegral.integral_add_adjacent_intervals (hi S T) (hi T 1)]
+  have e : (1 - S) / 4 / N * (1 - T) = (1 - S) / 2 * ((1 - T) / (2 * N)) := by ring
+  linarith
+
+/-- Lemma 2.5 when the supremum `T` is near the level `S`: the part of the
+integral above `T` is enough. -/
+private lemma le_rightMass_of_sup_le {N : ℕ} {μ : ℝ → ℝ} {T S : ℝ} (h : IsProfile N μ T)
+    (hS1 : S < 1) (hcase : T < (1 + S) / 2) :
+    (1 - S) / 4 / N * (1 - T) ≤ rightMass N μ := by
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero h.ne_zero)
+  have hT1 : T ≤ 1 := h.mem_Ioc.2
+  have hcross := h.crossing_mem
+  have hi : ∀ a b, IntervalIntegrable (fun t ↦ modelSuperlevel N t - μ t) volume a b :=
+    fun a b ↦ ((continuous_modelSuperlevel N).intervalIntegrable a b).sub
+      h.antitone.intervalIntegrable
+  have h1 := h.sq_div_le_integral_sub le_rfl hT1
+  have h2 := h.integral_modelSuperlevel_sub_nonneg le_rfl hcross.2 hT1
+  have h3 : (1 - S) / 2 * (1 - T) ≤ (1 - T) * (1 - T) :=
+    mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+  have h4 : (1 - S) / 4 / N * (1 - T) ≤ (1 - T) ^ 2 / 2 / N := by
+    rw [div_mul_eq_mul_div]
+    refine div_le_div_of_nonneg_right ?_ hNpos.le
+    linarith
+  rw [rightMass, ← intervalIntegral.integral_add_adjacent_intervals (hi _ T) (hi T 1)]
+  linarith
 
 /-- **Lemma 2.5** for normalized families. -/
 theorem exists_le_rightMass : ∃ C ∈ Ioo (0 : ℝ) 1, ∀ (N k : ℕ) (R : Fin k → ℂ[X]), N ≠ 0 →
     IsNormalizedFamily N R →
       C / N * (1 - famSup N R) ≤ rightMass N (famSuperlevel N R) := by
-  obtain ⟨Ts, hTs, H⟩ := exists_gap
+  obtain ⟨Ts, hTs, H⟩ := exists_div_le_modelSuperlevel_sub
   obtain ⟨Tc, hTc, Hc⟩ := exists_crossing_le
   -- a common level
   set S := max Ts Tc
   have hS1 : S < 1 := max_lt hTs.2 hTc.2
   have hS0 : 0 < S := hTs.1.trans_le (le_max_left _ _)
   refine ⟨(1 - S) / 4, ⟨by linarith, by linarith⟩, fun N k R hN hR ↦ ?_⟩
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   have hP := hR.isProfile hN
-  set T := famSup N R
-  have hT1 : T ≤ 1 := hP.mem_Ioc.2
-  rcases hT1.eq_or_lt with hT1' | hT1'
-  · rw [hT1', sub_self, mul_zero]
+  rcases hP.mem_Ioc.2.eq_or_lt with hT1 | hT1
+  · rw [hT1, sub_self, mul_zero]
     exact hP.rightMass_nonneg
-  have hcross := hP.crossing_mem
-  set μ := famSuperlevel N R
-  set ts := crossing N μ
-  have hi : ∀ a b, IntervalIntegrable (fun t ↦ modelSuperlevel N t - μ t) volume a b :=
-    fun a b ↦ ((continuous_const.sub (Real.continuous_rpow_const (by positivity))
-      ).intervalIntegrable a b).sub hP.antitone.intervalIntegrable
-  have hpos : ∀ a b, ts ≤ a → a ≤ b → b ≤ 1 →
-      0 ≤ ∫ t in a..b, (modelSuperlevel N t - μ t) := by
-    intro a b ha hab hb
-    have := intervalIntegral.integral_mono_on_of_le_Ioo (μ := volume) (f := fun _ ↦ (0 : ℝ))
-      hab intervalIntegrable_const (hi a b) fun t ht ↦ sub_nonneg.2
-        (hP.le_of_crossing_lt ⟨ha.trans_lt ht.1, ht.2.le.trans hb⟩)
-    simpa using this
-  have hsplit : ∀ a, ∫ t in ts..1, (modelSuperlevel N t - μ t) =
-      (∫ t in ts..a, (modelSuperlevel N t - μ t)) + ∫ t in a..1, (modelSuperlevel N t - μ t) :=
-    fun a ↦ (intervalIntegral.integral_add_adjacent_intervals (hi _ _) (hi _ _)).symm
-  have e : (1 - S) / 4 / N * (1 - T) = (1 - S) * (1 - T) / (4 * N) := by ring
-  change _ ≤ ∫ t in ts..1, (modelSuperlevel N t - μ t)
-  rw [e]
-  rcases le_or_gt ((1 + S) / 2) T with hcase | hcase
-  · have htsS : ts ≤ S := (Hc N k R hN hR hT1').trans (le_max_right _ _)
-    have hST : S ≤ T := by linarith
-    have h1 : ∫ _ in S..T, (1 - T) / (2 * N) ≤ ∫ t in S..T, (modelSuperlevel N t - μ t) := by
-      refine intervalIntegral.integral_mono_on_of_le_Ioo hST intervalIntegrable_const (hi _ _)
-        fun t ht ↦ ?_
-      exact H N k R hN hR t ⟨(le_max_left _ _).trans ht.1.le, ht.2.le⟩
+  rcases le_or_gt ((1 + S) / 2) (famSup N R) with hcase | hcase
+  · refine le_rightMass_of_le_sup hP hS1 ((Hc N k R hN hR hT1).trans (le_max_right _ _)) hT1
+      hcase fun t ht ↦ H N k R hN hR t ⟨(le_max_left _ _).trans ht.1, ht.2⟩
         ((le_max_left _ _).trans_lt (by linarith))
-    rw [intervalIntegral.integral_const, smul_eq_mul] at h1
-    have h2 : (1 - S) / 2 * ((1 - T) / (2 * N)) ≤ (T - S) * ((1 - T) / (2 * N)) :=
-      mul_le_mul_of_nonneg_right (by linarith) (div_nonneg (by linarith) (by positivity))
-    have h3 := hpos ts S le_rfl htsS hS1.le
-    have h4 := hpos T 1 (htsS.trans hST) hT1'.le le_rfl
-    rw [hsplit S, ← intervalIntegral.integral_add_adjacent_intervals (hi S T) (hi T 1)]
-    have e' : (1 - S) * (1 - T) / (4 * N) = (1 - S) / 2 * ((1 - T) / (2 * N)) := by ring
-    linarith
-  · have h1 : ∫ t in T..1, (1 - t) / N ≤ ∫ t in T..1, (modelSuperlevel N t - μ t) := by
-      refine intervalIntegral.integral_mono_on_of_le_Ioo hT1
-        ((by fun_prop : Continuous fun t : ℝ ↦ (1 - t) / N).intervalIntegrable _ _) (hi T 1)
-        fun t ht ↦ ?_
-      have ht0 : 0 < t := hP.mem_Ioc.1.trans ht.1
-      rw [hP.eq_zero t ht.1.le, sub_zero]
-      have hα1 : 1 / (N : ℝ) ≤ 1 := by
-        rw [one_div]
-        exact inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.pos_of_ne_zero hN))
-      have := rpow_one_add_le_one_add_mul_self (s := t - 1) (by linarith)
-        (one_div_pos.2 hNpos).le hα1
-      rw [add_sub_cancel] at this
-      rw [modelSuperlevel, div_eq_inv_mul, ← one_div]
-      linarith
-    rw [intervalIntegral.integral_div,
-      intervalIntegral.integral_comp_sub_left (fun x : ℝ ↦ x), integral_id] at h1
-    have h2 := hpos ts T le_rfl hcross.2 hT1
-    have h3 : (1 - S) / 2 * (1 - T) ≤ (1 - T) * (1 - T) :=
-      mul_le_mul_of_nonneg_right (by linarith) (by linarith)
-    have h4 : (1 - S) * (1 - T) / (4 * N) ≤ ((1 - T) ^ 2 - (1 - 1) ^ 2) / 2 / N := by
-      rw [div_le_iff₀ (by positivity)]
-      have : ((1 - T) ^ 2 - (1 - 1) ^ 2) / 2 / (N : ℝ) * (4 * N) = 2 * ((1 - T) * (1 - T)) := by
-        field_simp
-        ring
-      linarith
-    rw [hsplit T]
-    linarith
+  · exact le_rightMass_of_sup_le hP hS1 hcase
 
 /-- The integral of `u` on a set of measure `σ` is at most `∫_0^1 min (μ t) σ dt`. -/
 theorem IsNormalizedFamily.setIntegral_le (hR : IsNormalizedFamily N R) (Ω : Set ℂ) :
@@ -243,20 +231,12 @@ private lemma IsNormalizedFamily.rightMass_le_famDeficit (hR : IsNormalizedFamil
   rw [e]
   exact sub_le_sub_left (div_le_div_of_nonneg_right (hR.setIntegral_le Ω) hq1.le) _
 
-private lemma real_measure_pos {Ω : Set ℂ} (hΩ : 0 < chordalMeasure Ω) :
-    0 < chordalMeasure.real Ω :=
-  ENNReal.toReal_pos hΩ.ne' (measure_ne_top _ _)
-
 /-- The deficit is not negative, that is, (1) for families. -/
 theorem IsNormalizedFamily.famDeficit_nonneg (hR : IsNormalizedFamily N R)
     {Ω : Set ℂ} (hΩ : 0 < chordalMeasure Ω) : 0 ≤ famDeficit N R Ω := by
-  have hσ0 := real_measure_pos hΩ
+  have hσ0 : 0 < chordalMeasure.real Ω := ENNReal.toReal_pos hΩ.ne' (measure_ne_top _ _)
   have hσ1 : chordalMeasure.real Ω ≤ 1 := measureReal_le_one
-  have hui : Integrable (famDensity N R) chordalMeasure :=
-    Integrable.of_bound (continuous_famDensity N R).aestronglyMeasurable 1
-      (ae_of_all _ fun z ↦ by
-        rw [Real.norm_of_nonneg (famDensity_nonneg N R z)]
-        exact hR.density_le_one z)
+  have hui := integrable_famDensity_of_natDegree_le hR.natDegree_le
   rcases eq_or_ne N 0 with hN | hN
   · have h1 : ∫ z in Ω, famDensity N R z ∂chordalMeasure ≤ chordalMeasure.real Ω := by
       have := integral_mono (μ := chordalMeasure.restrict Ω) hui.restrict (integrable_const 1)
@@ -286,10 +266,7 @@ theorem exists_one_sub_famSup_le : ∃ C > 0, ∀ (N k : ℕ) (R : Fin k → ℂ
   obtain ⟨C, hC, H⟩ := exists_le_rightMass
   refine ⟨C⁻¹, inv_pos.2 hC.1, fun N k R Ω hN hR hΩ0 hΩ1 ↦ ?_⟩
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  have hσ : chordalMeasure.real Ω ∈ Ioo (0 : ℝ) 1 := by
-    refine ⟨real_measure_pos hΩ0, ?_⟩
-    have := (ENNReal.toReal_lt_toReal (measure_ne_top _ _) ENNReal.one_ne_top).2 hΩ1
-    rwa [ENNReal.toReal_one] at this
+  have hσ := chordalMeasure_real_mem_Ioo hΩ0 hΩ1
   have hq : 0 < ((1 - chordalMeasure.real Ω) ^ (N + 1))⁻¹ :=
     inv_pos.2 (pow_pos (sub_pos.2 hσ.2) _)
   have hδ := hR.famDeficit_nonneg hΩ0
@@ -303,15 +280,6 @@ theorem exists_one_sub_famSup_le : ∃ C > 0, ∀ (N k : ℕ) (R : Fin k → ℂ
   rw [div_mul_eq_mul_div, div_le_div_iff_of_pos_right hNpos] at h2
   rw [mul_assoc, ← div_eq_inv_mul, le_div_iff₀ hC.1, mul_comm]
   exact h2
-
-/-- `‖c Q‖_N = |c| ‖Q‖_N`. -/
-theorem polyNorm_C_mul (N : ℕ) (c : ℂ) (Q : ℂ[X]) :
-    polyNorm N (C c * Q) = ‖c‖ * polyNorm N Q := by
-  have e : density N (C c * Q) = fun z ↦ ‖c‖ ^ 2 * density N Q z := by
-    funext z
-    simp only [density, eval_mul, eval_C, norm_mul, mul_pow, mul_div_assoc]
-  rw [polyNorm, polyNorm, e, integral_const_mul, mul_left_comm,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
 
 /-- `‖P - e^{iθ} κ_{N,a}‖² = 2 - 2 Re (e^{-iθ} P(a) / (1 + |a|²)^(N/2))`. -/
 private lemma exists_polyNorm_sub_sq (hP : P.natDegree ≤ N) (h1 : polyNorm N P = 1) (a : ℂ) :

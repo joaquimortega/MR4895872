@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import AnalysisToolkit.Sphere.Euclidean.Defs
-import AnalysisToolkit.Sphere.Euclidean.Caps
 
 /-!
 # The bilinear form of the Riesz functional and the compact class of equimeasurable functions

@@ -7,7 +7,7 @@ module
 
 public import ConcStab.Operators
 public import ConcStab.Riesz.Main
-import AnalysisToolkit.Sphere.Stereographic
+import AnalysisToolkit.Sphere.Euclidean.Plane
 
 /-!
 # The localization operator and its Schatten norms (Section 7)
@@ -183,9 +183,9 @@ theorem IsLocalizationOp.eigenvalue_pos (hA : IsLocalizationOp N Ω A)
   rw [setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun z ↦ density_nonneg N _ z)
     (integrable_density (e j).natDegree_le).integrableOn]
   have hne : (e j : ℂ[X]) ≠ 0 := fun h ↦ by
-    have h1 := he j j
-    rw [ite_eq_left rfl, h] at h1
-    simp [polyInner] at h1
+    have h1 := he.polyNorm_eq_one j
+    rw [h] at h1
+    simp [polyNorm, density] at h1
   have hz : chordalMeasure {z | (e j : ℂ[X]).IsRoot z} = 0 :=
     withDensity_absolutelyContinuous _ _ ((finite_setOfPred_isRoot hne).measure_zero volume)
   refine h0.trans_le ?_
@@ -196,6 +196,49 @@ theorem IsLocalizationOp.eigenvalue_pos (hA : IsLocalizationOp N Ω A)
 
 /-! ### The operator norm -/
 
+section Diagonal
+
+variable {x : Fin (N + 1) → ℝ} {e : Fin (N + 1) → PolySpace N} (he : IsOrthoBasis N e)
+  (hAe : ∀ j, A (e j) = (x j : ℂ) • e j)
+
+include he hAe
+
+/-- A diagonal operator on the expansion in its eigenbasis. -/
+private lemma apply_eq_sum_of_diagonal (p : PolySpace N) :
+    A p = ∑ i, (polyInner N p (e i) * x i) • e i := by
+  conv_lhs => rw [← he.sum_eq p]
+  simp only [map_sum, map_smul, hAe, smul_smul]
+
+/-- The coordinates of `A p` in the eigenbasis of `A`. -/
+private lemma polyInner_apply_of_diagonal (p : PolySpace N) (i : Fin (N + 1)) :
+    polyInner N (A p) (e i) = polyInner N p (e i) * x i := by
+  have he' : ∀ a b, polyInner N (e a) (e b) = if a = b then 1 else 0 := he
+  rw [apply_eq_sum_of_diagonal he hAe, polyInner_sum_left]
+  simp only [he', mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
+/-- A diagonal operator is bounded by its largest eigenvalue, if the eigenvalues are not
+negative. -/
+private lemma polyNorm_apply_le_of_diagonal (hx0 : ∀ i, 0 ≤ x i) {j : Fin (N + 1)}
+    (hj : ∀ i, x i ≤ x j) (p : PolySpace N) : polyNorm N (A p) ≤ x j * polyNorm N p := by
+  refine le_of_sq_le_sq ?_ (mul_nonneg (hx0 j) (Real.sqrt_nonneg _))
+  rw [mul_pow, he.polyNorm_sq_eq_sum, he.polyNorm_sq_eq_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [polyInner_apply_of_diagonal he hAe, norm_mul, mul_pow, Complex.norm_real,
+    Real.norm_of_nonneg (hx0 i), mul_comm]
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (hx0 i) (hj i) 2) (sq_nonneg _)
+
+/-- The quadratic form of a diagonal operator is at most the largest eigenvalue. -/
+private lemma re_polyInner_apply_le_of_diagonal {j : Fin (N + 1)} (hj : ∀ i, x i ≤ x j)
+    (p : PolySpace N) : (polyInner N (A p) p).re ≤ x j * polyNorm N p ^ 2 := by
+  have h : polyInner N (A p) p = ((∑ i, x i * ‖polyInner N p (e i)‖ ^ 2 : ℝ) : ℂ) := by
+    rw [apply_eq_sum_of_diagonal he hAe, polyInner_sum_left, Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [mul_right_comm, polyInner_mul_swap, ← Complex.ofReal_mul, mul_comm]
+  rw [h, Complex.ofReal_re, he.polyNorm_sq_eq_sum, Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hj i) (sq_nonneg _)
+
+end Diagonal
+
 /-- The largest eigenvalue is the norm of `L_Ω` and the largest concentration. -/
 private lemma IsLocalizationOp.exists_max (hA : IsLocalizationOp N Ω A) :
     ∃ M : ℝ, (M : ℂ) ∈ A.charpoly.roots ∧ (∀ x : ℝ, (x : ℂ) ∈ A.charpoly.roots → x ≤ M) ∧
@@ -204,53 +247,14 @@ private lemma IsLocalizationOp.exists_max (hA : IsLocalizationOp N Ω A) :
   obtain ⟨x, e, he, hAe, hr, hx, hx0⟩ := hA.exists_eigen
   obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ x Finset.univ_nonempty
   replace hj : ∀ i, x i ≤ x j := fun i ↦ hj i (Finset.mem_univ i)
-  have hsum : ∀ (a : Fin (N + 1) → ℂ) (r : PolySpace N),
-      polyInner N (∑ i, a i • e i : PolySpace N) r = ∑ i, a i * polyInner N (e i) r :=
-    fun a r ↦ by
-      rw [← innerLeft_apply, map_sum]
-      simp only [map_smul, innerLeft_apply, smul_eq_mul]
-  have hself : ∀ (p : PolySpace N) (i), polyInner N p (e i) * polyInner N (e i) p =
-      ((‖polyInner N p (e i)‖ ^ 2 : ℝ) : ℂ) := fun p i ↦ by
-    rw [← conj_polyInner N p, Complex.mul_conj']
-    push_cast
-    rfl
-  have hn : ∀ p : PolySpace N, polyNorm N p ^ 2 = ∑ i, ‖polyInner N p (e i)‖ ^ 2 := fun p ↦ by
-    refine Complex.ofReal_injective ?_
-    rw [← polyInner_self, Complex.ofReal_sum]
-    conv_lhs => arg 2; rw [← he.sum_eq p]
-    rw [hsum]
-    exact Finset.sum_congr rfl fun i _ ↦ hself p i
-  have hAp : ∀ p : PolySpace N, A p = ∑ i, (polyInner N p (e i) * x i) • e i := fun p ↦ by
-    conv_lhs => rw [← he.sum_eq p]
-    simp only [map_sum, map_smul, hAe, smul_smul]
-  have hAe' : ∀ (p : PolySpace N) (i), polyInner N (A p) (e i) = polyInner N p (e i) * x i :=
-    fun p i ↦ by
-      rw [hAp, hsum]
-      have he' : ∀ a b, polyInner N (e a) (e b) = if a = b then 1 else 0 := he
-      simp only [he', mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  have hnorm : ∀ p : PolySpace N, polyNorm N (A p) ≤ x j * polyNorm N p := fun p ↦ by
-    refine le_of_sq_le_sq ?_ (mul_nonneg (hx0 j) (Real.sqrt_nonneg _))
-    rw [mul_pow, hn, hn, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    rw [hAe', norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (hx0 i), mul_comm]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (hx0 i) (hj i) 2) (sq_nonneg _)
   have hquad : ∀ p : PolySpace N, (N + 1) * ∫ z in Ω, density N p z ∂chordalMeasure ≤
       x j * polyNorm N p ^ 2 := fun p ↦ by
-    have h : (((N + 1) * ∫ z in Ω, density N p z ∂chordalMeasure : ℝ) : ℂ) =
-        ((∑ i, x i * ‖polyInner N p (e i)‖ ^ 2 : ℝ) : ℂ) := by
-      rw [← hA.polyInner_self_apply, Complex.ofReal_sum]
-      conv_lhs => rw [hAp p]
-      rw [hsum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [mul_right_comm, hself, ← Complex.ofReal_mul, mul_comm]
-    rw [Complex.ofReal_injective h, hn, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hj i) (sq_nonneg _)
-  have h1 : polyNorm N (e j) = 1 := by
-    have h := he j j
-    rw [ite_eq_left rfl, polyInner_self, Complex.ofReal_eq_one] at h
-    exact (pow_eq_one_iff_of_nonneg (Real.sqrt_nonneg _) two_ne_zero).1 h
+    have h := re_polyInner_apply_le_of_diagonal he hAe hj p
+    rwa [hA.polyInner_self_apply, Complex.ofReal_re] at h
+  have h1 := he.polyNorm_eq_one j
   have hratio : ∀ p : PolySpace N, polyNorm N (A p) / polyNorm N p ≤ x j := fun p ↦
-    div_le_of_le_mul₀ (Real.sqrt_nonneg _) (hx0 j) (hnorm p)
+    div_le_of_le_mul₀ (Real.sqrt_nonneg _) (hx0 j)
+      (polyNorm_apply_le_of_diagonal he hAe hx0 hj p)
   have hmem : ∀ y : ℝ, (y : ℂ) ∈ A.charpoly.roots ↔ ∃ i, x i = y := fun y ↦ by
     simp only [hr, Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and,
       Complex.ofReal_inj]
@@ -260,13 +264,8 @@ private lemma IsLocalizationOp.exists_max (hA : IsLocalizationOp N Ω A) :
   · refine le_antisymm (ciSup_le hratio) (le_ciSup_of_le ⟨x j, forall_mem_range.2 hratio⟩
       (e j) ?_)
     have h2 : polyNorm N (A (e j)) = x j := by
-      refine (pow_left_inj₀ (Real.sqrt_nonneg _) (hx0 j) two_ne_zero).1 ?_
-      change polyNorm N (A (e j)) ^ 2 = x j ^ 2
-      rw [hn]
-      have he' : ∀ a b, polyInner N (e a) (e b) = if a = b then 1 else 0 := he
-      simp only [hAe', he', ite_mul, one_mul, zero_mul, apply_ite (‖·‖ ^ 2),
-        Complex.norm_real, Real.norm_of_nonneg (hx0 _), norm_zero, zero_pow two_ne_zero,
-        Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+      rw [hAe, Submodule.coe_smul, smul_eq_C_mul, polyNorm_C_mul, h1, mul_one, Complex.norm_real,
+        Real.norm_of_nonneg (hx0 j)]
     rw [h1, h2, div_one]
   · exact div_le_of_le_mul₀ (sq_nonneg _) (hx0 j) (hquad p)
   · rw [concentration, h1, one_pow, div_one, ← hx]
@@ -318,6 +317,46 @@ theorem IsLocalizationOp.schattenNorm_one (hA : IsLocalizationOp N Ω A) :
     (integrable_density (e j).natDegree_le).restrict]
   simp only [h1, setIntegral_const, smul_eq_mul, mul_one]
 
+/-- The sum `∑ (L_Ω e_j)(w) \overline{e_j(w)}` over an orthonormal basis, divided by the weight, is
+the integral on `Ω` of the square of the modulus of the normalized kernel. -/
+private lemma IsLocalizationOp.sum_eval_apply_mul (hA : IsLocalizationOp N Ω A)
+    {e : Fin (N + 1) → PolySpace N} (he : IsOrthoBasis N e) (w : ℂ) :
+    ∑ j, (A (e j) : ℂ[X]).eval w * conj ((e j : ℂ[X]).eval w) / ((1 + ‖w‖ ^ 2) ^ N : ℝ) =
+      (N + 1) * ((∫ ζ in Ω,
+        ‖1 + w * conj ζ‖ ^ (2 * N) / ((1 + ‖ζ‖ ^ 2) ^ N * (1 + ‖w‖ ^ 2) ^ N)
+          ∂chordalMeasure : ℝ) : ℂ) := by
+  have hi : ∀ j, Integrable (fun ζ : ℂ ↦ (1 + w * conj ζ) ^ N / ((1 + ‖ζ‖ ^ 2) ^ N : ℝ) *
+      (e j : ℂ[X]).eval ζ * (conj ((e j : ℂ[X]).eval w) / ((1 + ‖w‖ ^ 2) ^ N : ℝ)))
+      (chordalMeasure.restrict Ω) := fun j ↦ by
+    refine ((integrable_eval_mul (e j) ⟨reprKernel N w, mem_degreeLE.2
+      (natDegree_le_iff_degree_le.1 (natDegree_reprKernel_le N w))⟩).restrict.mul_const
+      (conj ((e j : ℂ[X]).eval w) / ((1 + ‖w‖ ^ 2) ^ N : ℝ))).congr
+      (ae_of_all _ fun ζ ↦ ?_)
+    simp only [reprKernel, eval_pow, eval_add, eval_one, eval_mul, eval_C, eval_X, map_pow,
+      map_add, map_one, map_mul, Complex.conj_conj]
+    ring
+  have h : ∀ j, (A (e j) : ℂ[X]).eval w * conj ((e j : ℂ[X]).eval w) /
+      ((1 + ‖w‖ ^ 2) ^ N : ℝ) = (N + 1) * ∫ ζ in Ω,
+        (1 + w * conj ζ) ^ N / ((1 + ‖ζ‖ ^ 2) ^ N : ℝ) * (e j : ℂ[X]).eval ζ *
+          (conj ((e j : ℂ[X]).eval w) / ((1 + ‖w‖ ^ 2) ^ N : ℝ)) ∂chordalMeasure := fun j ↦ by
+    rw [hA, localizationFun, integral_mul_const]
+    ring
+  simp only [h]
+  rw [← Finset.mul_sum, ← integral_finsetSum _ fun j _ ↦ hi j, ← integral_complex_ofReal]
+  congr 2
+  funext ζ
+  have hs := he.sum_eval_mul ζ w
+  simp only [← starRingEnd_apply] at hs
+  have h2 : (1 + w * conj ζ) ^ N * (1 + ζ * conj w) ^ N =
+      ((‖1 + w * conj ζ‖ ^ (2 * N) : ℝ) : ℂ) := by
+    have h3 : 1 + ζ * conj w = conj (1 + w * conj ζ) := by
+      rw [map_add, map_one, map_mul, Complex.conj_conj, mul_comm]
+    rw [h3, ← mul_pow, Complex.mul_conj', ← pow_mul]
+    push_cast
+    rfl
+  rw [Complex.ofReal_div, ← h2, ← hs, Finset.mul_sum, Complex.ofReal_mul, Finset.sum_div]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
 /-- The Hilbert-Schmidt norm of `L_Ω`. -/
 theorem IsLocalizationOp.schattenNorm_two_sq (hA : IsLocalizationOp N Ω A) :
     schattenNorm 2 A ^ 2 = (N + 1) ^ 2 * ∫ w in Ω, ∫ ζ in Ω,
@@ -333,45 +372,7 @@ theorem IsLocalizationOp.schattenNorm_two_sq (hA : IsLocalizationOp N Ω A) :
       rw [hAe, map_smul, hAe, smul_smul, ← innerLeft_apply, map_smul, innerLeft_apply, he,
         ite_eq_left rfl, smul_eq_mul, mul_one, sq, Complex.ofReal_mul]
     rw [← h, hA.polyInner_apply, locInner]
-  have hin : ∀ w : ℂ, ∑ j, (A (e j) : ℂ[X]).eval w * conj ((e j : ℂ[X]).eval w) /
-      ((1 + ‖w‖ ^ 2) ^ N : ℝ) = (N + 1) * ((∫ ζ in Ω,
-        ‖1 + w * conj ζ‖ ^ (2 * N) / ((1 + ‖ζ‖ ^ 2) ^ N * (1 + ‖w‖ ^ 2) ^ N)
-          ∂chordalMeasure : ℝ) : ℂ) := fun w ↦ by
-    have hi : ∀ j, Integrable (fun ζ : ℂ ↦ (1 + w * conj ζ) ^ N / ((1 + ‖ζ‖ ^ 2) ^ N : ℝ) *
-        (e j : ℂ[X]).eval ζ * (conj ((e j : ℂ[X]).eval w) / ((1 + ‖w‖ ^ 2) ^ N : ℝ)))
-        (chordalMeasure.restrict Ω) := fun j ↦ by
-      have hk : (reprKernel N w).natDegree ≤ N := by
-        refine natDegree_pow_le_of_le N ?_ |>.trans_eq (mul_one N)
-        rw [add_comm, ← C_1]
-        exact natDegree_linear_le
-      refine ((integrable_eval_mul (e j) ⟨reprKernel N w, mem_degreeLE.2
-        (natDegree_le_iff_degree_le.1 hk)⟩).restrict.mul_const
-        (conj ((e j : ℂ[X]).eval w) / ((1 + ‖w‖ ^ 2) ^ N : ℝ))).congr
-        (ae_of_all _ fun ζ ↦ ?_)
-      simp only [reprKernel, eval_pow, eval_add, eval_one, eval_mul, eval_C, eval_X, map_pow,
-        map_add, map_one, map_mul, Complex.conj_conj]
-      ring
-    have h : ∀ j, (A (e j) : ℂ[X]).eval w * conj ((e j : ℂ[X]).eval w) /
-        ((1 + ‖w‖ ^ 2) ^ N : ℝ) = (N + 1) * ∫ ζ in Ω,
-          (1 + w * conj ζ) ^ N / ((1 + ‖ζ‖ ^ 2) ^ N : ℝ) * (e j : ℂ[X]).eval ζ *
-            (conj ((e j : ℂ[X]).eval w) / ((1 + ‖w‖ ^ 2) ^ N : ℝ)) ∂chordalMeasure := fun j ↦ by
-      rw [hA, localizationFun, integral_mul_const]
-      ring
-    simp only [h]
-    rw [← Finset.mul_sum, ← integral_finsetSum _ fun j _ ↦ hi j, ← integral_complex_ofReal]
-    congr 2
-    funext ζ
-    have hs := he.sum_eval_mul ζ w
-    simp only [← starRingEnd_apply] at hs
-    have h2 : (1 + w * conj ζ) ^ N * (1 + ζ * conj w) ^ N =
-        ((‖1 + w * conj ζ‖ ^ (2 * N) : ℝ) : ℂ) := by
-      have h3 : 1 + ζ * conj w = conj (1 + w * conj ζ) := by
-        rw [map_add, map_one, map_mul, Complex.conj_conj, mul_comm]
-      rw [h3, ← mul_pow, Complex.mul_conj', ← pow_mul]
-      push_cast
-      rfl
-    rw [Complex.ofReal_div, ← h2, ← hs, Finset.mul_sum, Complex.ofReal_mul, Finset.sum_div]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hin := hA.sum_eval_apply_mul he
   rw [hsq]
   refine Complex.ofReal_injective ?_
   rw [Complex.ofReal_sum]
@@ -385,6 +386,11 @@ theorem IsLocalizationOp.schattenNorm_two_sq (hA : IsLocalizationOp N Ω A) :
 
 /-! ### Comparison of the Hilbert-Schmidt norms -/
 
+/-- The kernel `1 - chordalDist² = |chordalCoh|²` is not negative. -/
+private lemma one_sub_chordalDist_sq_nonneg (w ζ : ℂ) : 0 ≤ 1 - chordalDist w ζ ^ 2 := by
+  rw [← norm_chordalCoh_sq]
+  positivity
+
 /-- The double integral of the kernel over `s × s`, as a lower integral. -/
 private lemma ofReal_integral_kernel (N : ℕ) (s : Set ℂ) :
     ENNReal.ofReal (∫ w in s, ∫ ζ in s, (1 - chordalDist w ζ ^ 2) ^ N
@@ -393,13 +399,11 @@ private lemma ofReal_integral_kernel (N : ℕ) (s : Set ℂ) :
         ∂chordalMeasure ∂chordalMeasure := by
   have hc : Continuous fun p : ℂ × ℂ ↦ (1 - chordalDist p.1 p.2 ^ 2) ^ N :=
     (continuous_const.sub (continuous_chordalDist.pow 2)).pow N
-  have h01 : ∀ w ζ, 0 ≤ 1 - chordalDist w ζ ^ 2 ∧ 1 - chordalDist w ζ ^ 2 ≤ 1 := fun w ζ ↦
-    ⟨sub_nonneg.2 (pow_le_one₀ (chordalDist_nonneg _ _) (chordalDist_le_one _ _)),
-      sub_le_self _ (sq_nonneg _)⟩
-  have h0 : ∀ w ζ, 0 ≤ (1 - chordalDist w ζ ^ 2) ^ N := fun w ζ ↦ pow_nonneg (h01 w ζ).1 _
+  have h0 : ∀ w ζ, 0 ≤ (1 - chordalDist w ζ ^ 2) ^ N := fun w ζ ↦
+    pow_nonneg (one_sub_chordalDist_sq_nonneg w ζ) _
   have h1 : ∀ w ζ, ‖(1 - chordalDist w ζ ^ 2) ^ N‖ ≤ 1 := fun w ζ ↦ by
     rw [Real.norm_of_nonneg (h0 w ζ)]
-    exact pow_le_one₀ (h01 w ζ).1 (h01 w ζ).2
+    exact pow_le_one₀ (one_sub_chordalDist_sq_nonneg w ζ) (sub_le_self _ (sq_nonneg _))
   have hi : ∀ w, Integrable (fun ζ ↦ (1 - chordalDist w ζ ^ 2) ^ N)
       (chordalMeasure.restrict s) := fun w ↦
     Integrable.of_bound (hc.comp (Continuous.prodMk_right w)).aestronglyMeasurable 1
@@ -417,18 +421,12 @@ private lemma ofReal_integral_kernel (N : ℕ) (s : Set ℂ) :
     ofReal_integral_eq_lintegral_ofReal (hi w) (ae_of_all _ (h0 w))
 
 /-- The kernel of `schattenNorm_two_sq` is `(1 - chordalDist w ζ²)^N`. -/
-private lemma kernel_eq (N : ℕ) (w ζ : ℂ) :
+private lemma norm_one_add_mul_conj_pow_div (N : ℕ) (w ζ : ℂ) :
     ‖1 + w * conj ζ‖ ^ (2 * N) / ((1 + ‖ζ‖ ^ 2) ^ N * (1 + ‖w‖ ^ 2) ^ N) =
       (1 - chordalDist w ζ ^ 2) ^ N := by
   rw [← norm_chordalCoh_sq, chordalCoh, norm_div, Complex.norm_real,
     Real.norm_of_nonneg (by positivity), div_pow, mul_pow, Real.sq_sqrt (by positivity),
     Real.sq_sqrt (by positivity), div_pow, mul_pow, pow_mul, mul_comm ((1 + ‖ζ‖ ^ 2) ^ N)]
-
-/-- The normalized area of `𝕊²` is the image of `chordalMeasure`. -/
-private lemma normSphereMeasure_two_eq_map :
-    normSphereMeasure 2 = chordalMeasure.map sphereOfComplex := by
-  rw [map_sphereOfComplex_chordalMeasure, normSphereMeasure, sphereMeasure,
-    ← toSphere_univ_fin_three]
 
 /-- The kernel of `𝒫_N` as a function of the distance in `𝕊²`. -/
 private noncomputable def sphereProfile (N : ℕ) (r : ℝ) : ℝ≥0∞ :=
@@ -451,15 +449,12 @@ private lemma lintegral_indicator_sphereProfile (N : ℕ) {t : Set ℂ} (ht : Me
         (mt injective_sphereOfComplex.mem_set_image.1 hz)]
   have hφd : ∀ w ζ, sphereProfile N (dist (sphereOfComplex w) (sphereOfComplex ζ)) =
       ENNReal.ofReal ((1 - chordalDist w ζ ^ 2) ^ N) := fun w ζ ↦ by
-    have h : 0 ≤ 1 - chordalDist w ζ ^ 2 := by
-      rw [← norm_chordalCoh_sq]
-      positivity
     simp only [sphereProfile, dist_sphereOfComplex]
     rw [mul_pow, show (2 : ℝ) ^ 2 = 4 by norm_num, mul_div_cancel_left₀ _ four_ne_zero,
-      max_eq_right h]
+      max_eq_right (one_sub_chordalDist_sq_nonneg w ζ)]
   have hmul : ∀ (u : ℂ) (g : ℂ → ℝ≥0∞), t.indicator 1 u * g u = t.indicator g u := fun u g ↦ by
     by_cases hu : u ∈ t <;> simp [hu]
-  rw [normSphereMeasure_two_eq_map, hS.lintegral_map, ← lintegral_indicator ht]
+  rw [← map_sphereOfComplex_eq_normSphereMeasure, hS.lintegral_map, ← lintegral_indicator ht]
   refine lintegral_congr fun w ↦ ?_
   rw [hS.lintegral_map]
   simp only [hind, hφd, mul_assoc]
@@ -467,6 +462,37 @@ private lemma lintegral_indicator_sphereProfile (N : ℕ) {t : Set ℂ} (ht : Me
     ← hmul w fun w ↦ ∫⁻ ζ in t, _ ∂chordalMeasure, ← lintegral_indicator ht]
   exact congrArg _ (lintegral_congr fun ζ ↦
     hmul ζ fun ζ ↦ ENNReal.ofReal ((1 - chordalDist w ζ ^ 2) ^ N))
+
+/-- The image of a centred disc in `𝕊²` contains every point that is nearer to the image of `0`
+than one of its points. -/
+private lemma mem_image_centredDisc_of_dist_le {ℓ : ℝ} {x y : Sph 2}
+    (hy : y ∈ sphereOfComplex '' centredDisc ℓ)
+    (hxy : dist x (sphereOfComplex 0) ≤ dist y (sphereOfComplex 0)) :
+    x ∈ sphereOfComplex '' centredDisc ℓ := by
+  obtain ⟨w, hw, rfl⟩ := hy
+  have h2 : chordalDist w 0 < 1 := by
+    have h := norm_chordalCoh_sq w 0
+    have : 0 < ‖chordalCoh w 0‖ := by
+      rw [chordalCoh, map_zero, mul_zero, add_zero, norm_div, norm_one, Complex.norm_real]
+      exact div_pos one_pos (norm_pos_iff.2 (by positivity))
+    nlinarith [chordalDist_nonneg w 0]
+  rw [dist_sphereOfComplex] at hxy
+  have hxr : x ∈ range sphereOfComplex := by
+    rw [range_sphereOfComplex]
+    intro hN
+    have hfar : dist x (sphereOfComplex 0) = 2 := by
+      have h0 : (sphereOfComplex 0 : EuclideanSpace ℝ (Fin 3)) = -x := by
+        rw [hN]
+        ext i
+        fin_cases i <;> simp [sphereOfComplex]
+      rw [Subtype.dist_eq, h0, dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul,
+        mem_sphere_zero_iff_norm.1 x.property]
+      norm_num
+    linarith
+  obtain ⟨z, rfl⟩ := hxr
+  refine ⟨z, ?_, rfl⟩
+  rw [dist_sphereOfComplex] at hxy
+  exact (pow_le_pow_left₀ (chordalDist_nonneg _ _) (by linarith) 2).trans hw
 
 /-- The Riesz inequality on `𝕊²`, for the kernel of `𝒫_N` and a set and the disc of the same
 measure. -/
@@ -477,8 +503,7 @@ private lemma lintegral_kernel_le (N : ℕ) {s : Set ℂ} (hs : MeasurableSet s)
         ENNReal.ofReal ((1 - chordalDist w ζ ^ 2) ^ N) ∂chordalMeasure ∂chordalMeasure := by
   set D : Set ℂ := centredDisc (chordalMeasure.real s)
   have hDm : MeasurableSet D :=
-    (isClosed_le ((continuous_chordalDist.comp (continuous_id.prodMk continuous_const)).pow 2)
-      continuous_const).measurableSet
+    (isClosed_le continuous_chordalDist_zero_sq continuous_const).measurableSet
   have hDs : chordalMeasure D = chordalMeasure s :=
     (measureReal_eq_measureReal_iff).1
       (chordalMeasure_centredDisc ⟨measureReal_nonneg, measureReal_le_one⟩)
@@ -486,50 +511,22 @@ private lemma lintegral_kernel_le (N : ℕ) {s : Set ℂ} (hs : MeasurableSet s)
     continuous_sphereOfComplex.measurableEmbedding injective_sphereOfComplex
   have himg : ∀ t : Set ℂ,
       normSphereMeasure 2 (sphereOfComplex '' t) = chordalMeasure t := fun t ↦ by
-    rw [normSphereMeasure_two_eq_map, hS.map_apply, injective_sphereOfComplex.preimage_image]
+    rw [← map_sphereOfComplex_eq_normSphereMeasure, hS.map_apply,
+      injective_sphereOfComplex.preimage_image]
   set f : Sph 2 → ℝ≥0∞ := (sphereOfComplex '' s).indicator 1 with hf
   set fs : Sph 2 → ℝ≥0∞ := (sphereOfComplex '' D).indicator 1 with hfs
   have hfm : ∀ t : Set ℂ, MeasurableSet t →
       Measurable ((sphereOfComplex '' t).indicator (1 : Sph 2 → ℝ≥0∞)) := fun t ht ↦
     measurable_one.indicator (hS.measurableSet_image.2 ht)
-  have hlev : ∀ (t : Set (Sph 2)) (c : ℝ≥0∞),
-      {x | c < t.indicator (1 : Sph 2 → ℝ≥0∞) x} = if c < 1 then t else ∅ := fun t c ↦ by
-    ext x
-    by_cases hx : x ∈ t <;> split_ifs with hc <;> simp [hx, hc]
   have hr : IsSymmRearrangement (sphereOfComplex 0) f fs := by
     refine ⟨hfm D hDm, fun x y hxy ↦ ?_, fun t ↦ ?_⟩
     · by_cases hy : y ∈ sphereOfComplex '' D
       swap
       · rw [hfs, indicator_of_notMem hy]
         exact zero_le
-      obtain ⟨w, hw, rfl⟩ := hy
-      have hx : x ∈ sphereOfComplex '' D := by
-        have h2 : chordalDist w 0 < 1 := by
-          have h := norm_chordalCoh_sq w 0
-          have : 0 < ‖chordalCoh w 0‖ := by
-            rw [chordalCoh, map_zero, mul_zero, add_zero, norm_div, norm_one, Complex.norm_real]
-            exact div_pos one_pos (norm_pos_iff.2 (by positivity))
-          nlinarith [chordalDist_nonneg w 0]
-        rw [dist_sphereOfComplex] at hxy
-        have hxr : x ∈ range sphereOfComplex := by
-          rw [range_sphereOfComplex]
-          intro hN
-          have hfar : dist x (sphereOfComplex 0) = 2 := by
-            have h0 : (sphereOfComplex 0 : EuclideanSpace ℝ (Fin 3)) = -x := by
-              rw [hN]
-              ext i
-              fin_cases i <;> simp [sphereOfComplex]
-            rw [Subtype.dist_eq, h0, dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul,
-              mem_sphere_zero_iff_norm.1 x.property]
-            norm_num
-          linarith
-        obtain ⟨z, rfl⟩ := hxr
-        refine ⟨z, ?_, rfl⟩
-        rw [dist_sphereOfComplex] at hxy
-        exact (pow_le_pow_left₀ (chordalDist_nonneg _ _) (by linarith) 2).trans hw
-      rw [hfs, indicator_of_mem hx, indicator_of_mem (mem_image_of_mem _ hw), Pi.one_apply,
-        Pi.one_apply]
-    · rw [hf, hfs, hlev, hlev]
+      rw [hfs, indicator_of_mem (mem_image_centredDisc_of_dist_le hy hxy), indicator_of_mem hy]
+      exact le_rfl
+    · rw [hf, hfs, setOf_lt_indicator_one, setOf_lt_indicator_one]
       split_ifs
       · rw [himg, himg, hDs]
       · rfl
@@ -547,14 +544,12 @@ theorem IsLocalizationOp.schattenNorm_two_le (hA : IsLocalizationOp N Ω A) (hΩ
     schattenNorm 2 A ≤ schattenNorm 2 B := by
   have h := lintegral_kernel_le N hΩ
   rw [← ofReal_integral_kernel, ← ofReal_integral_kernel, ENNReal.ofReal_le_ofReal_iff
-    (integral_nonneg fun w ↦ integral_nonneg fun ζ ↦ pow_nonneg (sub_nonneg.2
-      (pow_le_one₀ (chordalDist_nonneg _ _) (chordalDist_le_one _ _))) _)] at h
+    (integral_nonneg fun w ↦ integral_nonneg fun ζ ↦
+      pow_nonneg (one_sub_chordalDist_sq_nonneg w ζ) _)] at h
   have hsq : schattenNorm 2 A ^ 2 ≤ schattenNorm 2 B ^ 2 := by
     rw [hA.schattenNorm_two_sq, hB.schattenNorm_two_sq]
-    simp only [kernel_eq]
+    simp only [norm_one_add_mul_conj_pow_div]
     exact mul_le_mul_of_nonneg_left h (sq_nonneg _)
-  refine le_of_sq_le_sq hsq (Real.rpow_nonneg (Multiset.sum_nonneg fun y hy ↦ ?_) _)
-  obtain ⟨z, -, rfl⟩ := Multiset.mem_map.1 hy
-  positivity
+  exact le_of_sq_le_sq hsq (schattenNorm_nonneg _ _)
 
 end ConcStab
