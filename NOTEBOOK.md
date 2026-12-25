@@ -45,10 +45,12 @@
     p. 31: `|∂_r h̃|` lacks `√2` (as 1); entry (2,1) of the matrix is `-⟨P^⊥,κ⟩⟨κ,P⟩`. p. 33: `∑_{i=0}^n` is `∑_{i=0}^N`; `0 < λ_0` needs `m(Ω) > 0`. p. 34: `φ(t) = (1-t²)^N` against `(1-πt²)^N` for the same `d`; `K = (N+1)²` is not defined.
 
 ## 2. Departures of the formalization
-(to be completed)
 - Lemma 2.3, uniqueness of `t*`: the paper quotes the equality case of the isoperimetric inequality from [Fra23]. Here equality in Cauchy-Schwarz on the level sets gives `|∇v|² = g(v)²` on an open set; with `S = P^{1/N}` this is `|S-zS'|²+|S'|² = 1`, so `S = az+b` and `P` is a kernel. The bound of `t*`: the estimate of Lemma 2.5 is used, not the formula of the paper.
 - Theorem 1.2: the monotone function `ψ-1` replaces the concavity of `H`, because `μ` can jump for families.
-- Prop. 5.1: a lower bound of the circle means replaces the Taylor series of `log`.
+- Lemma 2.2: the paper takes (27) from [Fra23]. Here the comparison theorem of MR4929479 is applied to `∑|P_j|²/(1+|z|²)^s` with real `s > N`, and `s → N`; in this way no smoothness is needed at the north pole.
+- Prop. 5.1: a lower bound of the means over `w, iw, -w, -iw` replaces the Taylor series of `log` on circles.
+- Lemma 4.3: the uniform decay comes from `F_N ≤ u·exp(x²/(2N))`, `x = π|w|²` (see 35).
+- Corollary 4.1: the second inequality follows from the first one by algebra, and only the statement on the asymmetry needs that `Ω` is measurable. The same for Theorem 1.1.
 - Theorem 7.1 is proved (the paper quotes it), by two-point symmetrization and compactness.
 - Prop. 1.1: Brenier's map is replaced by the product coupling of the two sets.
 - Lemma 2.1: Taylor's formula for each θ, then integration in θ (no differentiation under the integral).
